@@ -80,10 +80,10 @@ EOF
 
 echo "== 1. robots 규칙 해석"
 expect "GPTBot 전면 차단"        "blocked         GPTBot"   "${CHECK}" example.com --robots-file "${FIX}/robots-gptbot-block.txt" --sitemap-file "${FIX}/sitemap-small.xml"
-expect "긴 규칙 우선(/shop/free)" "allowed 18 / blocked 0"   "${CHECK}" example.com --paths /shop/free/a --robots-file "${FIX}/robots-longest-match.txt" --sitemap-file "${FIX}/sitemap-small.xml"
+expect "긴 규칙 우선(/shop/free)" "allowed 25 / blocked 0"   "${CHECK}" example.com --paths /shop/free/a --robots-file "${FIX}/robots-longest-match.txt" --sitemap-file "${FIX}/sitemap-small.xml"
 expect "짧은 규칙 적용(/shop/x)"   "blocked         GPTBot" "${CHECK}" example.com --paths /shop/x --robots-file "${FIX}/robots-longest-match.txt" --sitemap-file "${FIX}/sitemap-small.xml"
-expect "\$ 앵커(끝 일치만 차단)"  "allowed 18 / blocked 0" "${CHECK}" example.com --paths "/manual.pdf?x=1" --robots-file "${FIX}/robots-longest-match.txt" --sitemap-file "${FIX}/sitemap-small.xml"
-expect "특정 봇 그룹이 *를 이긴다"  "allowed 1 / blocked 17"  "${CHECK}" example.com --robots-file "${FIX}/robots-specific-group.txt" --sitemap-file "${FIX}/sitemap-small.xml"
+expect "\$ 앵커(끝 일치만 차단)"  "allowed 25 / blocked 0" "${CHECK}" example.com --paths "/manual.pdf?x=1" --robots-file "${FIX}/robots-longest-match.txt" --sitemap-file "${FIX}/sitemap-small.xml"
+expect "특정 봇 그룹이 *를 이긴다"  "allowed 1 / blocked 24"  "${CHECK}" example.com --robots-file "${FIX}/robots-specific-group.txt" --sitemap-file "${FIX}/sitemap-small.xml"
 
 echo
 echo "== 2. 사이트맵·커버리지·차단 계수"

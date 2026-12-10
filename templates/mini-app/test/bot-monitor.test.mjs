@@ -388,7 +388,8 @@ test('경계: 샘플은 state=sample이고 모든 숫자가 실제 기록이 아
   assert.equal(sample.trend.length, 7);
   const text = M.receiptText(sample);
   assert.match(text, /This is a sample screen\./);
-  assert.match(text, /\[Citation\] 2 bots · 4 visits/);
+  assert.match(text, /\[Citation\] 3 bots · 5 visits/, '샘플은 확장 봇(Shap-User·DeepSeek·Bytespider)까지 화면 모양을 보여 준다');
+  assert.match(text, /Shap-User 1/, '중계형도 샘플에 나온다');
 });
 
 test('경계: 빈 기록은 0으로 답하고 "아직 안 옴"으로 남는다', async () => {

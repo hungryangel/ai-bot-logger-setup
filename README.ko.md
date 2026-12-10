@@ -15,7 +15,7 @@ URL 하나만 넣으면 무엇으로 만든 사이트인지 스스로 알아내�
 
 - 체험 + 오픈소스 안내 페이지 — https://hungryangel.github.io/ai-bot-logger-setup/
 - 저장소 — https://github.com/hungryangel/ai-bot-logger-setup
-- 릴리스 — https://github.com/hungryangel/ai-bot-logger-setup/releases/tag/v0.4.0
+- 릴리스 — https://github.com/hungryangel/ai-bot-logger-setup/releases/tag/v0.5.0
 - 모니터링 화면 체험(샘플) — https://hungryangel.github.io/ai-bot-logger-setup/demo/bot-monitor.html
 
 ---
@@ -47,7 +47,7 @@ URL 하나만 넣으면 무엇으로 만든 사이트인지 스스로 알아내�
 | 설치 영수증 | `apex 200 / www 308 미수집 / 시험 1건 수신 / OAI-SearchBot 2건` |
 | 기준선 파일 | `baseline.json` — 7일 뒤 비교의 유일한 기준 |
 | 수신기(없을 때) | `templates/cloudflare-receiver/` — 무료 Worker+D1+6시간 크론을 그 계정에 1분 배포 |
-| 모니터링 화면 | `templates/mini-app/bot-monitor.html` — 설정 3값만 치환하면 끝나는 단일 HTML (v0.4.0)
+| 모니터링 화면 | `templates/mini-app/bot-monitor.html` — 설정 3값만 치환하면 끝나는 단일 HTML (v0.5.0)
 
 ## 두 트랙
 
@@ -100,14 +100,16 @@ grep -c '{{' velnoc-bot-monitor.html     # 0 이어야 한다
 
 | 그룹 | 뜻 | 봇 |
 | --- | --- | --- |
-| **AI 인용용** | 지금 AI 답변이 페이지를 읽으러 온다 | OAI-SearchBot · ChatGPT-User · Claude-SearchBot · Claude-User · PerplexityBot · Perplexity-User · MistralAI-User · **Yeti** |
-| 학습용 | 모델 학습용 수집. 오늘의 인용과 직접 연결되지 않는다 | GPTBot · ClaudeBot · Meta-ExternalAgent · cohere-ai · AI2Bot |
+| **AI 인용용** | 지금 AI 답변이 페이지를 읽으러 온다 | OAI-SearchBot · ChatGPT-User · Claude-SearchBot · Claude-User · PerplexityBot · Perplexity-User · MistralAI-User · **Yeti** · GrokBot · YouBot · Google-CloudVertexBot · Shap-User(중계) |
+| 학습용 | 모델 학습용 수집. 오늘의 인용과 직접 연결되지 않는다 | GPTBot · ClaudeBot · Meta-ExternalAgent · cohere-ai · AI2Bot · DeepSeekBot · Bytespider · QwenBot |
 | 전통 검색 | 인덱스 재료 | Googlebot · bingbot · Applebot |
 | 집계 제외 | 광고 수집·미리보기 | Ads-Naver · Blueno |
 
 리포트는 **인용용을 헤드라인**으로, 학습용을 별도 줄로 쓴다. `AI 방문 12건` 같은 합산은 만들지 않는다.
 
-**아직 분류하지 못하는 것** — `via Parallel`, `Shap-User/0.1.0` 같은 문자열로 오는 **중계형 에이전트**는 실측 분류기에 반영되지 않았다. 직접 오는 봇 18종의 판정과 섞지 않고, "직접 봇 외 중계형 에이전트 확장 예정"으로만 적는다.
+표의 봇은 **판정 대상 25종**이다. 정본 18종에 최근 확장으로 7종(DeepSeekBot · Bytespider · QwenBot · GrokBot · YouBot · Google-CloudVertexBot · 중계형 Shap-User)을 더했다. 벤더가 목적을 문서로 밝히지 않은 봇은 우리가 배치한 것이므로 레지스트리에 `assumed: true`로 표시한다.
+
+**중계는 모델이 아니다.** `Shap-User/0.1.0`(`via Parallel`)은 누군가를 대신해 페이지를 가져오는 공용 에이전트다 — 모세 4모델 시험의 19건도 모두 이 중계로 들어왔다. 인용용 버킷에 `relay: true`로 넣되, **DeepSeek·GPT 같은 개별 모델로는 절대 쪼개지 않는다**: UA 하나로는 어느 모델이 시켰는지 알 수 없다. 직접 오는 UA 하나가 알려 주는 것은 서비스이지, 그 뒤의 사람이나 모델이 아니다.
 
 ## 차단과 미방문은 다르다
 
@@ -154,12 +156,12 @@ grep -c '{{' velnoc-bot-monitor.html     # 0 이어야 한다
 ```
 SKILL.md                 에이전트가 따라 실행하는 절차 (Step 0~5) + 보안 규칙
 scripts/detect_stack.sh  URL → 플랫폼·www·트랙 판정
-scripts/check_access.sh  robots 18종 판정 + sitemap 커버리지 + 403/429
+scripts/check_access.sh  robots 25종 판정 + sitemap 커버리지 + 403/429
 scripts/lib/ssrf_guard.sh  요청 전 목적지 검사(사설·루프백·메타데이터·비-HTTP(S))
 scripts/test_*.sh        회귀 시험 (오프라인 픽스처 + SSRF 차단 반례)
 references/guides.md     Drain·middleware·Worker·nginx 스니펫 + 수신기 인증 + 원복
 references/report.md     리포트·대시보드 양식과 문장 규칙
-references/bot-purposes.json, bot-tokens.tsv   18종 목적 분류
+references/bot-purposes.json, bot-tokens.tsv   25종 목적 분류
 templates/cloudflare-receiver/   무료 수신기·DB·6시간 크론 (Worker + D1, npm test 53)
 templates/mini-app/            모니터링 단일 HTML + 시험 23 (외부 의존 0)
 docs/index.html               체험 + 오픈소스 통합 안내 페이지 (GitHub Pages 루트)
@@ -173,9 +175,9 @@ examples/baseline.velnoc.com.json              실제 사이트 기준선 예시
 | --- | --- |
 | `test_detect_stack.sh` | 37/37 통과 (판정 14 + SSRF 차단 15 + SSRF 허용 5 + 리다이렉트 우회 3) `--live` 포함 40/40 |
 | `test_check_access.sh` | 17/17 통과 (robots·커버리지·403 9 + SSRF·sitemap 가드 7 + JSON 1) |
-| 수신기 `npm test` | **53/53** — 수신기 46(읽기 API CORS 4 포함) + 진짜 SQLite 파리티 7 (Node 22.20). Node 22.11에서는 46 통과·7 skip |
+| 수신기 `npm test` | **58/58** — 수신기 51(읽기 API CORS 4 + 확장 봇 레지스트리 5 포함) + 진짜 SQLite 파리티 7 (Node 22.20). Node 22.11에서는 51 통과·7 skip |
 | 모니터링 템플릿 `npm test` | **23/23** — 정적(외부 요청 0·XSS 싱크 0·플레이스홀더)·모델(실제 수신기 응답 호환·목적별 분리·추이 구멍)·경계(샘플·스키마·HTTP·적대 문자열) |
-| 합계 | **130개 시험 전수 통과** (2026-12-10, Node 22.20) |
+| 합계 | **135개 시험 전수 통과** (2026-12-11, Node 22.11.0) |
 | 수신기 실런타임 | wrangler 4.172.1/workerd 로컬 — `/health` 200 · 무시크릿 POST 401 · `self_test` 200 `qa_test` · 20KB 413 · 크론이 피드 8종 적재 · 읽기 200 `private, no-store` · 크론 뒤 `verified_bot` |
 | `--live` | `velnoc.com`(vercel, www 308), `wordpress.org`(nginx), `github.com`, 없는 도메인 |
 

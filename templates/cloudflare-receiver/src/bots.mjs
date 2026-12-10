@@ -1,6 +1,12 @@
 // SPDX-License-Identifier: MIT
-// 봇 정본 목록 — references/bot-purposes.json(18종)과 같은 분류를 코드로 옮긴 것.
+// 봇 정본 목록 — references/bot-purposes.json 과 같은 분류를 코드로 옮긴 것.
 // 목적(group)이 다르면 절대 합산하지 않는다: 인용용 · 학습용 · 전통검색 · 집계제외.
+//
+// 두 층으로 나뉜다. 둘 다 classifyBot 이 판정하지만, 리포트에서 섞지 않는다.
+//   core    : 18종 — 2026-11-27 정본. 공개 문서·robots 토큰이 확인된 봇.
+//   확장    : 2026-12에 더한 7종 — 중국·글로벌 모델 크롤러와 중계형 에이전트.
+//             벤더가 목적을 공개하지 않은 경우 assumed:true 로 표시한다(추정 배치).
+//   참고    : watchlist:true — 정본 밖. 로그에 보이면 따로 세고 학습용 소계에 넣지 않는다.
 
 export const PURPOSE_LABELS = {
   ai_citation: 'AI 인용용',
@@ -15,8 +21,12 @@ export const PURPOSES = ['ai_citation', 'training', 'search_engine', 'excluded',
 /**
  * ua: UA에서 찾을 토큰(소문자 비교)
  * feed: IP 대역을 대조할 ip_feeds.provider. null이면 공개 정본이 없어 '검증 불가'.
+ * assumed: 벤더가 목적을 문서로 밝히지 않아 우리가 배치한 경우(리포트에서 "추정"으로 적는다).
+ * relay: 사용자 대신 여러 모델을 부르는 중계 에이전트. 어느 모델이 시킨 요청인지는
+ *        UA 하나로 갈라지지 않는다 — 개별 모델로 쪼개지 말 것.
  */
 export const BOT_REGISTRY = [
+  // ── core 18 ─────────────────────────────────────────────────────
   { id: 'gptbot', name: 'GPTBot', ua: ['gptbot'], group: 'training', feed: 'openai-gptbot' },
   { id: 'oai_searchbot', name: 'OAI-SearchBot', ua: ['oai-searchbot'], group: 'ai_citation', feed: 'openai-searchbot' },
   { id: 'chatgpt_user', name: 'ChatGPT-User', ua: ['chatgpt-user'], group: 'ai_citation', feed: 'openai-chatgpt-user' },
@@ -35,12 +45,41 @@ export const BOT_REGISTRY = [
   { id: 'ai2bot', name: 'AI2Bot', ua: ['ai2bot'], group: 'training', feed: null },
   { id: 'ads_naver', name: 'Ads-Naver', ua: ['ads-naver'], group: 'excluded', feed: 'naver-yeti' },
   { id: 'blueno', name: 'Blueno', ua: ['blueno'], group: 'excluded', feed: 'naver-yeti' },
-  // 정본 18종 밖 — 참고용으로만 센다(학습용 소계에 섞지 않는다는 원칙은 리포트에서 지킨다).
+
+  // ── 확장 7종 (2026-12) ─────────────────────────────────────────────
+  // DeepSeek — UA "DeepSeekBot"·"DeepSeek". 벤더가 목적 문서를 공개하지 않아
+  // 데이터 수집 크롤러로 보고 학습용에 배치했다(assumed). 피드 없음 → 검증 불가.
+  { id: 'deepseek', name: 'DeepSeekBot', ua: ['deepseekbot', 'deepseek'], group: 'training', feed: null, extended: true, assumed: true },
+  // ByteDance / Doubao — 학습 수집 크롤러. UA 위조가 잦아 IP 대조 없이는 "왔다"고 말하지 않는다.
+  { id: 'bytespider', name: 'Bytespider', ua: ['bytespider'], group: 'training', feed: null, extended: true, assumed: true },
+  // Alibaba / Qwen — UA "QwenBot"·"Qwen". 수집 크롤러로 보고 학습용에 배치(assumed).
+  { id: 'qwen', name: 'QwenBot', ua: ['qwenbot', 'qwen'], group: 'training', feed: null, extended: true, assumed: true },
+  // xAI / Grok — UA "GrokBot"·"xAI-Bot". 답변을 위한 fetch로 보고 인용용에 배치(assumed).
+  { id: 'grok', name: 'GrokBot', ua: ['grokbot', 'xai-bot', 'grok'], group: 'ai_citation', feed: null, extended: true, assumed: true },
+  // You.com — UA "YouBot". 검색 인용 크롤러.
+  { id: 'youbot', name: 'YouBot', ua: ['youbot'], group: 'ai_citation', feed: null, extended: true, assumed: true },
+  // Google Vertex AI(Gemini) — 구글 공통 크롤러로 문서화돼 있고, 같은 IP 대역에서 나온다.
+  // 그래서 google-common-crawlers 피드로 대역 검증이 가능하다("일반적으로" 같은 대역 — 구글 문서).
+  { id: 'google_cloudvertexbot', name: 'Google-CloudVertexBot', ua: ['google-cloudvertexbot'], group: 'ai_citation', feed: 'google-common-crawlers', extended: true },
+  // Parallel 의 중계 에이전트 — 사용자를 대신해 여러 모델을 부른다(예: 모세 4모델 시험).
+  // UA 하나로는 어느 모델이 시켰는지 알 수 없으므로 개별 모델로 쪼개지 않는다.
+  { id: 'shap_user', name: 'Shap-User', ua: ['shap-user'], group: 'ai_citation', feed: null, extended: true, relay: true, assumed: true },
+
+  // ── 참고(정본 밖) ────────────────────────────────────────────────
+  // 로그에 보이면 따로 세고, 학습용 소계에 섞지 않는다.
   { id: 'ccbot', name: 'CCBot', ua: ['ccbot'], group: 'training', feed: null, watchlist: true },
-  { id: 'bytespider', name: 'Bytespider', ua: ['bytespider'], group: 'training', feed: null, watchlist: true },
 ];
 
 const BY_ID = new Map(BOT_REGISTRY.map((b) => [b.id, b]));
+
+/** 정본 18종 — 리포트의 "직접 오는 봇" 수 */
+export const CORE_BOT_COUNT = BOT_REGISTRY.filter((b) => !b.watchlist && !b.extended).length;
+
+/** 정본에 더해 판정하는 확장 봇 — 화면·문서의 총 봇 수 */
+export const CLASSIFIED_BOT_COUNT = BOT_REGISTRY.filter((b) => !b.watchlist).length;
+
+/** 공개 IP 피드가 있어 대역 검증이 가능한 봇 수 */
+export const VERIFIABLE_BOT_COUNT = BOT_REGISTRY.filter((b) => !b.watchlist && b.feed).length;
 
 export function botById(id) {
   return BY_ID.get(String(id || '').toLowerCase()) || null;
@@ -69,5 +108,14 @@ export function classifyBot(botField, ua) {
   if (!best) {
     return { id: 'unknown', name: claimed || 'unknown', group: 'unknown', feed: null, matched: false };
   }
-  return { id: best.bot.id, name: best.bot.name, group: best.bot.group, feed: best.bot.feed, matched: true };
+  return {
+    id: best.bot.id,
+    name: best.bot.name,
+    group: best.bot.group,
+    feed: best.bot.feed,
+    matched: true,
+    extended: best.bot.extended === true,
+    relay: best.bot.relay === true,
+    assumed: best.bot.assumed === true,
+  };
 }

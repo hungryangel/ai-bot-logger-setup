@@ -13,7 +13,7 @@ description: >-
   template (templates/cloudflare-receiver/) that runs without any server of the user's own.
   Finishes by generating the user's own one-file AI bot monitoring mini-app/dashboard
   (templates/mini-app/bot-monitor.html) from that receiver's read API.
-version: 0.4.0
+version: 0.5.0
 license: MIT
 ---
 
@@ -151,7 +151,7 @@ URL 하나만 받으면 무엇으로 만든 사이트인지 스스로 알아내�
 · 응답하는 곳 : Vercel 엣지, 앞단 CDN 없음
 · 지금 기록   : 없음 — 이 구성에서는 봇 요청이 어디에도 남지 않는다
 · www 동작    : www → apex 308 (코드 실행 전에 끝남 → Drain에서 빠질 수 있음)
-· robots      : 정본 18종 중 차단 0 / Google-Extended 허용 / sitemap 8개 URL
+· robots      : 정본 25종 중 차단 0 / Google-Extended 허용 / sitemap 8개 URL
 → 트랙 A. Vercel Log Drain, 코드 수정 없이 5분.
 ```
 
@@ -183,8 +183,8 @@ URL 하나만 받으면 무엇으로 만든 사이트인지 스스로 알아내�
 
 | 출력 | 뜻 | 쓰임 |
 | --- | --- | --- |
-| `bots_core allowed N / blocked M` | 정본 18종 중 몇 종이 지나갈 수 있나 | 차단된 봇이 인용용이면 **수정 1순위** |
-| `bots_watch CCBot=blocked …` | 정본 밖 참고 2종 | 학습용 소계에 넣지 않는다 |
+| `bots_core allowed N / blocked M` | 정본 25종 중 몇 종이 지나갈 수 있나 | 차단된 봇이 인용용이면 **수정 1순위** |
+| `bots_watch CCBot=blocked …` | 정본 밖 참고 1종 | 학습용 소계에 넣지 않는다 |
 | `blocked  GPTBot CCBot` | 전면 차단된 봇 | 인용용이 섞여 있으면 즉시 알린다 |
 | `partial  Meta-ExternalAgent` | 경로별로 다름 | 주요 경로(`--paths`)로 다시 확인 |
 | `robots_token Google-Extended=blocked` | 크롤러 UA가 아니라 robots 제어 토큰 | 방문 집계에 넣지 않는다고 명시 |
@@ -334,7 +334,7 @@ www         308 → https://velnoc.com/            [Drain 수신: 없음 — 예
 시험 요청    GPTBot self-test → 200, 수신 1건      [self_test로 표시, 집계 제외]
 수신기 인증  시크릿 없는 POST → 401              [문 잠김 확인]
 실제 봇      OAI-SearchBot 2건 · GPTBot 1건 (24h)  [수신 로그 기준]
-robots      18종 중 차단 0 · Google-Extended 허용
+robots      25종 중 차단 0 · Google-Extended 허용
 sitemap     8개 URL / 방문 확인 0개 → 미측정
 모니터링 화면  bot-monitor.html → 실측 연결됨 (slug velnoc-com, 7일)
 판정        수집 작동. www는 미수집(설계상). 커버리지는 7일 뒤 측정.
@@ -433,14 +433,16 @@ npx wrangler deploy
 
 같은 "AI 봇 방문"이라도 목적이 다르다.
 
-| 그룹 | 뜻 | 봇 (18종 중) |
+| 그룹 | 뜻 | 봇 (판정 25종 중) |
 | --- | --- | --- |
-| **AI 인용용** (헤드라인) | 지금 AI 답변을 만들 때 페이지를 읽으러 온다 | OAI-SearchBot · ChatGPT-User · Claude-SearchBot · Claude-User · PerplexityBot · Perplexity-User · MistralAI-User · **Yeti** |
-| 학습용 | 모델 학습 데이터로 수집. 오늘의 인용과 직접 연결되지 않는다 | GPTBot · ClaudeBot · Meta-ExternalAgent · cohere-ai · AI2Bot |
+| **AI 인용용** (헤드라인) | 지금 AI 답변을 만들 때 페이지를 읽으러 온다 | OAI-SearchBot · ChatGPT-User · Claude-SearchBot · Claude-User · PerplexityBot · Perplexity-User · MistralAI-User · **Yeti** · GrokBot · YouBot · Google-CloudVertexBot · Shap-User(중계) |
+| 학습용 | 모델 학습 데이터로 수집. 오늘의 인용과 직접 연결되지 않는다 | GPTBot · ClaudeBot · Meta-ExternalAgent · cohere-ai · AI2Bot · DeepSeekBot · Bytespider · QwenBot |
 | 전통 검색 | 구글·빙·애플 인덱스. AI 개요의 재료지만 AI 봇으로 세지 않는다 | Googlebot · bingbot · Applebot |
 | 집계 제외 | 광고 수집·링크 미리보기 | Ads-Naver · Blueno |
 
 정본 목록과 근거는 `references/bot-purposes.json`, 기계용 목록은 `references/bot-tokens.tsv`.
+
+정본 18종에 2026-12 확장 7종을 더해 **25종**을 판정한다. 벤더가 목적을 공개하지 않은 봇(DeepSeekBot·Bytespider·QwenBot·GrokBot·YouBot)은 레지스트리에 `assumed: true`로 표시돼 있으니 리포트에 "추정 배치"라고 적는다. **`Shap-User/0.1.0`은 중계형**이다 — AI 에이전트로는 잡지만 `relay: true`이고, 어느 모델이 시켰는지(DeepSeek인지 GPT인지)는 UA 하나로 갈리지 않으므로 개별 모델로 쪼개지 않는다.
 
 **리포트 문장 규칙**
 
@@ -511,14 +513,14 @@ npx wrangler deploy
 | 경로 | 무엇 |
 | --- | --- |
 | `scripts/detect_stack.sh` | URL → 플랫폼·엣지·www·트랙 판정 (GET 1~2회) |
-| `scripts/check_access.sh` | robots 18종 판정 + sitemap 커버리지 갭 + 403/429 계수 |
+| `scripts/check_access.sh` | robots 25종 판정 + sitemap 커버리지 갭 + 403/429 계수 |
 | `scripts/lib/ssrf_guard.sh` | 요청 전 목적지 검사 — 사설·루프백·메타데이터·비-HTTP(S) 거부(`exit 2`) |
 | `templates/cloudflare-receiver/` | 무료 수신기·DB·6시간 크론 (Worker + D1). 없을 때 사용자 계정에 배포 — 1분, `npm test` 53 (수신기 46 + SQLite 7) |
 | `templates/mini-app/bot-monitor.html` | 모니터링 미니앱 — 단일 HTML, 외부 의존 0, 설정 3값 치환. `[5/5]`에서 사용 |
 | `templates/mini-app/test/` | 템플릿 시험 23 — 정적(외부 요청·XSS 싱크)·모델(실제 수신기 응답 호환)·경계(샘플·스키마·HTTP) |
 | `scripts/test_detect_stack.sh`, `scripts/test_check_access.sh` | 회귀 시험 (오프라인 픽스처) |
 | `references/guides.md` | Drain·middleware·Worker·nginx 스니펫과 원복 |
-| `references/bot-purposes.json` | 18종 봇 목적 분류·수집 규칙 |
+| `references/bot-purposes.json` | 25종 봇 목적 분류·수집 규칙 |
 | `references/bot-tokens.tsv` | 기계용 봇 목록(UA 토큰·그룹) |
 | `references/report.md` | 리포트·대시보드 양식과 문장 규칙 |
 | `examples/baseline.velnoc.com.json` | 실제 사이트(velnoc.com)로 만든 기준선 예시 — 수신 기록은 `null`로 둔 정직한 형태 |

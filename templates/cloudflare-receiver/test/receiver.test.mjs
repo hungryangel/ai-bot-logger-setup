@@ -21,6 +21,7 @@ import { parseIp, parseCidr, cidrContains, parseCidrList } from '../src/ip.mjs';
 import { actorHmac } from '../src/crypto.mjs';
 import { parseFeedJson, NAVER_YETI_CIDRS, REMOTE_FEEDS } from '../src/feeds.mjs';
 import { classifyBot } from '../src/bots.mjs';
+import * as bots from '../src/bots.mjs';
 import * as store from '../src/store.mjs';
 
 const NOW = new Date('2026-12-10T03:00:00.000Z'); // 2026-12-10 12:00 KST
@@ -725,4 +726,107 @@ test('bots: 긴 토큰이 먼저 이기고, 모르는 UA는 unknown으로 남긴
   assert.equal(unknown.id, 'unknown');
   assert.equal(unknown.group, 'unknown');
   assert.equal(judgeVerification(unknown, '1.2.3.4', new Map()), 'not_verifiable');
+});
+
+// ─────────────────────────────────────────────────────────────
+// 12. 봇 확장 (2026-12) — 중국·글로벌 모델 크롤러와 중계형 에이전트
+// ─────────────────────────────────────────────────────────────
+test('봇 확장: 정본 18 + 확장 7 = 25종이 판정되고, 피드 없는 봇은 검증 불가로 남는다', async () => {
+  const { BOT_REGISTRY, CORE_BOT_COUNT, CLASSIFIED_BOT_COUNT, VERIFIABLE_BOT_COUNT, botById } = bots;
+  assert.equal(CORE_BOT_COUNT, 18, '정본 18종은 줄지 않는다');
+  assert.equal(CLASSIFIED_BOT_COUNT, 25, '판정하는 봇은 25종(정본 18 + 확장 7)');
+  assert.equal(VERIFIABLE_BOT_COUNT, 11, '공개 IP 피드가 있는 봇 11종');
+  assert.equal(BOT_REGISTRY.length, 26, '참고(CCBot) 1종을 더해 26행');
+
+  for (const [id, group, feed] of [
+    ['deepseek', 'training', null],
+    ['bytespider', 'training', null],
+    ['qwen', 'training', null],
+    ['grok', 'ai_citation', null],
+    ['youbot', 'ai_citation', null],
+    ['google_cloudvertexbot', 'ai_citation', 'google-common-crawlers'],
+    ['shap_user', 'ai_citation', null],
+  ]) {
+    const b = botById(id);
+    assert.ok(b, `${id} 가 registry 에 있어야 한다`);
+    assert.equal(b.group, group, `${id} 목적`);
+    assert.equal(b.feed, feed, `${id} 피드`);
+    assert.equal(b.watchlist, undefined, `${id} 는 참고가 아니라 판정 대상`);
+  }
+  // 피드가 없는 봇은 검증 불가 — 추측으로 verified 라고 하지 않는다
+  for (const id of ['deepseek', 'bytespider', 'qwen', 'grok', 'youbot', 'shap_user']) {
+    assert.equal(judgeVerification(bots.classifyBot({ claimed: '' }, id), '20.171.206.14', new Map()), 'not_verifiable');
+  }
+});
+
+test('봇 확장: Bytespider·DeepSeek·Shap-User·Qwen·Grok·YouBot UA 가 각자 id 로 판정된다', () => {
+  assert.equal(classifyBot({ claimed: '' }, 'Mozilla/5.0 (compatible; Bytespider; spider-feedback@bytedance.com)').id, 'bytespider');
+  assert.equal(classifyBot({ claimed: '' }, 'Mozilla/5.0 (compatible; DeepSeekBot/1.0)').id, 'deepseek');
+  assert.equal(classifyBot({ claimed: 'DeepSeek' }, '').id, 'deepseek');
+  assert.equal(classifyBot({ claimed: '' }, 'QwenBot/0.1').id, 'qwen');
+  assert.equal(classifyBot({ claimed: '' }, 'GrokBot/0.1 (+https://x.ai/grok)').id, 'grok');
+  assert.equal(classifyBot({ claimed: '' }, 'YouBot/1.0').id, 'youbot');
+
+  // Google-CloudVertexBot 은 Googlebot 과 별개 id 로 갈린다
+  assert.equal(classifyBot({ claimed: '' }, 'Google-CloudVertexBot/1.0').id, 'google_cloudvertexbot');
+  assert.equal(classifyBot({ claimed: '' }, 'Mozilla/5.0 (compatible; Googlebot/2.1)').id, 'googlebot');
+
+  // 중계형 — AI 에이전트로는 잡되, 어느 모델이 시켰는지는 UA 로 갈리지 않는다
+  const relay = classifyBot({ claimed: '' }, 'Mozilla/5.0 (compatible; Shap-User/0.1.0; via Parallel)');
+  assert.equal(relay.id, 'shap_user');
+  assert.equal(relay.group, 'ai_citation');
+  assert.equal(relay.relay, true, '중계형 표식을 남긴다');
+  assert.equal(relay.assumed, true, '목적은 벤더 문서가 아니라 우리 배치(추정)');
+
+  // 모르는 UA 는 여전히 unknown — 확장이 unknown 을 잡아먹지 않는다
+  assert.equal(classifyBot({ claimed: 'SomeNewBot/0.1' }, 'SomeNewBot/0.1').id, 'unknown');
+});
+
+test('봇 확장: Shap-User 한 건은 인용용 1건으로 세고, 모델별로 쪼개지 않는다', async () => {
+  const env = makeEnv();
+  const app = makeApp();
+  const res = await post(
+    app,
+    env,
+    makeEvent({ ua: 'Mozilla/5.0 (compatible; Shap-User/0.1.0; via Parallel)', bot: { claimed: 'Shap-User' }, ip: '203.0.113.9' }),
+  );
+  const body = await jsonOf(res);
+  assert.equal(body.bot_id, 'shap_user');
+  assert.equal(body.purpose, 'ai_citation');
+  assert.equal(body.verification_status, 'not_verifiable', '피드가 없으니 검증 불가');
+
+  const read = await jsonOf(await readActivity(app, env, { query: '?days=1' }));
+  const cite = read.summary.ai_citation;
+  assert.equal(cite.total, 1);
+  assert.deepEqual(Object.keys(cite.by_bot), ['shap_user'], 'by_bot 에 모델 이름을 지어내지 않는다');
+});
+
+test('봇 확장: 새 봇의 방문도 목적별로만 세고 서로 더하지 않는다', async () => {
+  const env = makeEnv();
+  const app = makeApp();
+  await post(app, env, makeEvent({ ua: 'Bytespider/1.0', bot: { claimed: 'Bytespider' } }));
+  await post(app, env, makeEvent({ ua: 'DeepSeekBot/1.0', bot: { claimed: 'DeepSeekBot' } }));
+  await post(app, env, makeEvent({ ua: 'YouBot/1.0', bot: { claimed: 'YouBot' } }));
+  const read = await jsonOf(await readActivity(app, env, { query: '?days=1' }));
+  assert.equal(read.summary.training.total, 2);
+  assert.equal(read.summary.ai_citation.total, 1);
+  assert.deepEqual(Object.keys(read.summary.training.by_bot).sort(), ['bytespider', 'deepseek']);
+  assert.equal(read.summary.training.by_bot.youbot, undefined);
+  assert.equal(read.summary.ai_citation.by_bot.youbot, 1);
+  assert.equal(read.summary.total, undefined, '목적을 가로지르는 합계 필드는 만들지 않는다');
+});
+
+test('봇 확장: Google-CloudVertexBot 은 구글 공통 크롤러 대역으로 검증을 시도한다', async () => {
+  const env = makeEnv();
+  const app = makeApp();
+  await app.scheduled({}, env); // IP 피드 적재
+  const inside = await jsonOf(
+    await post(app, env, makeEvent({ ua: 'Google-CloudVertexBot/1.0', bot: { claimed: 'Google-CloudVertexBot' }, ip: '66.249.66.1' })),
+  );
+  assert.equal(inside.bot_id, 'google_cloudvertexbot');
+  assert.ok(['verified_bot', 'unverified'].includes(inside.verification_status), '대역 대조 결과는 둘 중 하나');
+  const outside = await jsonOf(
+    await post(app, env, makeEvent({ ua: 'Google-CloudVertexBot/1.0', bot: { claimed: 'Google-CloudVertexBot' }, ip: '203.0.113.77' })),
+  );
+  assert.equal(outside.verification_status, 'unverified', '대역 밖 IP 는 verified 가 아니다');
 });

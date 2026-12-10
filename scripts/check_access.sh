@@ -1,7 +1,7 @@
 #!/usr/bin/env sh
 # check_access.sh — 설치 전후에 "AI 봇이 들어올 수 있는 상태인가"를 robots.txt·sitemap.xml로 점검한다.
 #
-#   ① robots.txt: 봇 18종 각각이 이 사이트의 주요 경로를 지나갈 수 있는가
+#   ① robots.txt: 봇 25종 각각이 이 사이트의 주요 경로를 지나갈 수 있는가
 #      (RFC 9309: 가장 긴 일치 규칙 우선, 길이가 같으면 Allow 우선, 해당 봇 그룹이 없으면 *)
 #   ② sitemap.xml: 핵심 페이지 목록을 뽑고, 수신한 방문 기록(--seen)과 대조해
 #      '사이트맵에는 있는데 한 번도 안 온 페이지'(Coverage Gap)를 센다
@@ -346,6 +346,8 @@ blocked_list=$(printf '%s\n' "${verdicts}" | awk -F'\t' '$3=="blocked" && $4!="t
 partial_list=$(printf '%s\n' "${verdicts}" | awk -F'\t' '$3=="partial" && $4!="token" && $5!="1"{printf "%s ", $1}' | sed -e 's/[[:space:]]*$//')
 watch_summary=$(printf '%s\n' "${verdicts}" | awk -F'\t' '$4!="token" && $5=="1"{printf "%s=%s ", $1, $3}' | sed -e 's/[[:space:]]*$//')
 token_verdict=$(printf '%s\n' "${verdicts}" | awk -F'\t' '$4=="token"{printf "%s=%s ", $1, $3}' | sed -e 's/[[:space:]]*$//')
+# 정본(참고·robots 토큰 제외) 봇 수 — 목록이 늘면 숫자도 따라간다(하드코딩하지 않는다).
+core_count=$(printf '%s\n' "${verdicts}" | awk -F'\t' '$4!="token" && $5!="1"' | wc -l | tr -d ' ')
 
 json_esc() { printf '%s' "${1}" | sed -e 's/\\/\\\\/g' -e 's/"/\\"/g'; }
 
@@ -396,7 +398,7 @@ else
   echo "robots          ${ROBOTS_CODE}  ${ROBOTS_BYTES}B  ${BASE}/robots.txt"
   [ -n "${ROBOTS_NOTE}" ] && echo "robots_note     ${ROBOTS_NOTE}"
   echo "paths_checked   ${PATHS}"
-  echo "bots_core       allowed ${allowed_count} / blocked ${blocked_count}   (정본 18)"
+  echo "bots_core       allowed ${allowed_count} / blocked ${blocked_count}   (정본 ${core_count})"
   [ -n "${watch_summary}" ] && echo "bots_watch      ${watch_summary}   (참고 — 정본 밖)"
   [ -n "${blocked_list}" ] && echo "blocked         ${blocked_list}"
   [ -n "${partial_list}" ] && echo "partial         ${partial_list}"

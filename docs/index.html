@@ -339,15 +339,57 @@ footer{border-top:1px solid var(--line);padding:30px 0 44px;color:var(--ink-3);f
 footer .wrap{display:flex;flex-wrap:wrap;gap:14px 26px;align-items:flex-start;justify-content:space-between}
 footer a{color:var(--ink-2)}
 footer .fine{max-width:46em;color:var(--ink-4);font-size:11.5px;line-height:1.7}
+
+/* ── Bot coverage — brand marks, purpose tags ───────────────────
+   Every mark is an inline <symbol> in the sprite right after <body>: no image
+   files, no icon CDN, no external request. Marks identify a service; the page
+   never implies endorsement. */
+.sprite{position:absolute;width:0;height:0;overflow:hidden}
+.blogo{display:block;flex:0 0 auto;color:var(--ink)}
+.bgh{display:flex;align-items:center;gap:9px;flex-wrap:wrap;margin:0 0 12px;font-size:13px;font-weight:700;letter-spacing:-.01em}
+.bgh .pill{font-family:var(--mono);font-size:10px;font-weight:700;letter-spacing:.02em;color:var(--ink-3);background:var(--sunk);border:1px solid var(--line);border-radius:999px;padding:3px 8px;white-space:nowrap}
+.bgh .pill.warn{color:var(--warn);background:var(--warn-wash);border-color:transparent}
+/* 긴 상태 문구는 좁은 화면에서 줄바꿈한다 — 390px 가로 넘침 방지 */
+@media (max-width:640px){.bgh{gap:6px}.bgh .pill{white-space:normal;line-height:1.4;max-width:100%}}
+.botgrid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
+@media (max-width:860px){.botgrid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media (max-width:520px){.botgrid{grid-template-columns:1fr}}
+.bcard{background:var(--card);border:1px solid var(--line);border-radius:var(--r);padding:13px 14px;box-shadow:var(--shadow);min-width:0}
+.bcard-top{display:flex;align-items:center;gap:9px;margin-bottom:9px;min-width:0}
+.bcard-top .blogo{width:24px;height:24px}
+.bcard-n{min-width:0}
+.bcard h4{margin:0;font-size:13.5px;font-weight:700;letter-spacing:-.02em;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.bcard .feed{margin:1px 0 0;font-size:10.5px;color:var(--ink-4)}
+.bcard .feed.on{color:var(--ok)}
+.botlist{margin:0;padding:0;list-style:none;display:flex;flex-direction:column;gap:4px}
+.botlist li{display:flex;align-items:center;justify-content:space-between;gap:8px;min-width:0}
+.botlist .bn{font-family:var(--mono);font-size:11px;color:var(--ink-2);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.bt{font-family:var(--mono);font-size:9px;font-weight:700;letter-spacing:.04em;text-transform:uppercase;padding:1px 5px;border-radius:4px;border:1px solid var(--line-2);color:var(--ink-3);background:var(--sunk);white-space:nowrap;flex:0 0 auto}
+.bt.cite{color:var(--cite);border-color:color-mix(in srgb,var(--cite) 26%,var(--line));background:var(--cite-wash)}
+.bt.excl{opacity:.8}
+.watchgrid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px}
+@media (max-width:900px){.watchgrid{grid-template-columns:repeat(3,minmax(0,1fr))}}
+@media (max-width:640px){.watchgrid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media (max-width:400px){.watchgrid{grid-template-columns:1fr}}
+.wcard{display:flex;align-items:center;gap:9px;padding:9px 10px;border:1px dashed var(--line);border-radius:10px;background:var(--sunk);min-width:0}
+.wcard .blogo{width:20px;height:20px}
+.wn{display:block;font-size:12px;font-weight:650;letter-spacing:-.01em;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.ws{display:block;font-size:10px;color:var(--ink-4);margin-top:1px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.receipt dd .blogo{display:inline-block;width:12px;height:12px;vertical-align:-1px;margin-right:3px}
 </style>
 </head>
 <body>
+<!-- Brand marks for the AI services this page names. Inline <symbol> definitions only:
+     no image file, no icon CDN, no external URL is requested at runtime.
+     Marks belong to their owners and identify the service — they are not an endorsement. -->
+<svg class="sprite" aria-hidden="true" focusable="false" width="0" height="0"><symbol id="lg-openai" viewBox="0 0 24 24"><path fill="currentColor" d="M22.2819 9.8211a5.9847 5.9847 0 0 0-.5157-4.9108 6.0462 6.0462 0 0 0-6.5098-2.9A6.0651 6.0651 0 0 0 4.9807 4.1818a5.9847 5.9847 0 0 0-3.9977 2.9 6.0462 6.0462 0 0 0 .7427 7.0966 5.98 5.98 0 0 0 .511 4.9107 6.051 6.051 0 0 0 6.5146 2.9001A5.9847 5.9847 0 0 0 13.2599 24a6.0557 6.0557 0 0 0 5.7718-4.2058 5.9894 5.9894 0 0 0 3.9977-2.9001 6.0557 6.0557 0 0 0-.7475-7.0729zm-9.022 12.6081a4.4755 4.4755 0 0 1-2.8764-1.0408l.1419-.0804 4.7783-2.7582a.7948.7948 0 0 0 .3927-.6813v-6.7369l2.02 1.1686a.071.071 0 0 1 .038.052v5.5826a4.504 4.504 0 0 1-4.4945 4.4944zm-9.6607-4.1254a4.4708 4.4708 0 0 1-.5346-3.0137l.142.0852 4.783 2.7582a.7712.7712 0 0 0 .7806 0l5.8428-3.3685v2.3324a.0804.0804 0 0 1-.0332.0615L9.74 19.9502a4.4992 4.4992 0 0 1-6.1408-1.6464zM2.3408 7.8956a4.485 4.485 0 0 1 2.3655-1.9728V11.6a.7664.7664 0 0 0 .3879.6765l5.8144 3.3543-2.0201 1.1685a.0757.0757 0 0 1-.071 0l-4.8303-2.7865A4.504 4.504 0 0 1 2.3408 7.872zm16.5963 3.8558L13.1038 8.364 15.1192 7.2a.0757.0757 0 0 1 .071 0l4.8303 2.7913a4.4944 4.4944 0 0 1-.6765 8.1042v-5.6772a.79.79 0 0 0-.407-.667zm2.0107-3.0231l-.142-.0852-4.7735-2.7818a.7759.7759 0 0 0-.7854 0L9.409 9.2297V6.8974a.0662.0662 0 0 1 .0284-.0615l4.8303-2.7866a4.4992 4.4992 0 0 1 6.6802 4.66zM8.3065 12.863l-2.02-1.1638a.0804.0804 0 0 1-.038-.0567V6.0742a4.4992 4.4992 0 0 1 7.3757-3.4537l-.142.0805L8.704 5.459a.7948.7948 0 0 0-.3927.6813zm1.0976-2.3654l2.602-1.4998 2.6069 1.4998v2.9994l-2.5974 1.4997-2.6067-1.4997Z"/></symbol><symbol id="lg-claude" viewBox="0 0 24 24"><path fill="#D97757" d="m4.7144 15.9555 4.7174-2.6471.079-.2307-.079-.1275h-.2307l-.7893-.0486-2.6956-.0729-2.3375-.0971-2.2646-.1214-.5707-.1215-.5343-.7042.0546-.3522.4797-.3218.686.0608 1.5179.1032 2.2767.1578 1.6514.0972 2.4468.255h.3886l.0546-.1579-.1336-.0971-.1032-.0972L6.973 9.8356l-2.55-1.6879-1.3356-.9714-.7225-.4918-.3643-.4614-.1578-1.0078.6557-.7225.8803.0607.2246.0607.8925.686 1.9064 1.4754 2.4893 1.8336.3643.3035.1457-.1032.0182-.0728-.164-.2733-1.3539-2.4467-1.445-2.4893-.6435-1.032-.17-.6194c-.0607-.255-.1032-.4674-.1032-.7285L6.287.1335 6.6997 0l.9957.1336.419.3642.6192 1.4147 1.0018 2.2282 1.5543 3.0296.4553.8985.2429.8318.091.255h.1579v-.1457l.1275-1.706.2368-2.0947.2307-2.6957.0789-.7589.3764-.9107.7468-.4918.5828.2793.4797.686-.0668.4433-.2853 1.8517-.5586 2.9021-.3643 1.9429h.2125l.2429-.2429.9835-1.3053 1.6514-2.0643.7286-.8196.85-.9046.5464-.4311h1.0321l.759 1.1293-.34 1.1657-1.0625 1.3478-.8804 1.1414-1.2628 1.7-.7893 1.36.0729.1093.1882-.0183 2.8535-.607 1.5421-.2794 1.8396-.3157.8318.3886.091.3946-.3278.8075-1.967.4857-2.3072.4614-3.4364.8136-.0425.0304.0486.0607 1.5482.1457.6618.0364h1.621l3.0175.2247.7892.522.4736.6376-.079.4857-1.2142.6193-1.6393-.3886-3.825-.9107-1.3113-.3279h-.1822v.1093l1.0929 1.0686 2.0035 1.8092 2.5075 2.3314.1275.5768-.3218.4554-.34-.0486-2.2039-1.6575-.85-.7468-1.9246-1.621h-.1275v.17l.4432.6496 2.3436 3.5214.1214 1.0807-.17.3521-.6071.2125-.6679-.1214-1.3721-1.9246L14.38 17.959l-1.1414-1.9428-.1397.079-.674 7.2552-.3156.3703-.7286.2793-.6071-.4614-.3218-.7468.3218-1.4753.3886-1.9246.3157-1.53.2853-1.9004.17-.6314-.0121-.0425-.1397.0182-1.4328 1.9672-2.1796 2.9446-1.7243 1.8456-.4128.164-.7164-.3704.0667-.6618.4008-.5889 2.386-3.0357 1.4389-1.882.929-1.0868-.0062-.1579h-.0546l-6.3385 4.1164-1.1293.1457-.4857-.4554.0608-.7467.2307-.2429 1.9064-1.3114Z"/></symbol><symbol id="lg-perplexity" viewBox="0 0 24 24"><path fill="#20808D" d="M22.3977 7.0896h-2.3106V.0676l-7.5094 6.3542V.1577h-1.1554v6.1966L4.4904 0v7.0896H1.6023v10.3976h2.8882V24l6.932-6.3591v6.2005h1.1554v-6.0469l6.9318 6.1807v-6.4879h2.8882V7.0896zm-3.4657-4.531v4.531h-5.355l5.355-4.531zm-13.2862.0676 4.8691 4.4634H5.6458V2.6262zM2.7576 16.332V8.245h7.8476l-6.1149 6.1147v1.9723H2.7576zm2.8882 5.0404v-3.8852h.0001v-2.6488l5.7763-5.7764v7.0111l-5.7764 5.2993zm12.7086.0248-5.7766-5.1509V9.0618l5.7766 5.7766v6.5588zm2.8882-5.0652h-1.733v-1.9723L13.3948 8.245h7.8478v8.087z"/></symbol><symbol id="lg-google" viewBox="0 0 24 24"><path fill="#4285F4" d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92c-.26 1.37-1.04 2.53-2.21 3.31v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.09z"/><path fill="#34A853" d="M12 23c2.97 0 5.46-.98 7.28-2.66l-3.57-2.77c-.98.66-2.23 1.06-3.71 1.06-2.86 0-5.29-1.93-6.16-4.53H2.18v2.84C3.99 20.53 7.7 23 12 23z"/><path fill="#FBBC05" d="M5.84 14.09c-.22-.66-.35-1.36-.35-2.09s.13-1.43.35-2.09V7.07H2.18C1.43 8.55 1 10.22 1 12s.43 3.45 1.18 4.93l2.85-2.22.81-.62z"/><path fill="#EA4335" d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1 7.7 1 3.99 3.47 2.18 7.07l3.66 2.84c.87-2.6 3.3-4.53 6.16-4.53z"/></symbol><symbol id="lg-bing" viewBox="0 0 24 24"><rect x="2.5" y="2.5" width="8.6" height="8.6" fill="#F25022"/><rect x="12.9" y="2.5" width="8.6" height="8.6" fill="#7FBA00"/><rect x="2.5" y="12.9" width="8.6" height="8.6" fill="#00A4EF"/><rect x="12.9" y="12.9" width="8.6" height="8.6" fill="#FFB900"/></symbol><symbol id="lg-naver" viewBox="0 0 24 24"><path fill="#03C75A" d="M16.273 12.845 7.376 0H0v24h7.726V11.156L16.624 24H24V0h-7.727v12.845Z"/></symbol><symbol id="lg-meta" viewBox="0 0 24 24"><path fill="#0668E1" d="M6.915 4.03c-1.968 0-3.683 1.28-4.871 3.113C.704 9.208 0 11.883 0 14.449c0 .706.07 1.369.21 1.973a6.624 6.624 0 0 0 .265.86 5.297 5.297 0 0 0 .371.761c.696 1.159 1.818 1.927 3.593 1.927 1.497 0 2.633-.671 3.965-2.444.76-1.012 1.144-1.626 2.663-4.32l.756-1.339.186-.325c.061.1.121.196.183.3l2.152 3.595c.724 1.21 1.665 2.556 2.47 3.314 1.046.987 1.992 1.22 3.06 1.22 1.075 0 1.876-.355 2.455-.843a3.743 3.743 0 0 0 .81-.973c.542-.939.861-2.127.861-3.745 0-2.72-.681-5.357-2.084-7.45-1.282-1.912-2.957-2.93-4.716-2.93-1.047 0-2.088.467-3.053 1.308-.652.57-1.257 1.29-1.82 2.05-.69-.875-1.335-1.547-1.958-2.056-1.182-.966-2.315-1.303-3.454-1.303zm10.16 2.053c1.147 0 2.188.758 2.992 1.999 1.132 1.748 1.647 4.195 1.647 6.4 0 1.548-.368 2.9-1.839 2.9-.58 0-1.027-.23-1.664-1.004-.496-.601-1.343-1.878-2.832-4.358l-.617-1.028a44.908 44.908 0 0 0-1.255-1.98c.07-.109.141-.224.211-.327 1.12-1.667 2.118-2.602 3.358-2.602zm-10.201.553c1.265 0 2.058.791 2.675 1.446.307.327.737.871 1.234 1.579l-1.02 1.566c-.757 1.163-1.882 3.017-2.837 4.338-1.191 1.649-1.81 1.817-2.486 1.817-.524 0-1.038-.237-1.383-.794-.263-.426-.464-1.13-.464-2.046 0-2.221.63-4.535 1.66-6.088.454-.687.964-1.226 1.533-1.533a2.264 2.264 0 0 1 1.088-.285z"/></symbol><symbol id="lg-mistral" viewBox="0 0 24 24"><path fill="#FA520F" d="M17.143 3.429v3.428h-3.429v3.429h-3.428V6.857H6.857V3.43H3.43v13.714H0v3.428h10.286v-3.428H6.857v-3.429h3.429v3.429h3.429v-3.429h3.428v3.429h-3.428v3.428H24v-3.428h-3.43V3.429z"/></symbol><symbol id="lg-apple" viewBox="0 0 24 24"><path fill="currentColor" d="M12.152 6.896c-.948 0-2.415-1.078-3.96-1.04-2.04.027-3.91 1.183-4.961 3.014-2.117 3.675-.546 9.103 1.519 12.09 1.013 1.454 2.208 3.09 3.792 3.039 1.52-.065 2.09-.987 3.935-.987 1.831 0 2.35.987 3.96.948 1.637-.026 2.676-1.48 3.676-2.948 1.156-1.688 1.636-3.325 1.662-3.415-.039-.013-3.182-1.221-3.22-4.857-.026-3.04 2.48-4.494 2.597-4.559-1.429-2.09-3.623-2.324-4.39-2.376-2-.156-3.675 1.09-4.61 1.09zM15.53 3.83c.843-1.012 1.4-2.427 1.245-3.83-1.207.052-2.662.805-3.532 1.818-.78.896-1.454 2.338-1.273 3.714 1.338.104 2.715-.688 3.559-1.701"/></symbol><symbol id="lg-cohere" viewBox="0 0 24 24"><rect x="1.6" y="1.6" width="20.8" height="20.8" rx="6" fill="#FF7759" stroke="rgba(128,128,128,.35)" stroke-width=".9"/><text x="12" y="12.4" text-anchor="middle" dominant-baseline="central" font-family="ui-sans-serif,system-ui,-apple-system,'Segoe UI',Roboto,Arial,sans-serif" font-size="13" font-weight="800" letter-spacing="-0.6" fill="#fff">C</text></symbol><symbol id="lg-ai2" viewBox="0 0 24 24"><rect x="1.6" y="1.6" width="20.8" height="20.8" rx="6" fill="#123B5C" stroke="rgba(128,128,128,.35)" stroke-width=".9"/><text x="12" y="12.2" text-anchor="middle" dominant-baseline="central" font-family="ui-sans-serif,system-ui,-apple-system,'Segoe UI',Roboto,Arial,sans-serif" font-size="9.2" font-weight="800" letter-spacing="-0.6" fill="#fff">AI2</text></symbol><symbol id="lg-commoncrawl" viewBox="0 0 24 24"><rect x="1.6" y="1.6" width="20.8" height="20.8" rx="6" fill="#101033" stroke="rgba(128,128,128,.35)" stroke-width=".9"/><text x="12" y="12.3" text-anchor="middle" dominant-baseline="central" font-family="ui-sans-serif,system-ui,-apple-system,'Segoe UI',Roboto,Arial,sans-serif" font-size="10.6" font-weight="800" letter-spacing="-0.6" fill="#fff">CC</text></symbol><symbol id="lg-deepseek" viewBox="0 0 24 24"><path fill="#4D6BFE" d="M23.748 4.651c-.254-.124-.364.113-.512.233-.051.04-.094.09-.137.137-.372.397-.806.657-1.373.626-.829-.046-1.537.214-2.163.848-.133-.782-.575-1.248-1.247-1.548-.352-.155-.708-.311-.955-.65-.172-.24-.219-.509-.305-.774-.055-.16-.11-.323-.293-.35-.2-.031-.278.136-.356.276-.313.572-.434 1.202-.422 1.84.027 1.436.633 2.58 1.838 3.393.137.094.172.187.129.323-.082.28-.18.553-.266.833-.055.179-.137.218-.328.14a5.5 5.5 0 0 1-1.737-1.179c-.857-.828-1.631-1.743-2.597-2.46a12 12 0 0 0-.689-.47c-.985-.957.13-1.743.387-1.836.27-.098.094-.433-.778-.428-.872.003-1.67.295-2.687.685a3 3 0 0 1-.465.136 9.6 9.6 0 0 0-2.883-.101c-1.885.21-3.39 1.1-4.497 2.622C.082 8.776-.231 10.854.152 13.02c.403 2.284 1.568 4.175 3.36 5.653 1.857 1.533 3.997 2.284 6.438 2.14 1.482-.085 3.132-.284 4.994-1.86.47.234.962.328 1.78.398.629.058 1.235-.031 1.705-.129.735-.155.684-.836.418-.961-2.155-1.004-1.682-.595-2.112-.926 1.095-1.295 2.768-3.598 3.284-6.733.05-.346.115-.834.108-1.114-.004-.171.035-.238.23-.257a4.2 4.2 0 0 0 1.545-.475c1.397-.763 1.96-2.016 2.093-3.517.02-.23-.004-.467-.247-.588M11.58 18.168c-2.088-1.642-3.101-2.183-3.52-2.16-.39.024-.32.472-.234.763.09.288.207.487.371.74.114.167.192.416-.113.603-.673.416-1.842-.14-1.897-.168-1.361-.801-2.5-1.86-3.301-3.306-.775-1.393-1.225-2.888-1.299-4.482-.02-.385.094-.522.477-.592a4.7 4.7 0 0 1 1.53-.038c2.131.311 3.946 1.264 5.467 2.774.868.86 1.525 1.887 2.202 2.89.72 1.066 1.494 2.082 2.48 2.915.348.291.626.513.892.677-.802.09-2.14.109-3.055-.615zm1.001-6.44a.306.306 0 0 1 .415-.287.3.3 0 0 1 .113.074.3.3 0 0 1 .086.214c0 .17-.136.307-.308.307a.303.303 0 0 1-.306-.307m3.11 1.596c-.2.081-.4.151-.591.16a1.25 1.25 0 0 1-.798-.254c-.274-.23-.47-.358-.551-.758a1.7 1.7 0 0 1 .015-.588c.07-.327-.007-.537-.238-.727-.188-.156-.426-.199-.689-.199a.6.6 0 0 1-.254-.078.253.253 0 0 1-.114-.358 1 1 0 0 1 .192-.21c.356-.202.767-.136 1.146.016.352.144.618.408 1.001.782.392.451.462.576.685.915.176.264.336.536.446.848.066.194-.02.353-.25.45"/></symbol><symbol id="lg-bytedance" viewBox="0 0 24 24"><path fill="#3C8CFF" d="M19.8772 1.4685L24 2.5326v18.9426l-4.1228 1.0563V1.4685zm-13.3481 9.428l4.115 1.0641v8.9786l-4.115 1.0642v-11.107zM0 2.572l4.115 1.0642v16.7354L0 21.428V2.572zm17.4553 5.6205v11.107l-4.1228-1.0642V9.2568l4.1228-1.0642z"/></symbol><symbol id="lg-qwen" viewBox="0 0 24 24"><path fill="#6950EF" d="M23.919 14.545 20.817 9.17l1.47-2.544a.56.56 0 0 0 0-.566l-1.633-2.83a.57.57 0 0 0-.49-.283h-6.207L12.487.402a.57.57 0 0 0-.49-.284H8.732a.56.56 0 0 0-.49.284L5.139 5.775h-2.94a.56.56 0 0 0-.49.284L.077 8.887a.56.56 0 0 0 0 .567L3.18 14.83l-1.47 2.545a.56.56 0 0 0 0 .566l1.634 2.83a.57.57 0 0 0 .49.283h6.205l1.47 2.545a.57.57 0 0 0 .49.284h3.266a.57.57 0 0 0 .49-.284l3.104-5.375h2.94a.57.57 0 0 0 .49-.283l1.634-2.828a.55.55 0 0 0-.004-.568M8.733.686l1.634 2.828-1.634 2.828H21.8L20.164 9.17H7.425L5.63 6.06Zm1.306 19.801-6.205-.002 1.634-2.83h3.265L2.201 6.344h3.267q3.182 5.517 6.367 11.032zm10.124-5.66L18.53 12l-6.532 11.315-1.634-2.83c2.129-3.673 4.25-7.351 6.373-11.028h3.592l3.102 5.374z"/></symbol><symbol id="lg-xai" viewBox="0 0 24 24"><rect x="1.6" y="1.6" width="20.8" height="20.8" rx="6" fill="#141414" stroke="rgba(128,128,128,.35)" stroke-width=".9"/><text x="12" y="12.6" text-anchor="middle" dominant-baseline="central" font-family="ui-sans-serif,system-ui,-apple-system,'Segoe UI',Roboto,Arial,sans-serif" font-size="14" font-weight="800" letter-spacing="-0.6" fill="#fff">x</text></symbol><symbol id="lg-gemini" viewBox="0 0 24 24"><defs><linearGradient id="lg-gem-grad" x1="4" y1="2" x2="20" y2="22" gradientUnits="userSpaceOnUse"><stop stop-color="#4285F4"/><stop offset="1" stop-color="#8E75B2"/></linearGradient></defs><path fill="url(#lg-gem-grad)" d="M11.04 19.32Q12 21.51 12 24q0-2.49.93-4.68.96-2.19 2.58-3.81t3.81-2.55Q21.51 12 24 12q-2.49 0-4.68-.93a12.3 12.3 0 0 1-3.81-2.58 12.3 12.3 0 0 1-2.58-3.81Q12 2.49 12 0q0 2.49-.96 4.68-.93 2.19-2.55 3.81a12.3 12.3 0 0 1-3.81 2.58Q2.49 12 0 12q2.49 0 4.68.96 2.19.93 3.81 2.55t2.55 3.81"/></symbol><symbol id="lg-you" viewBox="0 0 24 24"><path fill="#5368EE" transform="translate(-2.12 0) scale(0.857)" d="M16.2936 0.5295C14.931 -0.1765 13.3081 -0.1765 11.9454 0.5295L2.53237 5.40803C0.976569 6.21398 0 7.81634 0 9.56151V18.5142C0 20.261 0.976569 21.8618 2.53237 22.6677L11.9454 27.5463C12.3683 27.7652 12.815 27.9159 13.273 28V21.619C13.273 17.897 10.238 14.8811 6.49607 14.8811H3.38926V13.1963H6.49607C10.2396 13.1963 13.273 10.1787 13.273 6.4583V3.36936H14.9676V6.4583C14.9676 10.1802 18.0027 13.1963 21.7445 13.1963H28.239V9.56151C28.239 7.8148 27.2625 6.21398 25.7066 5.40803L16.2936 0.5295ZM28.239 14.8811H21.7445C18.001 14.8811 14.9676 17.8986 14.9676 21.619V28C15.424 27.9175 15.8724 27.7652 16.2952 27.5463L25.7082 22.6677C27.264 21.8618 28.2406 20.2594 28.2406 18.5142V14.8795L28.239 14.8811Z"/></symbol><symbol id="lg-relay" viewBox="0 0 24 24"><rect x="1.6" y="1.6" width="20.8" height="20.8" rx="6" fill="#5B6470" stroke="rgba(128,128,128,.35)" stroke-width=".9"/><path d="M6 9h11m0 0-3-3m3 3-3 3M18 15H7m0 0 3-3m-3 3 3 3" fill="none" stroke="#fff" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></symbol><symbol id="lg-unknown" viewBox="0 0 24 24"><rect x="4" y="7.2" width="16" height="12" rx="3.4" fill="none" stroke="#6B7280" stroke-width="1.7"/><path d="M12 7.2V4.2" stroke="#6B7280" stroke-width="1.7" stroke-linecap="round"/><circle cx="12" cy="3.2" r="1.5" fill="#6B7280"/><circle cx="9.2" cy="13.2" r="1.35" fill="#6B7280"/><circle cx="14.8" cy="13.2" r="1.35" fill="#6B7280"/><path d="M2.6 11.6v3.2M21.4 11.6v3.2" stroke="#6B7280" stroke-width="1.7" stroke-linecap="round"/></symbol></svg>
 
 <header class="topbar">
   <div class="wrap">
-    <a class="brand" href="#top"><span class="dot" aria-hidden="true"></span><span data-i18n="brand.name">AI Bot Logger</span> <small>bot-logger-setup v0.4.0</small></a>
+    <a class="brand" href="#top"><span class="dot" aria-hidden="true"></span><span data-i18n="brand.name">AI Bot Logger</span> <small>bot-logger-setup v0.5.0</small></a>
     <nav class="topnav" aria-label="Main menu">
       <a href="#how" data-i18n="nav.how">How it works</a>
+      <a href="#bots" data-i18n="nav.bots">Bots</a>
       <a href="#tracks" data-i18n="nav.tracks">Get started</a>
       <a href="#ga4" data-i18n="nav.ga4">GA4 vs Logger</a>
       <a href="#honest" data-i18n="nav.honest">What it doesn’t do</a>
@@ -370,7 +412,7 @@ footer .fine{max-width:46em;color:var(--ink-4);font-size:11.5px;line-height:1.7}
 <section class="hero">
   <div class="wrap">
     <div>
-      <p class="kicker"><span class="hi" data-i18n="hero.badge1">Free · MIT</span><span data-i18n="hero.badge2">1-min diagnosis</span><span data-i18n="hero.badge3">18 bot types</span><span data-i18n="hero.badge4">$0 within the free tier</span></p>
+      <p class="kicker"><span class="hi" data-i18n="hero.badge1">Free · MIT</span><span data-i18n="hero.badge2">1-min diagnosis</span><span data-i18n="hero.badge3">25 bot types</span><span data-i18n="hero.badge4">$0 within the free tier</span></p>
       <p class="hero-q" data-i18n="hero.q">AI visitors are coming. Are you ready to welcome them?</p>
       <h1 id="heroTitle"><span class="ga-grad">Google Analytics</span> for AI bots</h1>
       <p class="lead" data-i18n-html="hero.lead">Free, open-source, server-side logging of the AI crawlers GA4 can not see.</p>
@@ -411,8 +453,8 @@ footer .fine{max-width:46em;color:var(--ink-4);font-size:11.5px;line-height:1.7}
         <div><dt>www</dt><dd>308 → apex <span class="sub" data-i18n="receipt.r3s">not collected (expected)</span></dd></div>
         <div><dt data-i18n="receipt.r4">Smoke test</dt><dd><span class="ok" data-i18n="receipt.r4v">Received 1</span> <span class="sub">self_test · <span data-i18n="receipt.r4s">excluded from counts</span></span></dd></div>
         <div><dt data-i18n="receipt.r5">Lock check</dt><dd><span class="ok">POST <span data-i18n="receipt.r5s">without secret</span> → 401</span></dd></div>
-        <div><dt data-i18n="receipt.r6">Citation bots</dt><dd>OAI-SearchBot 2 <span class="sub">· Claude-User 1 (24h)</span></dd></div>
-        <div><dt data-i18n="receipt.r7">Training bots</dt><dd>GPTBot 1 <span class="sub" data-i18n="receipt.r7s">counted separately, never summed</span></dd></div>
+        <div><dt data-i18n="receipt.r6">Citation bots</dt><dd><svg class="blogo" aria-hidden="true"><use href="#lg-openai"/></svg>OAI-SearchBot 2 <span class="sub">· <svg class="blogo" aria-hidden="true"><use href="#lg-claude"/></svg>Claude-User 1 (24h)</span></dd></div>
+        <div><dt data-i18n="receipt.r7">Training bots</dt><dd><svg class="blogo" aria-hidden="true"><use href="#lg-openai"/></svg>GPTBot 1 <span class="sub" data-i18n="receipt.r7s">counted separately, never summed</span></dd></div>
         <div><dt data-i18n="receipt.r8">Verdict</dt><dd data-i18n="receipt.r8v">Collection working · coverage in 7 days</dd></div>
       </dl>
       <div class="receipt-foot" data-i18n-html="receipt.foot"><b>Sample.</b> A summary for reference — unsigned, so it is not a certificate. Real numbers only appear after installation; before connection, every card carries a <b>Sample</b> badge.</div>
@@ -432,11 +474,205 @@ footer .fine{max-width:46em;color:var(--ink-4);font-size:11.5px;line-height:1.7}
       <div class="card"><span class="num">01 · MEASURE</span><h3 data-i18n="how.mTitle">A baseline you cannot make later</h3>
         <p data-i18n-html="how.mBody">Install the logger <b>before</b> you redesign. Only then can you say “citation bots visited 0 times the week before the change.” Install it later and you only have numbers from that day on. Seven days later, the same window measures again — <b>baseline.json</b> is the frozen “before”.</p></div>
       <div class="card"><span class="num">02 · VERIFY</span><h3 data-i18n="how.vTitle">Genuine or spoofed?</h3>
-        <p data-i18n-html="how.vBody">Visits from bots with a public IP feed (OpenAI, Perplexity, Google, Bing, Naver) are matched against that feed — verified or outside range. The 8 types with no published feed (Claude, Mistral, Applebot, Meta, Cohere, AI2) are always marked not_verifiable: never verified, never called spoofed. Four states: verified, outside range, not checked, not verifiable. Citation and training are always shown on <b>separate lines — never summed</b>, because a training crawl says nothing about today’s answers.</p></div>
+        <p data-i18n-html="how.vBody">Visits from bots with a public IP feed (OpenAI, Perplexity, Google, Bing, Naver — 11 of the 25 types) are matched against that feed — verified or outside range. The other 14 (ClaudeBot · Claude-SearchBot · Claude-User, MistralAI-User, Applebot, Meta-ExternalAgent, cohere-ai, AI2Bot, DeepSeekBot, Bytespider, QwenBot, GrokBot, YouBot, Shap-User) are always marked not_verifiable: never verified, never called spoofed. Four states: verified, outside range, not checked, not verifiable. Citation and training are always shown on <b>separate lines — never summed</b>, because a training crawl says nothing about today’s answers.</p></div>
       <div class="card"><span class="num">03 · AUDIT</span><h3 data-i18n="how.aTitle">An audit with an honest scope</h3>
-        <p data-i18n-html="how.aBody">What v0.4.0 can audit: bot identification, official-IP verification, 0 visits vs blocked (403/429), and robots allowed/blocked via check_access.sh. What it cannot audit: intrusion detection, hostile-probe separation, page-level coverage, or WAF analysis — the receiver stores no paths and no status codes.</p></div>
+        <p data-i18n-html="how.aBody">What v0.5.0 can audit: bot identification, official-IP verification, 0 visits vs blocked (403/429), and robots allowed/blocked via check_access.sh. What it cannot audit: intrusion detection, hostile-probe separation, page-level coverage, or WAF analysis — the receiver stores no paths and no status codes.</p></div>
     </div>
-    <p class="split-note"><span aria-hidden="true">!</span><span data-i18n-html="how.relay"><b>Relay agents are the known gap.</b> Requests arriving with strings like <code>via Parallel</code> or <code>Shap-User/0.1.0</code> are currently classified <code>not_ai</code>. Relay-agent classification expansion is planned — they are never mixed into direct-bot counts.</span></p>
+    <p class="split-note"><span aria-hidden="true">!</span><span data-i18n-html="how.relay"><b>Relay agents are classified — as relays.</b> A request arriving with <code>via Parallel</code> or <code>Shap-User/0.1.0</code> lands in the citation bucket with <code>relay: true</code>. One user agent cannot say which model asked, so it is never split into “DeepSeek” or “GPT” — the line says a relay agent visited, and no more.</span></p>
+  </div>
+</section>
+
+<!-- ── Bot coverage: the marks with names ─────────────────────── -->
+<section class="band" id="bots">
+  <div class="wrap">
+    <div class="band-head">
+      <p class="eyebrow" data-i18n="bots.eyebrow">Coverage · 25 bot types</p>
+      <h2 data-i18n-html="bots.h2">Know exactly <span class="thin">whose bot it was.</span></h2>
+      <p class="muted small" data-i18n-html="bots.lead">Each visit is labelled with the service behind it and the job it was doing — citation, training, traditional search, or excluded — and those four lines are never added up. A mark identifies a service; it is not an endorsement, and a user agent says nothing about the person behind it.</p>
+    </div>
+
+    <h3 class="bgh"><span data-i18n="bots.today">Classified today</span><span class="pill" data-i18n="bots.todayN">18 core + 7 added recently = 25</span></h3>
+    <div class="botgrid">
+      <article class="bcard">
+        <div class="bcard-top">
+          <svg class="blogo" aria-hidden="true"><use href="#lg-openai"/></svg>
+          <div class="bcard-n">
+            <h4>OpenAI</h4>
+            <p class="feed on" data-i18n="bots.feed">Official IP feed · verifiable</p>
+          </div>
+        </div>
+        <ul class="botlist">
+        <li><span class="bn">GPTBot</span><span class="bt train" data-i18n="bots.p_train">Training</span></li>
+        <li><span class="bn">OAI-SearchBot</span><span class="bt cite" data-i18n="bots.p_cite">Citation</span></li>
+        <li><span class="bn">ChatGPT-User</span><span class="bt cite" data-i18n="bots.p_cite">Citation</span></li>
+        </ul>
+      </article>
+      <article class="bcard">
+        <div class="bcard-top">
+          <svg class="blogo" aria-hidden="true"><use href="#lg-claude"/></svg>
+          <div class="bcard-n">
+            <h4>Anthropic · Claude</h4>
+            <p class="feed" data-i18n="bots.nofeed">No published feed · not verifiable</p>
+          </div>
+        </div>
+        <ul class="botlist">
+        <li><span class="bn">ClaudeBot</span><span class="bt train" data-i18n="bots.p_train">Training</span></li>
+        <li><span class="bn">Claude-SearchBot</span><span class="bt cite" data-i18n="bots.p_cite">Citation</span></li>
+        <li><span class="bn">Claude-User</span><span class="bt cite" data-i18n="bots.p_cite">Citation</span></li>
+        </ul>
+      </article>
+      <article class="bcard">
+        <div class="bcard-top">
+          <svg class="blogo" aria-hidden="true"><use href="#lg-perplexity"/></svg>
+          <div class="bcard-n">
+            <h4>Perplexity</h4>
+            <p class="feed on" data-i18n="bots.feed">Official IP feed · verifiable</p>
+          </div>
+        </div>
+        <ul class="botlist">
+        <li><span class="bn">PerplexityBot</span><span class="bt cite" data-i18n="bots.p_cite">Citation</span></li>
+        <li><span class="bn">Perplexity-User</span><span class="bt cite" data-i18n="bots.p_cite">Citation</span></li>
+        </ul>
+      </article>
+      <article class="bcard">
+        <div class="bcard-top">
+          <svg class="blogo" aria-hidden="true"><use href="#lg-google"/></svg>
+          <div class="bcard-n">
+            <h4>Google</h4>
+            <p class="feed on" data-i18n="bots.feed">Official IP feed · verifiable</p>
+          </div>
+        </div>
+        <ul class="botlist">
+        <li><span class="bn">Googlebot</span><span class="bt search" data-i18n="bots.p_search">Search</span></li>
+        </ul>
+      </article>
+      <article class="bcard">
+        <div class="bcard-top">
+          <svg class="blogo" aria-hidden="true"><use href="#lg-bing"/></svg>
+          <div class="bcard-n">
+            <h4>Microsoft · Bing</h4>
+            <p class="feed on" data-i18n="bots.feed">Official IP feed · verifiable</p>
+          </div>
+        </div>
+        <ul class="botlist">
+        <li><span class="bn">bingbot</span><span class="bt search" data-i18n="bots.p_search">Search</span></li>
+        </ul>
+      </article>
+      <article class="bcard">
+        <div class="bcard-top">
+          <svg class="blogo" aria-hidden="true"><use href="#lg-naver"/></svg>
+          <div class="bcard-n">
+            <h4>Naver</h4>
+            <p class="feed on" data-i18n="bots.feed">Official IP feed · verifiable</p>
+          </div>
+        </div>
+        <ul class="botlist">
+        <li><span class="bn">Yeti</span><span class="bt cite" data-i18n="bots.p_cite">Citation</span></li>
+        <li><span class="bn">Ads-Naver</span><span class="bt excl" data-i18n="bots.p_excl">Excluded</span></li>
+        <li><span class="bn">Blueno</span><span class="bt excl" data-i18n="bots.p_excl">Excluded</span></li>
+        </ul>
+      </article>
+      <article class="bcard">
+        <div class="bcard-top">
+          <svg class="blogo" aria-hidden="true"><use href="#lg-meta"/></svg>
+          <div class="bcard-n">
+            <h4>Meta</h4>
+            <p class="feed" data-i18n="bots.nofeed">No published feed · not verifiable</p>
+          </div>
+        </div>
+        <ul class="botlist">
+        <li><span class="bn">Meta-ExternalAgent</span><span class="bt train" data-i18n="bots.p_train">Training</span></li>
+        </ul>
+      </article>
+      <article class="bcard">
+        <div class="bcard-top">
+          <svg class="blogo" aria-hidden="true"><use href="#lg-mistral"/></svg>
+          <div class="bcard-n">
+            <h4>Mistral AI</h4>
+            <p class="feed" data-i18n="bots.nofeed">No published feed · not verifiable</p>
+          </div>
+        </div>
+        <ul class="botlist">
+        <li><span class="bn">MistralAI-User</span><span class="bt cite" data-i18n="bots.p_cite">Citation</span></li>
+        </ul>
+      </article>
+      <article class="bcard">
+        <div class="bcard-top">
+          <svg class="blogo" aria-hidden="true"><use href="#lg-apple"/></svg>
+          <div class="bcard-n">
+            <h4>Apple</h4>
+            <p class="feed" data-i18n="bots.nofeed">No published feed · not verifiable</p>
+          </div>
+        </div>
+        <ul class="botlist">
+        <li><span class="bn">Applebot</span><span class="bt search" data-i18n="bots.p_search">Search</span></li>
+        </ul>
+      </article>
+      <article class="bcard">
+        <div class="bcard-top">
+          <svg class="blogo" aria-hidden="true"><use href="#lg-cohere"/></svg>
+          <div class="bcard-n">
+            <h4>Cohere</h4>
+            <p class="feed" data-i18n="bots.nofeed">No published feed · not verifiable</p>
+          </div>
+        </div>
+        <ul class="botlist">
+        <li><span class="bn">cohere-ai</span><span class="bt train" data-i18n="bots.p_train">Training</span></li>
+        </ul>
+      </article>
+      <article class="bcard">
+        <div class="bcard-top">
+          <svg class="blogo" aria-hidden="true"><use href="#lg-ai2"/></svg>
+          <div class="bcard-n">
+            <h4>AI2 · Allen Institute for AI</h4>
+            <p class="feed" data-i18n="bots.nofeed">No published feed · not verifiable</p>
+          </div>
+        </div>
+        <ul class="botlist">
+        <li><span class="bn">AI2Bot</span><span class="bt train" data-i18n="bots.p_train">Training</span></li>
+        </ul>
+      </article>
+    </div>
+
+    <h3 class="bgh" style="margin-top:20px"><span data-i18n="bots.ext">Added recently</span><span class="pill warn" data-i18n="bots.extN">Chinese and global models · purpose marked “estimated” where the vendor publishes none</span></h3>
+    <div class="watchgrid">
+      <div class="wcard">
+        <svg class="blogo" aria-hidden="true"><use href="#lg-deepseek"/></svg>
+        <div><span class="wn">DeepSeek · DeepSeekBot</span><span class="ws" data-i18n="bots.assumed">estimated purpose · not verifiable</span></div>
+      </div>
+      <div class="wcard">
+        <svg class="blogo" aria-hidden="true"><use href="#lg-bytedance"/></svg>
+        <div><span class="wn">ByteDance · Bytespider</span><span class="ws" data-i18n="bots.assumed">estimated purpose · not verifiable</span></div>
+      </div>
+      <div class="wcard">
+        <svg class="blogo" aria-hidden="true"><use href="#lg-qwen"/></svg>
+        <div><span class="wn">Alibaba · QwenBot</span><span class="ws" data-i18n="bots.assumed">estimated purpose · not verifiable</span></div>
+      </div>
+      <div class="wcard">
+        <svg class="blogo" aria-hidden="true"><use href="#lg-xai"/></svg>
+        <div><span class="wn">xAI · GrokBot</span><span class="ws" data-i18n="bots.assumed">estimated purpose · not verifiable</span></div>
+      </div>
+      <div class="wcard">
+        <svg class="blogo" aria-hidden="true"><use href="#lg-gemini"/></svg>
+        <div><span class="wn">Google · Google-CloudVertexBot</span><span class="ws" data-i18n="bots.feed">Official IP feed · verifiable</span></div>
+      </div>
+      <div class="wcard">
+        <svg class="blogo" aria-hidden="true"><use href="#lg-you"/></svg>
+        <div><span class="wn">You.com · YouBot</span><span class="ws" data-i18n="bots.assumed">estimated purpose · not verifiable</span></div>
+      </div>
+      <div class="wcard">
+        <svg class="blogo" aria-hidden="true"><use href="#lg-relay"/></svg>
+        <div><span class="wn">Parallel · Shap-User</span><span class="ws" data-i18n="bots.relay">relay · the model behind it is unknown</span></div>
+      </div>
+    </div>
+
+    <h3 class="bgh" style="margin-top:20px"><span data-i18n="bots.next">Reference only</span><span class="pill" data-i18n="bots.nextN">counted separately, never added to the totals</span></h3>
+    <div class="watchgrid">
+      <div class="wcard">
+        <svg class="blogo" aria-hidden="true"><use href="#lg-commoncrawl"/></svg>
+        <div><span class="wn">Common Crawl · CCBot</span><span class="ws" data-i18n="bots.ref">outside the 25 · counted on its own line</span></div>
+      </div>
+    </div>
   </div>
 </section>
 
@@ -455,7 +691,7 @@ footer .fine{max-width:46em;color:var(--ink-4);font-size:11.5px;line-height:1.7}
           <tr><td data-i18n="ga4.r1">What it measures</td><td data-i18n="ga4.r1a">Humans clicking links in ChatGPT, Gemini, and Claude answers</td><td data-i18n="ga4.r1b">AI bots reading your site, recorded server-side</td></tr>
           <tr><td data-i18n="ga4.r2">Crawler visits recorded</td><td data-i18n="ga4.r2a">0 — bots don’t run JavaScript/gtag, and Google’s Known bot-traffic exclusion drops known crawlers automatically (cannot be disabled; excluded counts are not viewable)</td><td data-i18n="ga4.r2b">Requests reaching the collector, logged at the server/edge, with genuine/spoof verification where the bot publishes a public IP feed</td></tr>
           <tr><td data-i18n="ga4.r3">Blind spots</td><td data-i18n="ga4.r3a">Google AI Overviews / AI Mode blend into Organic Search; referrer-less in-app browser visits classify as Direct</td><td data-i18n="ga4.r3b">Does not see human click conversions</td></tr>
-          <tr><td data-i18n="ga4.r4">New in 2026</td><td data-i18n="ga4.r4a">AI Assistant default channel group (May 2026)</td><td data-i18n="ga4.r4b">Official-IP matching only for bots with a public feed (OpenAI, Perplexity, Google, Bing, Naver); the 8 with no feed (Claude etc.) are marked not_verifiable</td></tr>
+          <tr><td data-i18n="ga4.r4">New in 2026</td><td data-i18n="ga4.r4a">AI Assistant default channel group (May 2026)</td><td data-i18n="ga4.r4b">Official-IP matching only for bots with a public feed (11 of 25: OpenAI, Perplexity, Google, Bing, Naver); the other 14 are marked not_verifiable</td></tr>
           <tr><td data-i18n="ga4.r5">Together</td><td colspan="2" data-i18n="ga4.r5b">With GA4’s AI Assistant channel, the chain crawl → citation → human visit is complete.</td></tr>
         </tbody>
       </table>
@@ -540,7 +776,7 @@ footer .fine{max-width:46em;color:var(--ink-4);font-size:11.5px;line-height:1.7}
                 <tbody>
                   <tr><th data-i18n="nc.k1">Platform</th><td data-i18n-html="nc.k1v">Comes back like <code>platform vercel</code>. That line decides <b>which install path</b> to use.</td></tr>
                   <tr><th>www</th><td data-i18n-html="nc.k2v"><code>www 308 → apex</code> — visits arriving via www can be missed (an expected gap).</td></tr>
-                  <tr><th>robots</th><td data-i18n-html="nc.k3v"><code>bots_core allowed 18 / blocked 0</code> — if blocked is 0, bots can get in.</td></tr>
+                  <tr><th>robots</th><td data-i18n-html="nc.k3v"><code>bots_core allowed 25 / blocked 0</code> — if blocked is 0, bots can get in.</td></tr>
                   <tr><th>sitemap</th><td data-i18n-html="nc.k4v"><code>sitemap_urls 8</code> — the denominator for “how many pages were read” later.</td></tr>
                   <tr><th data-i18n="nc.k5">Track</th><td data-i18n-html="nc.k5v"><span class="mono">A</span> — a site with code · <span class="mono">B</span> — a site you cannot change code on, e.g. a hosted builder, WordPress, or an outsourced site</td></tr>
                 </tbody>
@@ -627,7 +863,7 @@ npx wrangler deploy</pre>
     <div class="panel" id="panel-dev" role="tabpanel" aria-labelledby="tab-dev" tabindex="0" hidden>
       <div class="track-head">
         <h3 style="margin:0" data-i18n="dev.head">Hand the work to an agent</h3>
-        <p data-i18n="dev.headSub">One skill file (SKILL.md), two scripts, a receiver template, and a monitoring HTML file live in one repo. 130 tests are attached.</p>
+        <p data-i18n="dev.headSub">One skill file (SKILL.md), two scripts, a receiver template, and a monitoring HTML file live in one repo. 135 tests are attached.</p>
       </div>
 
       <div class="steps">
@@ -640,7 +876,7 @@ npx wrangler deploy</pre>
 <pre id="cmdClone">git clone https://github.com/hungryangel/ai-bot-logger-setup.git
 cd ai-bot-logger-setup
 ./scripts/detect_stack.sh example.com    <span class="c"># what is it built with? → track verdict</span>
-./scripts/check_access.sh example.com    <span class="c"># can AI bots get in? (robots, 18 types)</span></pre>
+./scripts/check_access.sh example.com    <span class="c"># can AI bots get in? (robots, 25 types)</span></pre>
               <button class="btn small" type="button" data-copy-target="cmdClone" data-i18n="copy">Copy</button>
             </div>
             <p class="small muted" style="margin:0" data-i18n-html="dev.s1n">Add <code>--json</code> for JSON. For offline judgement from saved responses, use <code>--headers-file</code> and <code>--body-file</code>. Both scripts check the destination with <code>scripts/lib/ssrf_guard.sh</code> before any request; private, loopback, cloud metadata, and non-HTTP(S) targets are <b>never sent and exit with code 2</b>.</p>
@@ -696,7 +932,7 @@ Do not sum citation and training visits, and keep 0 visits apart from blocked.</
           <div class="step-body">
             <div class="codewrap">
 <pre id="cmdTest">bash scripts/test_detect_stack.sh && bash scripts/test_check_access.sh   <span class="c"># 54</span>
-(cd templates/cloudflare-receiver && node --test test/*.mjs)             <span class="c"># 53</span>
+(cd templates/cloudflare-receiver && node --test test/*.mjs)             <span class="c"># 58</span>
 (cd templates/mini-app && node --test test/*.mjs)                        <span class="c"># 23</span></pre>
               <button class="btn small" type="button" data-copy-target="cmdTest" data-i18n="copy">Copy</button>
             </div>
@@ -707,7 +943,7 @@ Do not sum citation and training visits, and keep 0 visits apart from blocked.</
       <div style="margin-top:18px">
         <ul class="links">
           <li><a href="https://github.com/hungryangel/ai-bot-logger-setup" target="_blank" rel="noopener"><b data-i18n="links.repo">Repository</b><span>hungryangel/ai-bot-logger-setup ↗</span></a></li>
-          <li><a href="https://github.com/hungryangel/ai-bot-logger-setup/releases/tag/v0.4.0" target="_blank" rel="noopener"><b data-i18n="links.rel">Release v0.4.0</b><span>130 tests · MIT ↗</span></a></li>
+          <li><a href="https://github.com/hungryangel/ai-bot-logger-setup/releases/tag/v0.5.0" target="_blank" rel="noopener"><b data-i18n="links.rel">Release v0.5.0</b><span>135 tests · MIT ↗</span></a></li>
           <li><a href="https://github.com/hungryangel/ai-bot-logger-setup/blob/main/SKILL.md" target="_blank" rel="noopener"><b>SKILL.md</b><span data-i18n="links.skill">Steps 0–5 · security rules ↗</span></a></li>
           <li><a href="https://github.com/hungryangel/ai-bot-logger-setup/blob/main/templates/cloudflare-receiver/README.md" target="_blank" rel="noopener"><b data-i18n="links.recv">Receiver README</b><span data-i18n="links.recvS">Deploy · limits · rollback ↗</span></a></li>
           <li><a href="https://github.com/hungryangel/ai-bot-logger-setup/blob/main/references/report.md" target="_blank" rel="noopener"><b data-i18n="links.report">Report format</b><span data-i18n="links.reportS">Wording rules · citation/training split ↗</span></a></li>
@@ -737,7 +973,7 @@ Do not sum citation and training visits, and keep 0 visits apart from blocked.</
       <li data-i18n-html="honest.n8"><b>It never changes DNS, SSL, or HSTS without approval.</b> Delegation starts only after the rollback is written down.</li>
     </ul>
 
-    <div class="split-note" style="margin-top:20px"><span aria-hidden="true">!</span><span data-i18n-html="honest.scope"><b>What it can and cannot say, exactly.</b> Direct bots (18 types) are judged and classified. <b>Relay agents</b> (requests arriving with strings like <code>via Parallel</code> or <code>Shap-User/0.1.0</code>) are not yet in the measured classifier — so they are only written as “relay-agent classification expansion planned”. They are never mixed into direct-bot numbers.</span></div>
+    <div class="split-note" style="margin-top:20px"><span aria-hidden="true">!</span><span data-i18n-html="honest.scope"><b>What it can and cannot say, exactly.</b> 25 bot types are judged and classified: the 18 core bots plus 7 added for Chinese and global models. <b>Relay agents</b> (<code>via Parallel</code>, <code>Shap-User/0.1.0</code>) are classified as relays (<code>relay: true</code>) and never split into the model behind them. Where a vendor publishes no statement of purpose, the registry marks the bot <b>assumed</b> and the report calls it an estimate.</span></div>
   </div>
 </section>
 
@@ -751,12 +987,12 @@ Do not sum citation and training visits, and keep 0 visits apart from blocked.</
     </div>
     <div class="results">
       <div class="result"><div class="n">37<small>/37</small></div><div class="l" data-i18n="tests.r1">Stack judgement · SSRF blocking</div></div>
-      <div class="result"><div class="n">17<small>/17</small></div><div class="l" data-i18n="tests.r2">robots, 18 types · coverage</div></div>
-      <div class="result"><div class="n">53<small>/53</small></div><div class="l" data-i18n="tests.r3">Receiver (Worker · D1 · CORS)</div></div>
-      <div class="result total"><div class="n">130<small>/130</small></div><div class="l" data-i18n="tests.r4">Total · Node 22.20 · template 23/23 included</div></div>
+      <div class="result"><div class="n">17<small>/17</small></div><div class="l" data-i18n="tests.r2">robots, 25 types · coverage</div></div>
+      <div class="result"><div class="n">58<small>/58</small></div><div class="l" data-i18n="tests.r3">Receiver (Worker · D1 · CORS)</div></div>
+      <div class="result total"><div class="n">135<small>/135</small></div><div class="l" data-i18n="tests.r4">Total · Node 22.20 · template 23/23 included</div></div>
     </div>
     <p class="mini-note" style="margin-top:12px" data-i18n-html="tests.runtime">Receiver runtime (wrangler 4.172.1/workerd): <code>/health 200</code> · POST without secret <code>401</code> · 20KB <code>413</code> · cron loads 8 IP feed types · read API <code>private, no-store</code>.</p>
-    <p class="mini-note" data-i18n-html="tests.field">Measured in the field — Morse 4-model test: <b>19 requests sent, 19 received by the logger (19/19)</b>. That is the reception rate of test requests we sent ourselves, not a detection rate. All 19 arrived through the <code>via Parallel</code> relay as <code>Shap-User/0.1.0</code> and were classified <code>not_ai</code> — received in full, not yet identified. velnoc.com dogfooding: <b>6 OpenAI bot hits on 2026-12-10</b>.</p>
+    <p class="mini-note" data-i18n-html="tests.field">Measured in the field — Morse 4-model test: <b>19 requests sent, 19 received by the logger (19/19)</b>. That is the reception rate of test requests we sent ourselves, not a detection rate. All 19 arrived through the <code>via Parallel</code> relay as <code>Shap-User/0.1.0</code>; the relay is now classified (citation, <code>relay: true</code>), but which of the four models asked is not visible in one user agent and is never guessed. velnoc.com dogfooding: <b>6 OpenAI bot hits on 2026-12-10</b>.</p>
   </div>
 </section>
 
@@ -788,7 +1024,7 @@ Do not sum citation and training visits, and keep 0 visits apart from blocked.</
 <footer>
   <div class="wrap">
     <div>
-      <p style="margin:0 0 6px"><strong>AI Bot Logger</strong> <span class="mono" style="font-size:11px;color:var(--ink-4)">bot-logger-setup v0.4.0</span></p>
+      <p style="margin:0 0 6px"><strong>AI Bot Logger</strong> <span class="mono" style="font-size:11px;color:var(--ink-4)">bot-logger-setup v0.5.0</span></p>
       <p style="margin:0" class="small" data-i18n-html="footer.line">MIT licensed · Built by VELNOC · <a href="mailto:hello@velnoc.com">hello@velnoc.com</a></p>
     </div>
     <p class="fine" data-i18n="footer.fine">The summary and numbers on this page are examples for illustration, not real site records. This tool is a sensor that can see a visitor’s IP, browser information, and path; an IP can be personal data. Disclosing the collected items, purpose, and retention period in the site’s privacy policy is the site owner’s job — this tool does not write it for you. Do not put personal data in URL path parameters; clean them up before logging.</p>
@@ -806,8 +1042,9 @@ Do not sum citation and training visits, and keep 0 visits apart from blocked.</
       'meta.description': 'Free, open-source, server-side logging of the AI crawlers GA4 can not see. 1-minute diagnosis; install in 5–40 minutes, depending on your stack.',
       'brand.name': 'AI Bot Logger',
       'nav.how': 'How it works', 'nav.tracks': 'Get started', 'nav.ga4': 'GA4 vs Logger',
+      'nav.bots': 'Bots',
       'nav.honest': 'What it doesn’t do', 'nav.tests': 'Tests',
-      'hero.badge1': 'Free · MIT', 'hero.badge2': '1-min diagnosis', 'hero.badge3': '18 bot types',
+      'hero.badge1': 'Free · MIT', 'hero.badge2': '1-min diagnosis', 'hero.badge3': '25 bot types',
       'hero.badge4': '$0 within the free tier',
       'hero.q': 'AI visitors are coming. Are you ready to welcome them?',
       'hero.h1': 'Google Analytics for AI bots',
@@ -834,10 +1071,22 @@ Do not sum citation and training visits, and keep 0 visits apart from blocked.</
       'how.mTitle': 'A baseline you cannot make later',
       'how.mBody': 'Install the logger <b>before</b> you redesign. Only then can you say “citation bots visited 0 times the week before the change.” Install it later and you only have numbers from that day on. Seven days later, the same window measures again — <b>baseline.json</b> is the frozen “before”.',
       'how.vTitle': 'Genuine or spoofed?',
-      'how.vBody': 'Visits from bots with a public IP feed (OpenAI, Perplexity, Google, Bing, Naver) are matched against that feed — verified or outside range. The 8 types with no published feed (Claude, Mistral, Applebot, Meta, Cohere, AI2) are always marked not_verifiable: never verified, never called spoofed. Four states: verified, outside range, not checked, not verifiable. Citation and training are always shown on <b>separate lines — never summed</b>, because a training crawl says nothing about today’s answers.',
+      'how.vBody': 'Visits from bots with a public IP feed (OpenAI, Perplexity, Google, Bing, Naver — 11 of the 25 types) are matched against that feed — verified or outside range. The other 14 (ClaudeBot · Claude-SearchBot · Claude-User, MistralAI-User, Applebot, Meta-ExternalAgent, cohere-ai, AI2Bot, DeepSeekBot, Bytespider, QwenBot, GrokBot, YouBot, Shap-User) are always marked not_verifiable: never verified, never called spoofed. Four states: verified, outside range, not checked, not verifiable. Citation and training are always shown on <b>separate lines — never summed</b>, because a training crawl says nothing about today’s answers.',
       'how.aTitle': 'An audit with an honest scope',
-      'how.aBody': 'What v0.4.0 can audit: bot identification, official-IP verification, 0 visits vs blocked (403/429), and robots allowed/blocked via check_access.sh. What it cannot audit: intrusion detection, hostile-probe separation, page-level coverage, or WAF analysis — the receiver stores no paths and no status codes.',
-      'how.relay': '<b>Relay agents are the known gap.</b> Requests arriving with strings like <code>via Parallel</code> or <code>Shap-User/0.1.0</code> are currently classified <code>not_ai</code>. Relay-agent classification expansion is planned — they are never mixed into direct-bot counts.',
+      'how.aBody': 'What v0.5.0 can audit: bot identification, official-IP verification, 0 visits vs blocked (403/429), and robots allowed/blocked via check_access.sh. What it cannot audit: intrusion detection, hostile-probe separation, page-level coverage, or WAF analysis — the receiver stores no paths and no status codes.',
+      'how.relay': '<b>Relay agents are classified — as relays.</b> A request arriving with <code>via Parallel</code> or <code>Shap-User/0.1.0</code> lands in the citation bucket with <code>relay: true</code>. One user agent cannot say which model asked, so it is never split into “DeepSeek” or “GPT” — the line says a relay agent visited, and no more.',
+
+      /* Bot coverage — brand marks, purpose tags, honesty labels */
+      'bots.eyebrow': 'Coverage · 25 bot types',
+      'bots.h2': 'Know exactly <span class="thin">whose bot it was.</span>',
+      'bots.lead': 'Each visit is labelled with the service behind it and the job it was doing — citation, training, traditional search, or excluded — and those four lines are never added up. A mark identifies a service; it is not an endorsement, and a user agent says nothing about the person behind it.',
+      'bots.today': 'Classified today', 'bots.todayN': '18 core + 7 added recently = 25',
+      'bots.ext': 'Added recently', 'bots.extN': 'Chinese and global models · purpose marked “estimated” where the vendor publishes none',
+      'bots.next': 'Reference only', 'bots.nextN': 'counted separately, never added to the totals',
+      'bots.feed': 'Official IP feed · verifiable', 'bots.nofeed': 'No published feed · not verifiable',
+      'bots.p_cite': 'Citation', 'bots.p_train': 'Training', 'bots.p_search': 'Search', 'bots.p_excl': 'Excluded',
+      'bots.assumed': 'estimated purpose · not verifiable', 'bots.relay': 'relay · the model behind it is unknown',
+      'bots.ref': 'outside the 25 · counted on its own line',
       'ga4.eyebrow': 'GA4 vs AI Bot Logger',
       'ga4.h2': 'Complements, <span class="thin">not competitors.</span>',
       'ga4.lead': '<b>GA4 sees humans clicking through from AI answers (referral).</b> AI Bot Logger sees <b>the AI bots themselves reading your site (server-side crawl)</b>.',
@@ -853,7 +1102,7 @@ Do not sum citation and training visits, and keep 0 visits apart from blocked.</
       'ga4.r3b': 'Does not see human click conversions',
       'ga4.r4': 'New in 2026',
       'ga4.r4a': 'AI Assistant default channel group (May 2026)',
-      'ga4.r4b': 'Official-IP matching only for bots with a public feed (OpenAI, Perplexity, Google, Bing, Naver); the 8 with no feed (Claude etc.) are marked not_verifiable',
+      'ga4.r4b': 'Official-IP matching only for bots with a public feed (11 of 25: OpenAI, Perplexity, Google, Bing, Naver); the other 14 are marked not_verifiable',
       'ga4.r5': 'Together',
       'ga4.r5b': 'With GA4’s AI Assistant channel, the chain crawl → citation → human visit is complete.',
       'ga4.faqQ': 'Doesn’t Google Analytics 4 already track AI traffic?',
@@ -878,7 +1127,7 @@ Do not sum citation and training visits, and keep 0 visits apart from blocked.</
       'nc.k1': 'Platform',
       'nc.k1v': 'Comes back like <code>platform vercel</code>. That line decides <b>which install path</b> to use.',
       'nc.k2v': '<code>www 308 → apex</code> — visits arriving via www can be missed (an expected gap).',
-      'nc.k3v': '<code>bots_core allowed 18 / blocked 0</code> — if blocked is 0, bots can get in.',
+      'nc.k3v': '<code>bots_core allowed 25 / blocked 0</code> — if blocked is 0, bots can get in.',
       'nc.k4v': '<code>sitemap_urls 8</code> — the denominator for “how many pages were read” later.',
       'nc.k5': 'Track',
       'nc.k5v': '<span class="mono">A</span> — a site with code · <span class="mono">B</span> — a site you cannot change code on, e.g. a hosted builder, WordPress, or an outsourced site',
@@ -903,7 +1152,7 @@ Do not sum citation and training visits, and keep 0 visits apart from blocked.</
       'nc.s4n': 'The live screen puts <b>citation</b> first, with training, traditional search, and excluded on separate lines. A summed “AI visits N” number is never made.',
       'nc.done': '<b>What remains at the end</b> — 1 collector, 1 <code>baseline.json</code> (today’s numbers frozen), 1 monitoring HTML file, and a comparison in the same window 7 days later. Without all four, it is “installation in progress”, not “installed”.',
       'dev.head': 'Hand the work to an agent',
-      'dev.headSub': 'One skill file (SKILL.md), two scripts, a receiver template, and a monitoring HTML file live in one repo. 130 tests are attached.',
+      'dev.headSub': 'One skill file (SKILL.md), two scripts, a receiver template, and a monitoring HTML file live in one repo. 135 tests are attached.',
       'dev.s1t': 'Clone, then judge',
       'dev.s1b': 'No dependencies · Node 18+ (for receiver and template tests) · shell scripts run on macOS and Linux.',
       'dev.s1n': 'Add <code>--json</code> for JSON. For offline judgement from saved responses, use <code>--headers-file</code> and <code>--body-file</code>. Both scripts check the destination with <code>scripts/lib/ssrf_guard.sh</code> before any request; private, loopback, cloud metadata, and non-HTTP(S) targets are <b>never sent and exit with code 2</b>.',
@@ -914,7 +1163,7 @@ Do not sum citation and training visits, and keep 0 visits apart from blocked.</
       'dev.s3b': 'Copy the text below into Claude Code, Codex, Muse, or Pickle. It runs diagnosis through to the monitoring mini-app in one go. The domain below follows the address you typed in the wizard (example.com when empty).',
       'dev.s4t': 'Run the tests',
       'dev.s4b': 'The receiver and template have zero external dependencies, so they run without npm install.',
-      'links.repo': 'Repository', 'links.rel': 'Release v0.4.0',
+      'links.repo': 'Repository', 'links.rel': 'Release v0.5.0',
       'links.skill': 'Steps 0–5 · security rules ↗',
       'links.recv': 'Receiver README', 'links.recvS': 'Deploy · limits · rollback ↗',
       'links.report': 'Report format', 'links.reportS': 'Wording rules · citation/training split ↗',
@@ -930,14 +1179,14 @@ Do not sum citation and training visits, and keep 0 visits apart from blocked.</
       'honest.n6': '<b>It never leaves a read token in a file or summary.</b> Enter it once on screen; it stays in that device’s browser only.',
       'honest.n7': '<b>It never attaches to a site you don’t own.</b> Without ownership confirmation, diagnosis only.',
       'honest.n8': '<b>It never changes DNS, SSL, or HSTS without approval.</b> Delegation starts only after the rollback is written down.',
-      'honest.scope': '<b>What it can and cannot say, exactly.</b> Direct bots (18 types) are judged and classified. <b>Relay agents</b> (requests arriving with strings like <code>via Parallel</code> or <code>Shap-User/0.1.0</code>) are not yet in the measured classifier — so they are only written as “relay-agent classification expansion planned”. They are never mixed into direct-bot numbers.',
+      'honest.scope': '<b>What it can and cannot say, exactly.</b> 25 bot types are judged and classified: the 18 core bots plus 7 added for Chinese and global models. <b>Relay agents</b> (<code>via Parallel</code>, <code>Shap-User/0.1.0</code>) are classified as relays (<code>relay: true</code>) and never split into the model behind them. Where a vendor publishes no statement of purpose, the registry marks the bot <b>assumed</b> and the report calls it an estimate.',
       'tests.eyebrow': 'Verified · 2026-12-10',
       'tests.h2': 'Claims are proven <span class="thin">by tests, not words.</span>',
       'tests.lead': 'Offline fixture regression tests (0 external requests), real receiver-response compatibility tests, and SSRF blocking counterexamples all live in the repo.',
-      'tests.r1': 'Stack judgement · SSRF blocking', 'tests.r2': 'robots, 18 types · coverage',
+      'tests.r1': 'Stack judgement · SSRF blocking', 'tests.r2': 'robots, 25 types · coverage',
       'tests.r3': 'Receiver (Worker · D1 · CORS)', 'tests.r4': 'Total · Node 22.20 · template 23/23 included',
       'tests.runtime': 'Receiver runtime (wrangler 4.172.1/workerd): <code>/health 200</code> · POST without secret <code>401</code> · 20KB <code>413</code> · cron loads 8 IP feed types · read API <code>private, no-store</code>.',
-      'tests.field': 'Measured in the field — Morse 4-model test: <b>19 requests sent, 19 received by the logger (19/19)</b>. That is the reception rate of test requests we sent ourselves, not a detection rate. All 19 arrived through the <code>via Parallel</code> relay as <code>Shap-User/0.1.0</code> and were classified <code>not_ai</code> — received in full, not yet identified. velnoc.com dogfooding: <b>6 OpenAI bot hits on 2026-12-10</b>.',
+      'tests.field': 'Measured in the field — Morse 4-model test: <b>19 requests sent, 19 received by the logger (19/19)</b>. That is the reception rate of test requests we sent ourselves, not a detection rate. All 19 arrived through the <code>via Parallel</code> relay as <code>Shap-User/0.1.0</code>; the relay is now classified (citation, <code>relay: true</code>), but which of the four models asked is not visible in one user agent and is never guessed. velnoc.com dogfooding: <b>6 OpenAI bot hits on 2026-12-10</b>.',
       'compare.eyebrow': 'At a glance',
       'compare.h2': 'Whichever you pick, <span class="thin">you get the same things.</span>',
       'compare.th1': 'Item', 'compare.th2': '① Try it · No-code', 'compare.th3': '② Developer · Agent',
@@ -962,8 +1211,9 @@ Do not sum citation and training visits, and keep 0 visits apart from blocked.</
       'meta.description': 'GA4가 볼 수 없는 AI 크롤러를 서버에서 직접 기록하는 무료 오픈소스. 진단 1분, 설치는 스택에 따라 5~40분.',
       'brand.name': 'AI 봇 로거',
       'nav.how': '동작 방식', 'nav.tracks': '시작하기', 'nav.ga4': 'GA4와 비교',
+      'nav.bots': '봇 커버리지',
       'nav.honest': '하지 않는 것', 'nav.tests': '시험 결과',
-      'hero.badge1': '무료 · MIT', 'hero.badge2': '진단 1분', 'hero.badge3': '봇 18종 판정',
+      'hero.badge1': '무료 · MIT', 'hero.badge2': '진단 1분', 'hero.badge3': '봇 25종 판정',
       'hero.badge4': '무료 한도 내 0원',
       'hero.q': 'AI 손님이 오는 시대, 당신의 홈페이지는 준비됐나요?',
       'hero.h1': 'AI 봇을 위한 Google Analytics',
@@ -990,10 +1240,22 @@ Do not sum citation and training visits, and keep 0 visits apart from blocked.</
       'how.mTitle': '나중에는 만들 수 없는 기준선',
       'how.mBody': '다시 만들기 <b>전에</b> 로거를 붙이세요. 그래야만 “바꾸기 전 주에는 인용용 봇이 0건이었다”고 말할 수 있습니다. 나중에 붙이면 그때부터의 숫자만 생깁니다. 7일 뒤 같은 창으로 다시 재면, <b>baseline.json</b>이 동결된 “바꾸기 전”이 됩니다.',
       'how.vTitle': '진짜 봇인가, 사칭인가?',
-      'how.vBody': '공개 IP 피드가 있는 봇(OpenAI·Perplexity·Google·Bing·Naver)만 공식 대역과 대조해 검증됨과 대역 밖을 가릅니다. 피드를 공개하지 않는 8종(Claude·Mistral·Applebot·Meta·Cohere·AI2)은 항상 not_verifiable로 남습니다 — 검증됐다고도, 사칭이라고도 하지 않습니다. 상태는 네 가지: 검증됨, 대역 밖, 검증 못 함, 검증 수단 없음. 인용용과 학습용은 항상 <b>다른 줄로 — 합산하지 않습니다.</b> 학습 크롤링은 오늘의 답변과 무관하기 때문입니다.',
+      'how.vBody': '공개 IP 피드가 있는 봇(OpenAI·Perplexity·Google·Bing·Naver — 25종 중 11종)만 공식 대역과 대조해 검증됨과 대역 밖을 가릅니다. 피드를 공개하지 않는 14종(ClaudeBot·Claude-SearchBot·Claude-User, MistralAI-User, Applebot, Meta-ExternalAgent, cohere-ai, AI2Bot, DeepSeekBot, Bytespider, QwenBot, GrokBot, YouBot, Shap-User)은 항상 not_verifiable로 남습니다 — 검증됐다고도, 사칭이라고도 하지 않습니다. 상태는 네 가지: 검증됨, 대역 밖, 검증 못 함, 검증 수단 없음. 인용용과 학습용은 항상 <b>다른 줄로 — 합산하지 않습니다.</b> 학습 크롤링은 오늘의 답변과 무관하기 때문입니다.',
       'how.aTitle': '과장 없는 감사의 범위',
-      'how.aBody': 'v0.4.0이 감사할 수 있는 것: 봇 식별, 공식 IP 검증, 0건 대 차단(403/429) 구분, robots 허용/차단(check_access.sh). 감사할 수 없는 것: 침입 탐지, 적대적 탐색 분리, 페이지별 커버리지, WAF 분석 — 수신기는 경로와 상태코드를 저장하지 않습니다.',
-      'how.relay': '<b>중계형 에이전트는 이미 알려진 빈틈입니다.</b> <code>via Parallel</code>이나 <code>Shap-User/0.1.0</code> 같은 문자열로 오는 요청은 현재 <code>not_ai</code>로 분류됩니다. 중계형 에이전트 분류 확장은 계획되어 있습니다 — 직접 오는 봇의 숫자와는 섞지 않습니다.',
+      'how.aBody': 'v0.5.0이 감사할 수 있는 것: 봇 식별, 공식 IP 검증, 0건 대 차단(403/429) 구분, robots 허용/차단(check_access.sh). 감사할 수 없는 것: 침입 탐지, 적대적 탐색 분리, 페이지별 커버리지, WAF 분석 — 수신기는 경로와 상태코드를 저장하지 않습니다.',
+      'how.relay': '<b>중계형 에이전트는 이제 “중계”로 분류합니다.</b> <code>via Parallel</code>·<code>Shap-User/0.1.0</code>로 오는 요청은 <code>relay: true</code>가 붙은 인용용 1건으로 들어갑니다. UA 하나로는 어느 모델이 시켰는지 알 수 없으므로 “DeepSeek이 왔다”처럼 쪼개지 않습니다 — 중계 에이전트가 왔다는 것까지만 씁니다.',
+
+      /* 봇 커버리지 — 브랜드 마크·목적 태그·정직 표기 */
+      'bots.eyebrow': '커버리지 · 봇 25종',
+      'bots.h2': '누구 봇인지 <span class="thin">정확히 가릅니다.</span>',
+      'bots.lead': '모든 방문에 어느 서비스의 봇인지, 무엇을 하러 왔는지(인용·학습·전통 검색·집계 제외)를 붙입니다. 네 줄은 서로 더하지 않습니다. 로고는 서비스를 가리키는 표시일 뿐 제휴나 보증이 아니고, UA 하나로 그 뒤의 사람까지 알 수는 없습니다.',
+      'bots.today': '지금 판정하는 봇', 'bots.todayN': '정본 18 + 최근 확장 7 = 25종',
+      'bots.ext': '최근에 더한 봇', 'bots.extN': '중국·글로벌 모델 · 벤더가 목적을 밝히지 않으면 “추정”으로 표기',
+      'bots.next': '참고 목록', 'bots.nextN': '따로 세고 합계에 넣지 않습니다',
+      'bots.feed': '공식 IP 피드 · 검증 가능', 'bots.nofeed': '공개 피드 없음 · 검증 불가',
+      'bots.p_cite': '인용', 'bots.p_train': '학습', 'bots.p_search': '검색', 'bots.p_excl': '제외',
+      'bots.assumed': '목적 추정 · 검증 불가', 'bots.relay': '중계 · 뒤의 모델은 알 수 없음',
+      'bots.ref': '25종 밖 · 별도 줄로 셈',
       'ga4.eyebrow': 'GA4와 AI 봇 로거',
       'ga4.h2': '경쟁이 아니라 <span class="thin">보완입니다.</span>',
       'ga4.lead': '<b>GA4는 AI 답변에서 링크를 클릭한 사람(유입)을 봅니다.</b> AI 봇 로거는 <b>사이트를 읽으러 온 AI 봇 자체(서버단 크롤링)</b>를 봅니다.',
@@ -1009,7 +1271,7 @@ Do not sum citation and training visits, and keep 0 visits apart from blocked.</
       'ga4.r3b': '사람의 클릭 전환은 보지 못합니다',
       'ga4.r4': '2026년 새로 생긴 것',
       'ga4.r4a': 'AI 어시스턴트 기본 채널 그룹(2026년 5월)',
-      'ga4.r4b': '공개 IP 피드가 있는 봇(OpenAI·Perplexity·Google·Bing·Naver 등)에 한해 공식 IP 대조, 피드 미제공 8종(Claude 등)은 not_verifiable 표기',
+      'ga4.r4b': '공개 IP 피드가 있는 봇(25종 중 11종: OpenAI·Perplexity·Google·Bing·Naver)에 한해 공식 IP 대조, 나머지 14종은 not_verifiable 표기',
       'ga4.r5': '함께 쓰면',
       'ga4.r5b': 'GA4의 AI 어시스턴트 채널과 함께라면 크롤링 → 인용 → 사람 방문의 연결고리가 완성됩니다.',
       'ga4.faqQ': 'Google 애널리틱스 4는 이미 AI 트래픽을 추적하지 않나요?',
@@ -1034,7 +1296,7 @@ Do not sum citation and training visits, and keep 0 visits apart from blocked.</
       'nc.k1': '만든 방식',
       'nc.k1v': '<code>platform vercel</code>처럼 나옵니다. 이 줄이 <b>어느 설치 경로</b>를 쓸지 정합니다.',
       'nc.k2v': '<code>www 308 → apex</code> — www로 들어온 방문은 기록에서 빠질 수 있습니다(예상된 누락).',
-      'nc.k3v': '<code>bots_core allowed 18 / blocked 0</code> — 차단이 0이면 봇이 들어올 수 있습니다.',
+      'nc.k3v': '<code>bots_core allowed 25 / blocked 0</code> — 차단이 0이면 봇이 들어올 수 있습니다.',
       'nc.k4v': '<code>sitemap_urls 8</code> — 나중에 “몇 개 페이지를 읽어 갔나”의 분모입니다.',
       'nc.k5': '트랙',
       'nc.k5v': '<span class="mono">A</span> — 코드가 있는 사이트 · <span class="mono">B</span> — 코드를 못 고치는 사이트(호스팅 빌더, 워드프레스, 외주 등)',
@@ -1059,7 +1321,7 @@ Do not sum citation and training visits, and keep 0 visits apart from blocked.</
       'nc.s4n': '실제 화면은 <b>인용용</b>을 헤드라인으로, 학습용·전통검색·집계제외를 각각 다른 줄로 보여 줍니다. 목적을 더한 “AI 방문 N건” 같은 숫자는 만들지 않습니다.',
       'nc.done': '<b>끝나면 남는 것</b> — 수집기 1개, <code>baseline.json</code> 1개(오늘 숫자 동결), 모니터링 HTML 1개, 그리고 7일 뒤 같은 창으로 재는 비교표. 이 넷이 없으면 “설치 완료”가 아니라 “설치 진행 중”입니다.',
       'dev.head': '에이전트에게 일을 맡기는 사람',
-      'dev.headSub': '스킬 파일 하나(SKILL.md)와 스크립트 두 개, 수신기 템플릿, 모니터링 HTML이 한 저장소에 있습니다. 130개 시험이 붙어 있습니다.',
+      'dev.headSub': '스킬 파일 하나(SKILL.md)와 스크립트 두 개, 수신기 템플릿, 모니터링 HTML이 한 저장소에 있습니다. 135개 시험이 붙어 있습니다.',
       'dev.s1t': '받아서 판정부터',
       'dev.s1b': '의존성 없음 · Node 18+ (수신기·템플릿 시험용) · 셸 스크립트는 macOS·Linux.',
       'dev.s1n': '<code>--json</code>을 붙이면 JSON으로 받습니다. 저장된 응답으로 오프라인 판정하려면 <code>--headers-file</code>·<code>--body-file</code>. 두 스크립트 모두 요청 전에 <code>scripts/lib/ssrf_guard.sh</code>로 목적지를 검사하고, 사설·루프백·클라우드 메타데이터·비-HTTP(S)는 <b>보내지 않고 <code>exit 2</code></b>로 끝납니다.',
@@ -1070,7 +1332,7 @@ Do not sum citation and training visits, and keep 0 visits apart from blocked.</
       'dev.s3b': '아래를 그대로 복사해 Claude Code, Codex, Muse, Pickle에 붙여넣으면, 진단부터 모니터링 미니앱까지 한 번에 진행합니다. 아래 도메인은 마법사에 입력한 주소를 따라갑니다(비어 있으면 example.com).',
       'dev.s4t': '시험 돌리기',
       'dev.s4b': '수신기·템플릿은 외부 의존 0이라 npm install 없이 돕니다.',
-      'links.repo': '저장소', 'links.rel': '릴리스 v0.4.0',
+      'links.repo': '저장소', 'links.rel': '릴리스 v0.5.0',
       'links.skill': 'Step 0~5 · 보안 규칙 ↗',
       'links.recv': '수신기 README', 'links.recvS': '배포·한도·원복 ↗',
       'links.report': '리포트 양식', 'links.reportS': '문장 규칙 · 학습/인용 분리 ↗',
@@ -1086,14 +1348,14 @@ Do not sum citation and training visits, and keep 0 visits apart from blocked.</
       'honest.n6': '<b>조회 토큰을 파일·요약에 남기지 않습니다.</b> 화면에서 한 번 넣고 그 기기 브라우저에만 남깁니다.',
       'honest.n7': '<b>남의 사이트에 붙이지 않습니다.</b> 소유 확인이 없으면 진단까지만 합니다.',
       'honest.n8': '<b>DNS·SSL·HSTS를 승인 없이 바꾸지 않습니다.</b> 위임은 원복 절차를 먼저 적고 나서만.',
-      'honest.scope': '<b>지금 정확히 말할 수 있는 것과 없는 것.</b> 직접 오는 봇(18종)은 판정·분류합니다. <b>중계형 에이전트</b>(예: <code>via Parallel</code>, <code>Shap-User/0.1.0</code> 같은 문자열로 오는 요청)는 실측 분류기에 아직 반영되지 않았습니다 — 그래서 “직접 봇 외 <b>중계형 에이전트 확장 예정</b>”으로만 표기합니다. 이미 잡히는 봇의 숫자와는 섞지 않습니다.',
+      'honest.scope': '<b>지금 정확히 말할 수 있는 것과 없는 것.</b> 봇 25종(정본 18 + 최근 확장 7)을 판정·분류합니다. <b>중계형 에이전트</b>(<code>via Parallel</code>·<code>Shap-User/0.1.0</code>)는 <code>relay: true</code>로 중계임을 표시하고, 그 뒤의 모델로 쪼개지 않습니다. 벤더가 목적을 밝히지 않은 봇은 <b>추정(assumed)</b>으로 표시하고 리포트에도 추정이라고 적습니다.',
       'tests.eyebrow': '검증 · 2026-12-10',
       'tests.h2': '주장이 아니라 <span class="thin">시험으로</span>',
       'tests.lead': '오프라인 픽스처 회귀 시험(외부 요청 0), 실제 수신기 응답 호환 시험, 그리고 SSRF 차단 반례까지 저장소에 들어 있습니다.',
-      'tests.r1': '스택 판정 · SSRF 차단', 'tests.r2': 'robots 18종 · 커버리지',
+      'tests.r1': '스택 판정 · SSRF 차단', 'tests.r2': 'robots 25종 · 커버리지',
       'tests.r3': '수신기 (Worker·D1·CORS)', 'tests.r4': '합계 · Node 22.20 · 23/23 템플릿 포함',
       'tests.runtime': '수신기 실런타임(wrangler 4.172.1/workerd): <code>/health 200</code> · 무시크릿 POST <code>401</code> · 20KB <code>413</code> · 크론이 IP 피드 8종 적재 · 읽기 API <code>private, no-store</code>.',
-      'tests.field': '현장에서 잰 값 — 모세 4모델 시험: <b>요청 19건, 로거 수신 19건(19/19)</b>. 우리가 직접 보낸 시험 요청의 수신율이며 탐지율이 아닙니다. 19건 모두 <code>via Parallel</code> 중계로 <code>Shap-User/0.1.0</code> 이름표를 달고 들어와 <code>not_ai</code>로 분류됐습니다 — 빠짐없이 받았지만, 알아보지는 못했습니다. velnoc.com 도그푸딩: <b>2026-12-10 OpenAI 봇 6건 포착</b>.',
+      'tests.field': '현장에서 잰 값 — 모세 4모델 시험: <b>요청 19건, 로거 수신 19건(19/19)</b>. 우리가 직접 보낸 시험 요청의 수신율이며 탐지율이 아닙니다. 19건 모두 <code>via Parallel</code> 중계로 <code>Shap-User/0.1.0</code> 이름표를 달고 들어왔습니다. 이제 중계형으로 분류되지만(<code>relay: true</code>), 네 모델 중 누가 시켰는지는 UA 하나로 보이지 않아 추측하지 않습니다. velnoc.com 도그푸딩: <b>2026-12-10 OpenAI 봇 6건 포착</b>.',
       'compare.eyebrow': '한눈에',
       'compare.h2': '어느 쪽을 골라도 <span class="thin">받는 것은 같습니다.</span>',
       'compare.th1': '항목', 'compare.th2': '① 체험 · 코드 없이', 'compare.th3': '② 개발자 · 에이전트',

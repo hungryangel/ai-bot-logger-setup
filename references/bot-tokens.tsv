@@ -16,6 +16,12 @@ cohere-ai	cohere-ai	training	ua	0
 AI2Bot	AI2Bot	training	ua	0
 Ads-Naver	Ads-Naver	excluded	ua	0
 Blueno	Blueno	excluded	ua	0
+DeepSeekBot	DeepSeekBot,DeepSeek	training	ua	0
+Bytespider	Bytespider	training	ua	0
+QwenBot	QwenBot,Qwen	training	ua	0
+GrokBot	GrokBot,xAI-Bot,Grok	ai_citation	ua	0
+YouBot	YouBot	ai_citation	ua	0
+Google-CloudVertexBot	Google-CloudVertexBot	ai_citation	ua	0
+Shap-User	Shap-User	ai_citation	ua	0
 Google-Extended	Google-Extended	training	token	1
 CCBot	CCBot	training	ua	1
-Bytespider	Bytespider	training	ua	1

@@ -260,7 +260,7 @@ npx wrangler d1 delete velnoc-bot-logger   # DB 삭제 — 되돌릴 수 없다
 | `src/app.mjs` | 핸들러 본체(순수 모듈). `now`·`fetchImpl` 주입으로 시험 가능 |
 | `src/ip.mjs` | IPv4·IPv6 파싱, CIDR 매칭 |
 | `src/crypto.mjs` | SHA-256 상수시간 비교, HMAC, 일별 솔트 행위자 ID |
-| `src/bots.mjs` | 봇 정본 18종 + 참고 2종, 목적 분류 |
+| `src/bots.mjs` | 봇 판정 25종(정본 18 + 확장 7) + 참고 1종, 목적 분류 |
 | `src/feeds.mjs` | 피드 정의·파서·Yeti 36개 정적 목록 |
 | `src/sql.mjs` · `src/store.mjs` | 이름 붙은 SQL 문장과 D1 저장 함수 |
 | `test/` | 회귀 시험 46 + SQLite 파리티 7, 픽스처, 메모리 D1 |

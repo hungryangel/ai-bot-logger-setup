@@ -79,17 +79,21 @@
 
 ---
 
-## 4. 목적별 분류 (18종)
+## 4. 목적별 분류 (25종)
 
 | 그룹 | 봇 | 판독 |
 | --- | --- | --- |
-| **AI 인용용** | OAI-SearchBot, ChatGPT-User, Claude-SearchBot, Claude-User, PerplexityBot, Perplexity-User, MistralAI-User, Yeti | 이 방문이 있어야 "AI 답변이 우리를 읽을 수 있는 상태"다 |
-| 학습용 | GPTBot, ClaudeBot, Meta-ExternalAgent, cohere-ai, AI2Bot | 학습 수집. 오늘의 인용과 직접 연결되지 않는다 |
+| **AI 인용용** | OAI-SearchBot, ChatGPT-User, Claude-SearchBot, Claude-User, PerplexityBot, Perplexity-User, MistralAI-User, Yeti, GrokBot, YouBot, Google-CloudVertexBot, Shap-User(중계) | 이 방문이 있어야 "AI 답변이 우리를 읽을 수 있는 상태"다 |
+| 학습용 | GPTBot, ClaudeBot, Meta-ExternalAgent, cohere-ai, AI2Bot, DeepSeekBot, Bytespider, QwenBot | 학습 수집. 오늘의 인용과 직접 연결되지 않는다 |
 | 전통 검색 | Googlebot, bingbot, Applebot | AI 개요의 재료지만 AI 봇으로 세지 않는다 |
 | 집계 제외 | Ads-Naver, Blueno | 광고 수집·링크 미리보기 |
 | robots 토큰 | Google-Extended | 크롤러 UA가 아니다. 방문 집계에 넣지 않고 robots 판정에서만 다룬다 |
 
-참고(정본 18종 밖): CCBot·Bytespider는 로그에 보이면 **따로** 세고 학습용 소계에 슬쩍 넣지 않는다. Bytespider는 UA 위조가 잦아 rDNS·IP 대조 없이는 "왔다"고 말하지 않는다.
+확장 7종(2026-12): DeepSeekBot · Bytespider · QwenBot · GrokBot · YouBot · Google-CloudVertexBot · Shap-User. 벤더가 목적을 문서로 밝히지 않은 봇은 `assumed: true`(추정 배치)로 표시하고, 리포트에도 "추정"이라고 적는다. Bytespider는 UA 위조가 잦아 rDNS·IP 대조 없이는 "왔다"고 말하지 않는다.
+
+**중계형(Shap-User/0.1.0, via Parallel)**: 사용자를 대신해 여러 모델을 부르는 공용 에이전트다. 인용용 버킷에 `relay: true`로 넣되 **개별 모델로 쪼개지 않는다** — UA 하나로는 어느 모델(DeepSeek·GPT 등)이 시켰는지 알 수 없다. "DeepSeek이 왔다"처럼 쓰지 말고 "중계 에이전트가 1건"으로 쓴다.
+
+참고(정본 밖): CCBot은 로그에 보이면 **따로** 세고 학습용 소계에 슬쩍 넣지 않는다.
 
 ---
 

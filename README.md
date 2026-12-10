@@ -17,7 +17,7 @@ When it finishes, it also generates the **monitoring screen (a single HTML file)
 
 - Landing + open-source page — https://hungryangel.github.io/ai-bot-logger-setup/
 - Repository — https://github.com/hungryangel/ai-bot-logger-setup
-- Release — https://github.com/hungryangel/ai-bot-logger-setup/releases/tag/v0.4.0
+- Release — https://github.com/hungryangel/ai-bot-logger-setup/releases/tag/v0.5.0
 - Monitoring screen (sample) — https://hungryangel.github.io/ai-bot-logger-setup/demo/bot-monitor.html
 
 ---
@@ -49,7 +49,7 @@ An SEO/GEO checker such as `claude-seo` takes the baseline **before** the fix an
 | Install receipt | `apex 200 / www 308 not collected / 1 test request received / OAI-SearchBot 2 visits` |
 | Baseline file | `baseline.json` — the only reference for the comparison 7 days later |
 | Receiver (when you have none) | `templates/cloudflare-receiver/` — a free Worker + D1 + 6-hour cron, deployed to your account in a minute |
-| Monitoring screen | `templates/mini-app/bot-monitor.html` — a single HTML file that is done once 3 config values are replaced (v0.4.0) |
+| Monitoring screen | `templates/mini-app/bot-monitor.html` — a single HTML file that is done once 3 config values are replaced (v0.5.0) |
 
 ## Two tracks
 
@@ -136,20 +136,22 @@ The same prompt is generated for you, with your own address filled in, by the wi
 
 | Group | Meaning | Bots |
 | --- | --- | --- |
-| **AI citation** | AI answers reading the page right now | OAI-SearchBot · ChatGPT-User · Claude-SearchBot · Claude-User · PerplexityBot · Perplexity-User · MistralAI-User · **Yeti** |
-| Training | Collection for model training. Not tied to today's answers | GPTBot · ClaudeBot · Meta-ExternalAgent · cohere-ai · AI2Bot |
+| **AI citation** | AI answers reading the page right now | OAI-SearchBot · ChatGPT-User · Claude-SearchBot · Claude-User · PerplexityBot · Perplexity-User · MistralAI-User · **Yeti** · GrokBot · YouBot · Google-CloudVertexBot · Shap-User (relay) |
+| Training | Collection for model training. Not tied to today's answers | GPTBot · ClaudeBot · Meta-ExternalAgent · cohere-ai · AI2Bot · DeepSeekBot · Bytespider · QwenBot |
 | Traditional search | Index material | Googlebot · bingbot · Applebot |
 | Excluded | Ad collection, previews | Ads-Naver · Blueno |
 
 The report leads with **citation bots** and shows training on its own line. It never builds a combined figure like "12 AI visits."
 
-**Not classified yet** — relay agents that arrive under strings such as `via Parallel` or `Shap-User/0.1.0` are not reflected in the live classifier. They are never mixed into the verdicts for the 18 direct bots, and are described only as "relay-agent classification expansion planned."
+The table lists **25 classified bot types**: the 18 core bots, plus 7 added for Chinese and global models (DeepSeekBot, Bytespider, QwenBot, GrokBot, YouBot, Google-CloudVertexBot) and the relay agent Shap-User. Where a vendor publishes no statement of purpose, the bucket is our placement and the registry marks it `assumed: true`.
 
-## Official IP verification covers 10 of the 18 bot types
+**A relay is not a model.** `Shap-User/0.1.0` (arriving `via Parallel`) is a shared agent that fetches on someone's behalf — the Morse four-model test sent all 19 requests through it. It is classified as an AI agent in the citation bucket with `relay: true`, and it is **never split into DeepSeek, GPT, or any other model**: one user agent cannot tell you which model asked. A single direct user agent identifies a service, not the human or model behind it.
 
-10 of the 18 bot types publish a public IP feed (OpenAI, Perplexity, Google, Bing, Naver), so a visit can be matched against the official range: `verified_bot` or `unverified`.
+## Official IP verification covers 11 of the 25 bot types
 
-The other eight — ClaudeBot, Claude-SearchBot, Claude-User, MistralAI-User, Applebot, Meta-ExternalAgent, cohere-ai, AI2Bot — publish no feed and are always `not_verifiable`: never marked verified, and never called a spoof.
+11 of the 25 bot types publish a public IP feed (OpenAI, Perplexity, Google, Bing, Naver), so a visit can be matched against the official range: `verified_bot` or `unverified`. Google-CloudVertexBot is one of Google's documented common crawlers, so it is matched against the same `common-crawlers.json` ranges as Googlebot.
+
+The other fourteen — ClaudeBot, Claude-SearchBot, Claude-User, MistralAI-User, Applebot, Meta-ExternalAgent, cohere-ai, AI2Bot, DeepSeekBot, Bytespider, QwenBot, GrokBot, YouBot, Shap-User — publish no feed and are always `not_verifiable`: never marked verified, and never called a spoof.
 
 ## Blocked is not the same as never visited
 
@@ -166,7 +168,7 @@ The other eight — ClaudeBot, Claude-SearchBot, Claude-User, MistralAI-User, Ap
 
 ## What it can and cannot audit
 
-**What v0.4.0 can audit:** bot identification, official-IP verification for bots with a public feed, 0 visits vs blocked (403/429), and robots allowed/blocked via `check_access.sh`.
+**What v0.5.0 can audit:** bot identification, official-IP verification for bots with a public feed, 0 visits vs blocked (403/429), and robots allowed/blocked via `check_access.sh`.
 
 **What it cannot audit:** intrusion detection, hostile-probe separation, page-level coverage, or WAF analysis — the receiver stores no paths and no status codes.
 
@@ -208,12 +210,12 @@ Default retention is **90 days raw, then the first three octets masked**. The si
 ```
 SKILL.md                 the procedure the agent follows (Steps 0–5) + security rules
 scripts/detect_stack.sh  URL → platform, www, track
-scripts/check_access.sh  robots verdicts for 18 bots + sitemap coverage + 403/429
+scripts/check_access.sh  robots verdicts for 25 bots + sitemap coverage + 403/429
 scripts/lib/ssrf_guard.sh  destination check before any request (private, loopback, metadata, non-HTTP(S))
 scripts/test_*.sh        regression tests (offline fixtures + SSRF blocking counterexamples)
 references/guides.md     Drain, middleware, Worker, nginx snippets + receiver auth + rollback
 references/report.md     report and dashboard formats, and sentence rules
-references/bot-purposes.json, bot-tokens.tsv   18 bot types by purpose
+references/bot-purposes.json, bot-tokens.tsv   25 bot types by purpose
 templates/cloudflare-receiver/   free receiver, database, 6-hour cron (Worker + D1, npm test 53)
 templates/mini-app/            single-file monitoring screen + 23 tests (0 external dependencies)
 docs/index.html               landing + open-source page (GitHub Pages root)
@@ -227,13 +229,13 @@ examples/baseline.velnoc.com.json             a real site's baseline example —
 | --- | --- |
 | `test_detect_stack.sh` | 37/37 (14 verdicts + 15 SSRF blocks + 5 SSRF allows + 3 redirect bypasses); 40/40 including `--live` |
 | `test_check_access.sh` | 17/17 (robots, coverage, 403 · 9 + SSRF, sitemap guards · 7 + JSON · 1) |
-| Receiver `npm test` | **53/53** — 46 receiver (including 4 read-API CORS) + 7 real-SQLite parity (Node 22.20). On Node 22.11 without `--experimental-sqlite`, 46 pass and 7 skip |
+| Receiver `npm test` | **58/58** — 51 receiver (including 4 read-API CORS and 5 for the expanded bot registry) + 7 real-SQLite parity (Node 22.20). On Node 22.11 without `--experimental-sqlite`, 51 pass and 7 skip |
 | Monitoring template `npm test` | **23/23** — static (0 external requests, 0 XSS sinks, placeholders) · model (real receiver response compatibility, per-purpose separation, trend gaps) · edges (sample, schema, HTTP, hostile strings) |
-| Total | **130 tests, all passing** (2026-12-10, Node 22.20) |
+| Total | **135 tests, all passing** (2026-12-11, Node 22.11.0) |
 | Receiver runtime | wrangler 4.172.1 / workerd locally — `/health` 200 · POST without a secret 401 · `self_test` 200 `qa_test` · 20KB 413 · cron loads 8 feeds · read 200 `private, no-store` · `verified_bot` after cron |
 | `--live` | `velnoc.com` (vercel, www 308), `wordpress.org` (nginx), `github.com`, a domain that does not exist |
 
-Re-run on 2026-12-11 (Node 22.11.0, `node --experimental-sqlite --test`): 37 + 17 + 53 + 23 = **130/130**.
+Re-run on 2026-12-11 after the bot registry expansion (Node 22.11.0, `node --experimental-sqlite --test`): 37 + 17 + 58 + 23 = **135/135**.
 
 ## License
 
