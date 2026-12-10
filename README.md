@@ -229,9 +229,9 @@ examples/baseline.velnoc.com.json             a real site's baseline example —
 | --- | --- |
 | `test_detect_stack.sh` | 37/37 (14 verdicts + 15 SSRF blocks + 5 SSRF allows + 3 redirect bypasses); 40/40 including `--live` |
 | `test_check_access.sh` | 17/17 (robots, coverage, 403 · 9 + SSRF, sitemap guards · 7 + JSON · 1) |
-| Receiver `npm test` | **58/58** — 51 receiver (including 4 read-API CORS and 5 for the expanded bot registry) + 7 real-SQLite parity (Node 22.20). On Node 22.11 without `--experimental-sqlite`, 51 pass and 7 skip |
+| Receiver `npm test` | **63/63** — 56 receiver (including 4 read-API CORS, 5 for the expanded bot registry, and 5 for public-read exact-match + rate limiting) + 7 real-SQLite parity (Node 22.20). On Node 22.11 without `--experimental-sqlite`, 56 pass and 7 skip; with the flag, 63/63 |
 | Monitoring template `npm test` | **23/23** — static (0 external requests, 0 XSS sinks, placeholders) · model (real receiver response compatibility, per-purpose separation, trend gaps) · edges (sample, schema, HTTP, hostile strings) |
-| Total | **135 tests, all passing** (2026-12-11, Node 22.11.0) |
+| Total | **140 tests, all passing** (2026-12-11, Node 22.11.0 + `--experimental-sqlite`) |
 | Receiver runtime | wrangler 4.172.1 / workerd locally — `/health` 200 · POST without a secret 401 · `self_test` 200 `qa_test` · 20KB 413 · cron loads 8 feeds · read 200 `private, no-store` · `verified_bot` after cron |
 | `--live` | `velnoc.com` (vercel, www 308), `wordpress.org` (nginx), `github.com`, a domain that does not exist |
 

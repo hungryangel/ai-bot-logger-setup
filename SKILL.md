@@ -111,13 +111,14 @@ URL 하나만 받으면 무엇으로 만든 사이트인지 스스로 알아내�
 
 - **로컬 빌드(`http://localhost:3000`)도 거부된다.** 의도된 동작이다. 로컬 서버를 봐야 하면 배포된 주소로 진단한다. 예외 플래그는 두지 않는다(남의 입력에 그대로 쓰이면 방어가 아니라 구멍이 된다).
 - `--no-dns`는 DNS 검사까지 끈다. 리터럴 사설 주소 차단은 남지만 **신뢰할 수 없는 입력에는 `--no-dns`를 쓰지 않는다.**
+- `detect_stack.sh`는 로컬 `dig`·`nslookup`이 없는 환경에서만 DNS-over-HTTPS(Google)로 넘어가고, 그 사실을 출력의 `ns_provider`에 `(via doh_google)`로 표시한다. 로컬 도구가 있는 환경에서는 나가지 않는다 — 위 "DNS는 로컬 도구만" 규칙과 어긋나지 않는다. 쓰지 않으려면 `--no-dns`.
 - `check_access.sh`는 `robots.txt`가 가리키는 sitemap URL과 하위 sitemap도 같은 검사를 통과시킨 뒤에만 요청한다. 차단되면 `sitemap_guard blocked: …`로 표시하고 URL 0개로 둔다 — 그 0을 "사이트맵 없음"으로 읽지 않는다.
 
 ### 3) 시크릿은 값이 아니라 검증이다
 
 수집 엔드포인트를 인증 없이 열지 않는다. 트랙 B(Worker)는 `x-bot-logger-secret`을 **매 POST에** 붙이고, 수신기는 검증해 틀리면 **401**. 설치 영수증에 "시크릿 없이 POST → 401" 시험을 넣는다(Step 2). 시크릿 값은 화면·문서·영수증·스크린샷에 찍지 않는다. 스니펫: `references/guides.md` §3-3.
 
-모니터링 화면의 조회 토큰(`READ_API_TOKEN`)도 마찬가지다. **HTML 파일에 심지 않는다** — 화면에서 한 번 입력받아 그 기기 브라우저 저장소에만 남기고, 영수증·공유본에는 절대 넣지 않는다. 파일에 심으면 그 파일을 받은 사람이 다 읽는다.
+모니터링 화면의 조회 토큰(`READ_API_TOKEN`)도 마찬가지다. **HTML 파일에 심지 않는다** — 화면에서 한 번 입력받아 그 기기 브라우저 저장소에만 남기고, 영수증·공유본에는 절대 넣지 않는다. 파일에 심으면 그 파일을 받은 사람이 다 읽는다. 어느 저장소(`localStorage` / `sessionStorage`)에 두는지는 **화면을 몇 사람이 쓰는지**로 갈린다 — 함께 쓰는 미니앱이면 `sessionStorage`(3-5).
 
 ---
 
@@ -146,12 +147,12 @@ URL 하나만 받으면 무엇으로 만든 사이트인지 스스로 알아내�
 기술 용어를 먼저 쓰지 않는다. 판정 → 근거 → 다음 한 수 순서로.
 
 ```text
-진단 결과 (example.com)
+진단 결과 (example.com — 아래 숫자는 형식 예시다. 내 측정값을 여기에 옮겨 적는다)
 · 만든 방식   : Vercel + 정적 빌드 (서버 코드 없음)
 · 응답하는 곳 : Vercel 엣지, 앞단 CDN 없음
 · 지금 기록   : 없음 — 이 구성에서는 봇 요청이 어디에도 남지 않는다
 · www 동작    : www → apex 308 (코드 실행 전에 끝남 → Drain에서 빠질 수 있음)
-· robots      : 정본 25종 중 차단 0 / Google-Extended 허용 / sitemap 8개 URL
+· robots      : 판정 25종 중 차단 0 / Google-Extended 허용 / sitemap 12개 URL
 → 트랙 A. Vercel Log Drain, 코드 수정 없이 5분.
 ```
 
@@ -183,8 +184,8 @@ URL 하나만 받으면 무엇으로 만든 사이트인지 스스로 알아내�
 
 | 출력 | 뜻 | 쓰임 |
 | --- | --- | --- |
-| `bots_core allowed N / blocked M` | 정본 25종 중 몇 종이 지나갈 수 있나 | 차단된 봇이 인용용이면 **수정 1순위** |
-| `bots_watch CCBot=blocked …` | 정본 밖 참고 1종 | 학습용 소계에 넣지 않는다 |
+| `bots_core allowed N / blocked M` | **판정 25종(정본 18 + 2026-12 확장 7)** 중 몇 종이 지나갈 수 있나 | 차단된 봇이 인용용이면 **수정 1순위** |
+| `bots_watch CCBot=blocked …` | 판정 밖 참고 1종 | 학습용 소계에 넣지 않는다 |
 | `blocked  GPTBot CCBot` | 전면 차단된 봇 | 인용용이 섞여 있으면 즉시 알린다 |
 | `partial  Meta-ExternalAgent` | 경로별로 다름 | 주요 경로(`--paths`)로 다시 확인 |
 | `robots_token Google-Extended=blocked` | 크롤러 UA가 아니라 robots 제어 토큰 | 방문 집계에 넣지 않는다고 명시 |
@@ -192,6 +193,8 @@ URL 하나만 받으면 무엇으로 만든 사이트인지 스스로 알아내�
 | `coverage covered 5 / gap 37` | 사이트맵에 있는데 한 번도 안 온 페이지 | `--seen` 있을 때만 |
 
 `--seen`에는 수신기 내보내기(JSON Lines)를 준다. 없으면 커버리지는 `not_measured`로 두고, "아직 잴 수 없다"고 말한다 — 0으로 채우지 않는다.
+
+**`allowed 25`인데 목록이 27줄인 이유.** `bots_detail`은 판정 25종에 `robots_token`(Google-Extended — 크롤러 UA가 아니라 robots 제어 토큰)과 `bots_watch`(CCBot — 판정 밖 참고)를 더해 찍는다. 그래서 줄 수는 `25 + 2 = 27`이다. 헤더의 N은 **판정(집계 대상) 수**이고, `[참고]`·`(robots 토큰 — 방문 집계 대상 아님)` 표시가 붙은 줄은 집계 밖이다. 25와 줄 수가 다르다고 판정이 틀린 것이 아니다. 같은 이름을 섞어 쓰지 않는다: **정본 = 18종(2026-11-27)**, **확장 = 7종(2026-12)**, **판정 = 25종 = 정본 + 확장**. `check_access.sh` 헤더도 이 셋으로 읽는다.
 
 ### 0-6. 기준선을 동결한다
 
@@ -203,9 +206,9 @@ URL 하나만 받으면 무엇으로 만든 사이트인지 스스로 알아내�
     "taken_at": "2026-12-10T09:00:00+09:00",
     "window_days": 7,
     "host": "example.com",
-    "access": { "robots_status": 200, "bots_blocked": 0, "sitemap_urls": 8 },
+    "access": { "robots_status": 200, "bots_blocked": 0, "sitemap_urls": 12 },
     "traffic": { "ai_citation": null, "training": null, "search_engine": null, "blocked_403": null, "blocked_429": null },
-    "coverage": { "sitemap_urls": 8, "seen": null, "gap": null },
+    "coverage": { "sitemap_urls": 12, "seen": null, "gap": null },
     "note": "설치 직후. 이 숫자와 비교하지 않은 '개선'은 말하지 않는다."
   }
 }
@@ -293,9 +296,12 @@ npx wrangler deploy
 
 ```sh
 BASE=https://velnoc-bot-logger.<계정>.workers.dev
-curl -sS -o /dev/null -w 'health %{http_code}\n' $BASE/health
+curl -sS -o /dev/null -w 'health %{http_code}\n' $BASE/health                       # 이 템플릿은 /health가 있다(200)
+curl -sS -o /dev/null -w 'read %{http_code}\n' $BASE/v1/sites/<slug>/bot-activity    # 401 — 살아 있고 문이 잠김
 curl -sS -o /dev/null -w 'no-secret %{http_code}\n' -X POST -H 'content-type: application/json' -d '{}' $BASE/api/ingest   # 401이어야 한다
 ```
+
+`/health`는 **이 템플릿에만 있는 선택 경로**다. 다른 수신기(Vercel에 올린 것 등)는 `/health`가 **404**일 수 있고, 그 404는 “수신기 없음”이 아니다. 어느 수신기든 통하는 생존 확인은 **읽기 경로의 401**이다.
 
 `no-secret`이 401이 아니면 **Worker를 붙이지 말고 수신기부터 고친다.**
 
@@ -365,6 +371,8 @@ sitemap     8개 URL / 방문 확인 0개 → 미측정
 새로 디자인하지 않는다 — `templates/mini-app/bot-monitor.html` 하나를 복사해 **설정 3값만** 치환한다.
 외부 CDN·폰트·이미지 0건, 파일 하나로 끝나고(오프라인에서도 열린다), 모바일·데스크톱 반응형이다.
 
+**단, 화면이 외부 네트워크에 닿지 못하는 곳(피클 앱의 미니앱)이면 파일 하나로는 실측이 안 된다** — 3-2-b의 백엔드 프록시를 같이 만든다. 이 구분을 건너뛰면 “영구히 샘플인 화면”을 완성이라고 보고하게 된다.
+
 ### 3-1. 두 용도, 같은 파일
 
 | 쓰는 때 | 무엇을 하나 | 사이트 코드 수정 |
@@ -375,6 +383,27 @@ sitemap     8개 URL / 방문 확인 0개 → 미측정
 - 새 사이트를 만드는 에이전트에게는 순서가 그대로 적용된다: **UI를 만지기 전에 감지기, 배포 전에 이 화면.**
 - 기존 사이트에는 수집기(Step 1 트랙 B Worker)만 붙이고 사이트는 건드리지 않는다. 이 화면이 그 바깥에 붙는다.
 
+### 3-2-0. 응답 계약 — 화면을 만들기 전에 최상위 키부터 확인한다
+
+화면은 수신기 응답 **한 벌**만 읽는다. 아래가 이 패키지 수신기(`templates/cloudflare-receiver/`)의 계약이고, 템플릿이 실제로 보는 전부다.
+
+| 최상위 키 | 형 | 화면이 쓰는 곳 |
+| --- | --- | --- |
+| `schema_version` | `"1.0"` | 다르면 화면은 `응답 형식이 다름`으로 멈춘다(숫자를 채우지 않는다) |
+| `site` | slug 문자열 | 어느 사이트 집계인가 |
+| `window` | `{days, start, end, timezone}` | 7일 추이의 날짜 축(`end`에서 거슬러 올라간다) |
+| `summary` | 목적 5그룹 `{ai_citation, training, search_engine, excluded, unknown}` | 헤드라인·옆 칸 |
+| `summary.<그룹>.total` | 정수 | 그룹 합계 |
+| `summary.<그룹>.{verified_bot, unverified, not_checked, not_verifiable}` | 정수 | 검증 4상태 분해 |
+| `summary.<그룹>.by_bot` | `{봇id: 건수}` | 봇별 막대 |
+| `feed_status` | `fresh` / `stale_not_checked` | `실측 · 검증 지연` 표시 |
+| `reconcile_status` | `complete` / `partial_missing` | 수신 누락 표시 |
+| `generated_at` · `feeds` · `reconcile` · `notes` | — | 화면은 읽지 않는다(사람이 보는 참고용) |
+
+- 화면이 **필수로 보는 것**은 `schema_version`과 `summary` 둘이다. 둘 중 하나가 없으면 그리지 않고 멈춘다.
+- **다른 수신기는 같은 `"1.0"`을 달고 다른 키를 줄 수 있다.** velnoc.com 실서비스 수신기 기록에서 본 이름은 `not_ai`·`verified_bot`·`status: partial_missing`·`measured_verified_ai_requests`·`top_pages`·`coverage`였고, 그 응답 본문은 토큰 없이는 확인하지 못했다. 그때는 숫자를 지어내지 말고 **받은 키 목록을 그대로 보여 주고** 어댑터를 쓴다 — 화면과 프록시는 `schema` 실패에 `keys`를 함께 돌려준다.
+- 키 이름이 같아도 뜻이 다를 수 있다(`total`이 “그룹 합계”인지 “검증된 합계”인지). 확인 못 했으면 그 숫자를 헤드라인에 쓰지 않는다.
+
 ### 3-2. 만드는 절차 (3분)
 
 1. 복사 — `cp templates/mini-app/bot-monitor.html ./<사이트>-bot-monitor.html`
@@ -383,9 +412,11 @@ sitemap     8개 URL / 방문 확인 0개 → 미측정
    - `{{SITE_SLUG}}` — 수신기가 host에서 만든 slug (예: `velnoc-com`). `SITE_SLUG_MAP`으로 고정했다면 그 값
    - `{{API_BASE_URL}}` — 수신기 주소 (예: `https://velnoc-bot-logger.<계정>.workers.dev`, 끝 슬래시 없이)
    - 확인: `grep -c '{{' <파일>` → `0`. 0이 아니면 화면은 정직하게 `샘플 · 미연결`로 남는다.
+   - `0`은 “주소를 채웠다”는 뜻일 뿐이다. 배지가 `실측 연결됨`이 되려면 읽기 응답이 **200**이어야 한다. 0인데 `샘플`이면 ① 공개 읽기가 꺼졌거나 ② 토큰이 없거나 ③ 스키마가 다른 것 중 하나다 — 화면이 그 이유를 말한다.
 3. **토큰은 파일에 심지 않는다.** 화면에서 한 번 붙여넣으면 그 기기 브라우저 저장소에만 남는다(`READ_API_TOKEN`). 파일에 심으면 그 파일을 받은 사람이 전부 읽는다.
 4. 브라우저에서 읽게 하려면 수신기에 **이 페이지의 출처**를 알려 준다: `READ_CORS_ORIGINS`(정확히 일치만, `*` 불가). 꺼 두면(기본) 브라우저는 읽지 못하고, 화면이 `연결 실패`로 이유를 말한다.
 5. 첫 화면 배지가 **`실측 연결됨`**인지 확인한다. `샘플 · 미연결`이면 화면이 이유를 말해 준다 — `api_base_url`(치환 누락)·`unauthorized`(토큰 없음)·`forbidden`(토큰 틀림)·`schema`(다른 수신기)·`offline`(주소·CORS).
+   - **`not_found`는 “수신기가 없다”는 뜻이 아니다.** 수신기 생존은 `GET /v1/sites/:slug/bot-activity`의 **401**로 확인한다 — 401은 살아 있고 문이 잠겼다는 뜻이다. `/health`는 수신기 템플릿에만 있는 **선택 경로**이고, 다른 런타임(예: Vercel에 올린 velnoc 실서비스 수신기)에서는 **404**다(2026-12-11 재확인: `/` 200 · `/health` 404 · 읽기 401). `/health` 404를 “수신기 없음”으로 읽지 않는다.
 
 ```sh
 # 수신기 쪽 준비 (wrangler.toml [vars])
@@ -404,9 +435,108 @@ npx wrangler deploy
 | 3 | 공개 읽기면 **Public read address** 체크, 아니면 토큰을 비밀번호 칸에 직접 입력 | 토큰을 채팅·노션·화면 캡처·파일에 남기지 않는다 |
 | 4 | `Live (호스트)`를 누른다 | 응답이 `schema_version 1.0`인지, 배지가 `실측 연결됨`인지 확인 |
 
-- 공개 페이지(누구나 열 수 있는 데모·랜딩)는 토큰을 심을 수 없다. 수신기 `PUBLIC_READ_SITES = "velnoc-com"`으로 **읽기만** 열고 화면에서 Public read address를 켠다. 수집 문(`POST /api/ingest`)은 그대로 잠겨 있다.
+- 공개 페이지(누구나 열 수 있는 데모·랜딩)는 토큰을 심을 수 없다. 수신기 `PUBLIC_READ_SITES = "velnoc-com"`으로 **읽기만** 열고 화면에서 Public read address를 켠다. 수집 문(`POST /api/ingest`)은 그대로 잠겨 있다. 목록은 **정확히 같은 slug**만 통과하고(`velnoc-com`을 적어도 `velnoc`·`com`은 401), 공개 읽기는 IP당 분당 60회(`PUBLIC_READ_RATE_LIMIT`)를 넘으면 **429 + `Retry-After`**다. 토큰을 실은 조회는 이 한도를 쓰지 않는다.
 - 응답 형식이 다르면(다른 수신기·다른 `schema_version`) 화면은 `응답 형식이 다름`으로 멈춘다. 없는 숫자를 채워 넣지 않는다.
-- 연결 진단 순서: `offline`(주소·CORS) → `unauthorized`(토큰 없음·공개 아님) → `forbidden`(토큰 틀림) → `not_found`(slug 틀림) → `schema`(다른 수신기).
+- 연결 진단 순서: `offline`(주소·CORS) → `unauthorized`(토큰 없음·공개 아님) → `forbidden`(토큰 틀림) → `not_found`(수신기·경로가 없거나 다른 서비스 주소) → `schema`(다른 수신기).
+
+**토큰을 잃어버렸다면 — 시크릿은 다시 읽을 수 없다.** Cloudflare 시크릿도 Vercel 환경변수도 write-only다(값을 다시 보여 주지 않는다). `work/`·예약작업·워크스페이스 어디를 찾아도 없다 — **작업 시작 전에 그 자리를 문서화해 두는 것이 전부**다.
+
+| 상황 | 무엇을 하나 | 무엇이 바로 끊기나 |
+| --- | --- | --- |
+| 읽기 토큰을 잊었다 | ① 새 32바이트 값(`openssl rand -hex 32`, 화면에 찍지 않는다) → ② `npx wrangler secret put READ_API_TOKEN`(Vercel이면 환경변수 교체) → ③ `npx wrangler deploy`(Vercel이면 재배포) → ④ 화면에 새 값 입력 | 기존 토큰을 쓰던 화면은 즉시 `403`. **수집기(Worker·Drain)는 이 토큰을 쓰지 않으므로 고칠 것이 없다** |
+| 수집 시크릿을 잊었다 | `npx wrangler secret put INGEST_SECRET`으로 새 값 → 수집기 Worker의 `x-bot-logger-secret`도 **같은 값으로 같이** 바꿈 | 둘 중 하나만 바꾸면 수집이 **401**로 멈춘다. 기존 기록은 남는다 |
+| 토큰 없이 읽고 싶다 | 수신기 `PUBLIC_READ_SITES`에 그 slug를 넣고 화면에서 공개 읽기를 켠다(3-2-1 첫 bullet) | 없음. 단 **그 사이트의 봇 집계가 주소를 아는 누구에게나 보인다** — 사업주 결정이다. 수집 문은 그대로 잠져 있다 |
+
+### 3-2-b. 피클·외부 네트워크 차단 환경 — `app.py` 프록시
+
+화면이 외부 주소에 닿지 못하는 곳(**피클 앱의 미니앱**)에서는 위 3-2의 “브라우저가 수신기를 직접 읽는” 구조가 성립하지 않는다. 페이지는 영구히 `샘플 · 미연결`로 남는다. 그때는 **`app.py`를 같이 만든다**(미니앱에 백엔드를 붙이는 방법은 `skills/mini-app` 참조).
+
+| 항목 | 3-2 (브라우저가 직접) | 3-2-b (백엔드 프록시) |
+| --- | --- | --- |
+| 데이터 경로 | 페이지 → 수신기 `fetch` | 페이지 → `api/board` → 수신기 |
+| 토큰 | 페이지가 브라우저 저장소에 보관 | 페이지가 **매 요청 헤더로 전달**, 서버는 저장하지 않음 |
+| `READ_CORS_ORIGINS` | 필요(그 페이지 출처) | **불필요** — 브라우저가 수신기를 부르지 않아 CORS가 안 걸린다 |
+| 7일 추이 | 페이지가 8요청 | 백엔드가 예산(예: 7.5초) 안에서 날짜별 `?days=1&date=`를 대신 호출 |
+| 스키마 불일치 | 화면이 `schema`로 멈춤 | 같다 + 백엔드가 **받은 키 목록**을 추가로 돌려줌 |
+
+- 페이지가 보내는 헤더는 셋이다: `X-Receiver`(수신기 주소)·`X-Slug`·`X-Token`(읽기 토큰, 공개 읽기면 `X-Public: 1`).
+- 백엔드가 `Authorization: Bearer <READ_API_TOKEN>`을 붙여 `GET /v1/sites/:slug/bot-activity?days=7`을 대신 호출한다. **토큰은 요청마다 받아 그 요청 안에서만 쓰고 저장하지 않는다** — 파일·환경변수·DB·로그·`api/load` 어디에도 쓰지 않는다.
+- `api/load`(모두가 보는 값)와 `api/ping`(수신기 생존 확인 — 읽기 경로 401이면 살아 있음)을 따로 둔다. **`load`에는 토큰도 실측 방문 수도 넣지 않는다** — 뷰 전용 링크·같이 쓰는 사람에게 그대로 간다.
+- **SSRF**: 남의 요청을 대신 받아 주는 프록시는 아무 주소나 받으면 열린 통로가 된다. ① `https`만 ② 호스트 허용목록(기본 `*.vercel.app`·`*.workers.dev`, 커스텀 도메인 수신기면 상수 한 줄에 그 호스트를 더한다) ③ **리다이렉트도 홉마다 같은 검사를 다시**하고 허용 밖이면 요청을 버린다(보안 §2와 같은 규칙 — 토큰이 다른 호스트로 따라가서도 안 된다).
+- 못 받은 날은 `null`로 남기고 0으로 채우지 않는다(수신기가 잠시 쉬었을 때와 “0건”은 다른 사건이다).
+
+```python
+# app.py — 페이지는 api/board만 부르고, 토큰은 요청마다 헤더로 받아 그 요청에서만 쓴다.
+import json
+from urllib import parse as urlparse
+from urllib import request as urlreq
+
+from flask import Flask, jsonify, request
+
+app = Flask(__name__)
+
+ALLOWED = (".vercel.app", ".workers.dev")   # 커스텀 도메인 수신기면 그 호스트를 여기에 더한다
+
+
+def _allowed(url):
+    p = urlparse.urlparse(url)
+    return p.scheme == "https" and (p.hostname or "").lower().endswith(ALLOWED)
+
+
+class _Guarded(urlreq.HTTPRedirectHandler):     # 리다이렉트도 홉마다 같은 검사를 다시
+    def redirect_request(self, req, fp, code, msg, headers, newurl):
+        if not _allowed(newurl):
+            raise _Blocked(newurl)
+        return super().redirect_request(req, fp, code, msg, headers, newurl)
+
+
+class _Blocked(Exception):                       # 허용 밖 리다이렉트 — 상태 0(연결 실패)과 구분한다
+    pass
+
+
+BLOCKED = -2
+_OPENER = urlreq.build_opener(_Guarded)
+
+
+def _fetch(url, token=None):
+    req = urlreq.Request(url, headers={"accept": "application/json"})
+    if token:
+        req.add_header("authorization", "Bearer " + token)
+    try:
+        with _OPENER.open(req, timeout=3) as r:
+            return r.status, r.read(200_000)
+    except _Blocked:
+        return BLOCKED, b""
+    except Exception:
+        return 0, b""
+
+
+@app.get("/api/board")
+def board():
+    receiver = (request.headers.get("X-Receiver") or "").rstrip("/")
+    slug = (request.headers.get("X-Slug") or "").strip()
+    token = (request.headers.get("X-Token") or "").strip()
+    public = request.headers.get("X-Public") == "1"
+    if not _allowed(receiver) or not slug:
+        return jsonify(ok=False, code="endpoint")
+    if not token and not public:
+        return jsonify(ok=False, code="unauthorized")
+    base = receiver + "/v1/sites/" + urlparse.quote(slug, safe="") + "/bot-activity?days=7"
+    status, raw = _fetch(base, None if public else token)
+    if status != 200:
+        code = {401: "unauthorized", 403: "forbidden", 404: "not_found", BLOCKED: "endpoint"}.get(status, "offline")
+        return jsonify(ok=False, code=code)
+    try:
+        body = json.loads(raw)
+    except Exception:
+        return jsonify(ok=False, code="schema", keys=[])
+    if body.get("schema_version") != "1.0" or not isinstance(body.get("summary"), dict):
+        return jsonify(ok=False, code="schema", keys=sorted(body)[:40])
+    return jsonify(ok=True, summary=body)
+```
+
+- 완료의 정의는 같다: 배지가 **`실측 연결됨`**. 프록시를 붙였는데도 `샘플`이면 ① 토큰 없음 ② 허용목록 밖 주소 ③ 스키마 불일치다 — 이 셋을 화면이 이유로 말해야 한다.
+- 이 경로에서는 토큰을 `sessionStorage`에 둔다(`localStorage`는 함께 쓰는 사람과 공유된다 — 3-5).
 
 ### 3-3. 보여 주는 것 / 보여 주지 않는 것
 
@@ -424,8 +554,23 @@ npx wrangler deploy
 ### 3-4. 환경별 주의 (정직하게 말한다)
 
 - **일반 브라우저**(PC·휴대폰 사파리/크롬, 정적 호스팅, 사이트 내 탑재): 그대로 동작한다. CORS만 맞추면 된다.
-- **피클 앱의 미니앱 화면**: 페이지가 외부 네트워크에서 차단되어 수신기 API로 직접 `fetch`가 막힌다. 그때 화면은 `샘플 · 미연결`로 남는다 — 거짓 숫자를 만들지 않는다. 앱 안에서 보게 하려면 미니앱 백엔드로 중계하는 별도 작업이 필요하다고 말한다.
+- **피클 앱의 미니앱 화면**: 페이지가 외부 네트워크에서 차단되어 수신기 API로 직접 `fetch`가 막힌다. 그대로 두면 화면은 `샘플 · 미연결`로 남는다 — 거짓 숫자를 만들지 않는다. 앱 안에서 실제 숫자를 보려면 **3-2-b의 백엔드 프록시**를 붙인다(기본 경로가 아니다: 프록시를 안 만들면 샘플로 남는다고 먼저 말한다).
 - 파일을 그대로 메신저로 보내면 미리보기에서 스크립트가 안 돌 수 있다. 파일이 목적이 아니라 "지금 보는 것"이 목적이면 브라우저에서 열게 한다.
+
+### 3-5. 토큰을 어디에 두는가
+
+토큰은 **그 화면을 쓰는 사람 수**에 따라 자리가 다르다. 잘못 두면 같이 쓰는 사람에게 토큰이 넘어간다.
+
+| 환경 | 두는 곳 | 왜 |
+| --- | --- | --- |
+| 내 PC에서 여는 단일 HTML(`file://`·로컬 서버) | `localStorage` — 그 브라우저에만 | 한 사람의 기기다. 닫아도 남아 편하다 |
+| 정적 호스팅에 올린 화면(한 사람·한 팀) | `localStorage` | 같다. 단 그 출처를 쓰는 사람은 모두 같은 값을 본다 |
+| **피클 등 함께 쓰는 미니앱(3-2-b)** | `sessionStorage`, 혹은 **저장 안 함** | `localStorage`는 미니앱을 함께 쓰는 **모든 사람과 공유**된다 — 초대한 사람에게 토큰이 넘어간다. 대가는 “화면을 닫으면 다시 넣기” |
+| 공개 페이지(누구나 여는 데모) | 두지 않는다 | 수신기 `PUBLIC_READ_SITES`로 읽기만 열고 화면에서 공개 읽기를 켠다(3-2-1) |
+
+- 입력 칸은 `type="password"`, `autocomplete="off"`. 붙여넣은 값은 화면·영수증·캡처·저장값 어디에도 남기지 않는다.
+- 지워야 할 때는 화면의 “연결 지우기”로 저장소 키를 함께 지운다(`localStorage`·`sessionStorage` 둘 다).
+- 토큰을 잃으면 새로 꺼낼 수 없다 — 시크릿은 write-only다(3-2-1 복구 절차).
 
 ---
 
@@ -442,7 +587,7 @@ npx wrangler deploy
 
 정본 목록과 근거는 `references/bot-purposes.json`, 기계용 목록은 `references/bot-tokens.tsv`.
 
-정본 18종에 2026-12 확장 7종을 더해 **25종**을 판정한다. 벤더가 목적을 공개하지 않은 봇(DeepSeekBot·Bytespider·QwenBot·GrokBot·YouBot)은 레지스트리에 `assumed: true`로 표시돼 있으니 리포트에 "추정 배치"라고 적는다. **`Shap-User/0.1.0`은 중계형**이다 — AI 에이전트로는 잡지만 `relay: true`이고, 어느 모델이 시켰는지(DeepSeek인지 GPT인지)는 UA 하나로 갈리지 않으므로 개별 모델로 쪼개지 않는다.
+**판정 25종 = 정본 18종 + 2026-12 확장 7종**이다(0-5와 같은 이름). 벤더가 목적을 공개하지 않은 봇(DeepSeekBot·Bytespider·QwenBot·GrokBot·YouBot)은 레지스트리에 `assumed: true`로 표시돼 있으니 리포트에 "추정 배치"라고 적는다. **`Shap-User/0.1.0`은 중계형**이다 — AI 에이전트로는 잡지만 `relay: true`이고, 어느 모델이 시켰는지(DeepSeek인지 GPT인지)는 UA 하나로 갈리지 않으므로 개별 모델로 쪼개지 않는다.
 
 **리포트 문장 규칙**
 
@@ -501,7 +646,7 @@ npx wrangler deploy
 - 진단 결과(플랫폼·트랙·근거)
 - 설치 경로와 영수증(apex/www/시험/실제)
 - 수신기 상태(기존 수신기 / 템플릿 배포함)와 피드 신선도(`fresh` / `stale_not_checked`, 마지막 갱신 시각)
-- **모니터링 미니앱** — 설정 3값 치환, 첫 화면의 배지(`실측 연결됨`)와 실패 시 이유 한 가지
+- **모니터링 미니앱** — 설정 3값 치환(또는 3-2-b 프록시), 첫 화면의 배지(`실측 연결됨`)와 실패 시 이유 한 가지
 - 기준선 숫자와 측정 창
 - 지금 차단된 봇·커버리지 갭
 - 다음 한 수(7일 뒤 재측정, 안 읽힌 페이지, 차단 해소)
@@ -515,7 +660,7 @@ npx wrangler deploy
 | `scripts/detect_stack.sh` | URL → 플랫폼·엣지·www·트랙 판정 (GET 1~2회) |
 | `scripts/check_access.sh` | robots 25종 판정 + sitemap 커버리지 갭 + 403/429 계수 |
 | `scripts/lib/ssrf_guard.sh` | 요청 전 목적지 검사 — 사설·루프백·메타데이터·비-HTTP(S) 거부(`exit 2`) |
-| `templates/cloudflare-receiver/` | 무료 수신기·DB·6시간 크론 (Worker + D1). 없을 때 사용자 계정에 배포 — 1분, `npm test` 53 (수신기 46 + SQLite 7) |
+| `templates/cloudflare-receiver/` | 무료 수신기·DB·6시간 크론 (Worker + D1). 없을 때 사용자 계정에 배포 — 1분, `npm test` 63 (수신기 56 + SQLite 7) |
 | `templates/mini-app/bot-monitor.html` | 모니터링 미니앱 — 단일 HTML, 외부 의존 0, 설정 3값 치환. `[5/5]`에서 사용 |
 | `templates/mini-app/test/` | 템플릿 시험 23 — 정적(외부 요청·XSS 싱크)·모델(실제 수신기 응답 호환)·경계(샘플·스키마·HTTP) |
 | `scripts/test_detect_stack.sh`, `scripts/test_check_access.sh` | 회귀 시험 (오프라인 픽스처) |

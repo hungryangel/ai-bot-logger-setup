@@ -21,6 +21,7 @@ import { parseIp, parseCidr, cidrContains, parseCidrList } from '../src/ip.mjs';
 import { actorHmac } from '../src/crypto.mjs';
 import { parseFeedJson, NAVER_YETI_CIDRS, REMOTE_FEEDS } from '../src/feeds.mjs';
 import { classifyBot } from '../src/bots.mjs';
+import { createRateLimiter, clientKeyOf } from '../src/ratelimit.mjs';
 import * as bots from '../src/bots.mjs';
 import * as store from '../src/store.mjs';
 
@@ -829,4 +830,130 @@ test('봇 확장: Google-CloudVertexBot 은 구글 공통 크롤러 대역으로
     await post(app, env, makeEvent({ ua: 'Google-CloudVertexBot/1.0', bot: { claimed: 'Google-CloudVertexBot' }, ip: '203.0.113.77' })),
   );
   assert.equal(outside.verification_status, 'unverified', '대역 밖 IP 는 verified 가 아니다');
+});
+
+// ─────────────────────────────────────────────────────────────
+// 10. 공개 읽기 보안 — 정확 일치 슬러그 + 속도 제한
+// ─────────────────────────────────────────────────────────────
+test('public read: PUBLIC_READ_SITES는 정확히 일치하는 slug만 연다 (velnoc-com ≠ velnoc·com)', async () => {
+  const app = makeApp();
+  const env = makeEnv({ PUBLIC_READ_SITES: 'velnoc-com' });
+
+  const open = await get(app, env, '/v1/sites/velnoc-com/bot-activity');
+  assert.equal(open.status, 200);
+  assert.equal((await jsonOf(open)).site, 'velnoc-com');
+
+  // 한 글자만 달라도, 접두사·접미사만 같아도 열리지 않는다.
+  for (const slug of ['velnoc', 'com', 'velnoc-com2', 'velnoc-com-', 'velnoc-com-extra', 'nelnoc-com', 'velnoccom']) {
+    const res = await get(app, env, `/v1/sites/${slug}/bot-activity`);
+    assert.equal(res.status, 401, `${slug} 는 목록에 없으므로 열리면 안 된다`);
+    assert.equal(res.headers.get('www-authenticate'), 'Bearer');
+  }
+
+  // 설정 문자열을 정리한다 — 공백·대문자는 조용히 죽은 설정이 되지 않게 맞춰 준다.
+  const multi = makeEnv({ PUBLIC_READ_SITES: ' VELNOC-COM , example-com ' });
+  assert.equal((await get(app, multi, '/v1/sites/velnoc-com/bot-activity')).status, 200);
+  assert.equal((await get(app, multi, '/v1/sites/example-com/bot-activity')).status, 200);
+  assert.equal((await get(app, multi, '/v1/sites/velnoc/bot-activity')).status, 401, '부분 일치로 열리지 않는다');
+
+  // 목록에 없는데 슬러그 형식도 아니면(인코딩된 공백 등) 401이 아니라 400이다.
+  const malformed = await get(app, env, '/v1/sites/velnoc-com%20/bot-activity');
+  assert.equal(malformed.status, 400);
+});
+
+test('public read: 한도를 넘으면 429 + Retry-After, IP마다 따로 세고 토큰 조회는 세지 않는다', async () => {
+  let clock = NOW;
+  const app = makeApp({ now: () => clock });
+  const env = makeEnv({ PUBLIC_READ_SITES: 'example-com', PUBLIC_READ_RATE_LIMIT: '2' });
+  const path = '/v1/sites/example-com/bot-activity';
+  const me = { 'cf-connecting-ip': '203.0.113.7' };
+
+  const first = await get(app, env, path, { headers: me });
+  assert.equal(first.status, 200);
+  assert.equal(first.headers.get('x-ratelimit-limit'), '2');
+  assert.equal(first.headers.get('x-ratelimit-remaining'), '1');
+  assert.equal(first.headers.get('cache-control'), 'private, no-store');
+
+  const second = await get(app, env, path, { headers: me });
+  assert.equal(second.status, 200);
+  assert.equal(second.headers.get('x-ratelimit-remaining'), '0');
+
+  const third = await get(app, env, path, { headers: me });
+  assert.equal(third.status, 429);
+  const retryAfter = Number(third.headers.get('retry-after'));
+  assert.ok(Number.isInteger(retryAfter) && retryAfter >= 1 && retryAfter <= 60, `Retry-After는 1~60초여야 한다: ${third.headers.get('retry-after')}`);
+  assert.equal(third.headers.get('x-ratelimit-remaining'), '0');
+  const body = await jsonOf(third);
+  assert.equal(body.ok, false);
+  assert.equal(body.error, 'public_read_rate_limited');
+  assert.equal(body.limit_per_minute, 2);
+  assert.equal(body.retry_after_seconds, retryAfter);
+  assert.ok(!JSON.stringify(body).includes(SECRET), '429 응답에 수집 시크릿이 있으면 안 된다');
+
+  // 한 사람이 막혀도 다른 IP는 자기 몫을 쓴다.
+  const other = await get(app, env, path, { headers: { 'cf-connecting-ip': '198.51.100.9' } });
+  assert.equal(other.status, 200);
+
+  // 토큰을 가진 조회(서버·대시보드)는 공개 문의 한도 밖이다.
+  for (let i = 0; i < 5; i += 1) {
+    const authed = await readActivity(app, env, { slug: 'example-com' });
+    assert.equal(authed.status, 200, '토큰 조회는 공개 한도에 걸리지 않는다');
+  }
+
+  // 창(분)이 바뀌면 다시 열린다.
+  clock = new Date(NOW.getTime() + 60_000);
+  const afterWindow = await get(app, env, path, { headers: me });
+  assert.equal(afterWindow.status, 200);
+  assert.equal(afterWindow.headers.get('x-ratelimit-remaining'), '1');
+
+  // 새 창에서도 한도(2)가 처음부터 다시 적용된다.
+  assert.equal((await get(app, env, path, { headers: me })).status, 200);
+  assert.equal((await get(app, env, path, { headers: me })).status, 429);
+});
+
+test('public read: 기본 한도는 분당 60회다', async () => {
+  const app = makeApp();
+  const env = makeEnv({ PUBLIC_READ_SITES: 'example-com' });
+  const path = '/v1/sites/example-com/bot-activity';
+  const headers = { 'cf-connecting-ip': '203.0.113.55' };
+
+  for (let i = 0; i < 60; i += 1) {
+    const res = await get(app, env, path, { headers });
+    assert.equal(res.status, 200, `${i + 1}번째 공개 요청은 통과해야 한다`);
+  }
+  const blocked = await get(app, env, path, { headers });
+  assert.equal(blocked.status, 429);
+  assert.equal((await jsonOf(blocked)).limit_per_minute, 60);
+});
+
+test('public read: PUBLIC_READ_RATE_LIMIT=off면 공개 읽기를 세지 않는다', async () => {
+  const app = makeApp();
+  const env = makeEnv({ PUBLIC_READ_SITES: 'example-com', PUBLIC_READ_RATE_LIMIT: 'off' });
+  const headers = { 'cf-connecting-ip': '203.0.113.9' };
+  for (let i = 0; i < 5; i += 1) {
+    const res = await get(app, env, '/v1/sites/example-com/bot-activity', { headers });
+    assert.equal(res.status, 200);
+    assert.equal(res.headers.get('x-ratelimit-limit'), null, '끈 문에는 한도 헤더도 붙이지 않는다');
+  }
+});
+
+test('public read: 클라이언트 키는 위조 가능한 x-forwarded-for보다 cf-connecting-ip를 먼저 믿는다', () => {
+  const withBoth = new Request('https://logger.example.com/v1/sites/example-com/bot-activity', {
+    headers: { 'cf-connecting-ip': '203.0.113.7', 'x-forwarded-for': '10.0.0.1, 10.0.0.2' },
+  });
+  assert.equal(clientKeyOf(withBoth), '203.0.113.7');
+
+  const forwardedOnly = new Request('https://logger.example.com/v1/sites/example-com/bot-activity', {
+    headers: { 'x-forwarded-for': '10.0.0.1, 10.0.0.2' },
+  });
+  assert.equal(clientKeyOf(forwardedOnly), '10.0.0.1', 'x-forwarded-for는 첫 홉만 쓴다');
+
+  const bare = new Request('https://logger.example.com/v1/sites/example-com/bot-activity');
+  assert.equal(clientKeyOf(bare), 'unknown', '키가 없으면 전부 같은 버킷으로 센다');
+
+  // 키가 무한정 쌓여도 메모리 상한을 넘지 않는다(위조 헤더로 카운터를 부풀리는 경우).
+  const limiter = createRateLimiter({ maxKeys: 3 });
+  for (let i = 0; i < 10; i += 1) limiter.check(`key-${i}`, NOW.getTime(), 60);
+  assert.equal(limiter.size(), 3);
+  assert.equal(limiter.check('fresh-key', NOW.getTime(), 60).allowed, true);
 });

@@ -398,8 +398,8 @@ else
   echo "robots          ${ROBOTS_CODE}  ${ROBOTS_BYTES}B  ${BASE}/robots.txt"
   [ -n "${ROBOTS_NOTE}" ] && echo "robots_note     ${ROBOTS_NOTE}"
   echo "paths_checked   ${PATHS}"
-  echo "bots_core       allowed ${allowed_count} / blocked ${blocked_count}   (정본 ${core_count})"
-  [ -n "${watch_summary}" ] && echo "bots_watch      ${watch_summary}   (참고 — 정본 밖)"
+  echo "bots_core       allowed ${allowed_count} / blocked ${blocked_count}   (판정 ${core_count}종 = 정본 + 확장; 아래 [참고]·robots 토큰 줄은 집계 밖)"
+  [ -n "${watch_summary}" ] && echo "bots_watch      ${watch_summary}   (참고 — 판정 밖)"
   [ -n "${blocked_list}" ] && echo "blocked         ${blocked_list}"
   [ -n "${partial_list}" ] && echo "partial         ${partial_list}"
   [ -n "${token_verdict}" ] && echo "robots_token    ${token_verdict}  (크롤러 UA가 아니라 robots 제어 토큰)"
@@ -413,6 +413,6 @@ else
     echo "coverage        covered ${COVERED} / gap ${GAP} / unlisted ${UNLISTED}"
     [ -n "${BLOCKED_IN_LOG}" ] && echo "blocked_in_log  ${BLOCKED_IN_LOG}"
   fi
-  echo "bots_detail:"
+  echo "bots_detail:"   # 판정 25줄 + robots 토큰·참고 2줄 = 27줄. 아래 표시가 붙은 줄은 집계 밖이다.
   printf '%s\n' "${verdicts}" | awk -F'\t' 'NF>=3 { printf "  %-20s %-14s %-10s %s\n", $1, $2, $3, ($4=="token" ? "(robots 토큰 — 방문 집계 대상 아님)" : ($5=="1" ? "[참고]" : "")) }'
 fi

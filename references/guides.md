@@ -37,7 +37,7 @@
 규칙 다섯:
 
 0. **수집 엔드포인트를 인증 없이 열지 않는다.** 모든 수집기(§1~§4)는 POST에 공유 시크릿을 붙이고, 수신기는 그것을 **검증해 틀리면 401로 끊는다**. 인증이 없는 ingest URL은 무단 POST 폭탄(로그 위조·저장소 오염·요금 폭증)의 입구다. 경로별 방식: Drain=`x-vercel-signature`(HMAC-SHA1) · Worker·middleware·vector=`x-bot-logger-secret`(공유 시크릿) 또는 본문 `HMAC-SHA256` 서명. 상세는 §3-3.
-1. **이미 돌아가는 수신기가 있으면 그것을 쓴다.** 예: `velnoc-bot-logger-live`의 `/v1/sites/<slug>/bot-activity`(schema_version 1.0)처럼 운영 중인 API가 있으면 새 스키마를 만들지 말고 필드만 맞춘다. 아래 수집기 스니펫이 넘기는 `path`·`status`·`ua`·`ip` 네 필드면 어떤 수신기에도 붙는다. **없으면 이 패키지의 `templates/cloudflare-receiver/`를 그 계정에 배포한다(§3-4)** — 경로(`/api/ingest`, `/v1/sites/:slug/bot-activity`, `/health`)와 스키마가 이 계약 그대로다.
+1. **이미 돌아가는 수신기가 있으면 그것을 쓴다.** 예: `velnoc-bot-logger-live`의 `/v1/sites/<slug>/bot-activity`(schema_version 1.0)처럼 운영 중인 API가 있으면 새 스키마를 만들지 말고 필드만 맞춘다. 아래 수집기 스니펫이 넘기는 `path`·`status`·`ua`·`ip` 네 필드면 어떤 수신기에도 붙는다. **없으면 이 패키지의 `templates/cloudflare-receiver/`를 그 계정에 배포한다(§3-4)** — 경로(`/api/ingest`, `/v1/sites/:slug/bot-activity`)와 스키마가 이 계약 그대로다. `/health`는 이 템플릿에만 있는 **선택 경로**이고, 다른 수신기에서는 404일 수 있다 — 수신기가 살아 있는지는 **읽기 경로의 401**로 확인한다(`SKILL.md` 3-2).
 2. `self_test: true`는 **사람이 넣은 시험 요청**이다. 대시보드·집계에서 실제 AI 방문과 절대 합치지 않는다.
 3. `verification`은 `ip_list_match` / `rdns_fcrdns` / `asn_match` / `signature` / `none`. `verified`는 이 중 하나 이상 통과를 뜻하며, **UA만 보고는 절대 true가 아니다**.
 4. `ip`는 개인정보일 수 있다. 기본 보관은 **원문 90일 후 앞 3옥텟 마스킹**(예: `20.171.206.0`)을 권한다. 사이트 개인정보처리방침에 수집 항목·목적·보관기간을 적는 것은 설치자의 몫이고, 스킬은 대신 써 넣지 않는다.

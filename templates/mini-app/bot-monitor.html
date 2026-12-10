@@ -550,7 +550,7 @@ var BotMonitorModel = (function () {
     offline: { title: 'Could not reach the receiver', text: 'Check that the address is right and that you are online, then try again. If the browser blocks the request (CORS), the receiver must allow this screen\'s origin.' },
     unauthorized: { title: 'A read token is required', text: 'Paste in the receiver\'s READ_API_TOKEN to read records. The token is never printed on screen.' },
     forbidden: { title: 'The read token does not match', text: 'Clear the token and enter it again. If the receiver\'s READ_API_TOKEN changed, this screen needs the new token value.' },
-    not_found: { title: 'No receiver at that address', text: 'The API address or site slug is wrong. Check the address with the receiver\'s GET /health first.' },
+    not_found: { title: 'Nothing answers at that read path', text: 'The address, path or site slug is wrong (or this is another service). A receiver that is alive answers the read path with 401 — a 404 on /health does not mean the receiver is missing; /health is an optional path this template adds.' },
     server: { title: 'The receiver could not answer', text: 'Check the receiver logs (Workers dashboard). A missing D1 binding or secret returns 503.' },
     schema: { title: 'The response format does not match this screen', text: 'This screen reads receiver responses with schema_version 1.0. Check the receiver first.' }
   };

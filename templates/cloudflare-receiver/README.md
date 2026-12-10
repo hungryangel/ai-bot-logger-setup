@@ -61,7 +61,7 @@ curl "http://127.0.0.1:8787/__scheduled?cron=0+*/6+*+*+*"
 | 경로 | 인증 | 하는 일 |
 | --- | --- | --- |
 | `POST /api/ingest` (`/ingest` 별칭) | `x-bot-logger-secret` | 이벤트 1건 수집. 틀리면 **401**, 16KB 초과 **413**, 스키마 불일치 **400**, 오래된 타임스탬프 **202 + stale 기록** |
-| `GET /v1/sites/:slug/bot-activity?days=7&date=YYYY-MM-DD` | `Authorization: Bearer` (또는 `PUBLIC_READ_SITES`에 적은 slug) | 목적별 집계. 토큰 없으면 **401**, 틀리면 **403**. 공개 목록에 적힌 slug만 토큰 없이 200 |
+| `GET /v1/sites/:slug/bot-activity?days=7&date=YYYY-MM-DD` | `Authorization: Bearer` (또는 `PUBLIC_READ_SITES`에 적은 slug) | 목적별 집계. 토큰 없으면 **401**, 틀리면 **403**. 공개 목록에 적힌 slug만 토큰 없이 200 이고, 그 문은 IP당 분당 `PUBLIC_READ_RATE_LIMIT`(기본 60)회를 넘으면 **429 + `Retry-After`** |
 | `OPTIONS /v1/sites/:slug/bot-activity` | 없음(CORS preflight) | `READ_CORS_ORIGINS`에 있는 출처만 **204**. 허용 밖은 403 |
 | `GET /health` | 없음 | `{ok, version, db}` — 시크릿·데이터 없음 |
 | 크론 `0 */6 * * *` | — | 피드 갱신 → 어제 마감 대사 → 92일 정리 |
@@ -167,7 +167,8 @@ curl "http://127.0.0.1:8787/__scheduled?cron=0+*/6+*+*+*"
 | `MAX_EVENT_AGE_SECONDS` | `3600` | 이보다 오래된 타임스탬프는 집계 대신 stale로 기록 |
 | `SITE_SLUG_MAP` | 없음 | `{"velnoc.com":"velnoc"}` — host→slug를 명시로 고정 |
 | `READ_CORS_ORIGINS` | 없음(꺼짐) | 모니터링 미니앱을 브라우저에서 열 때 그 페이지의 출처를 콤마로. 정확히 일치하는 출처만 허용하고 `*`는 받지 않는다. 꺼져 있으면 CORS 헤더가 붙지 않아 브라우저는 읽지 못한다(서버끼리는 그대로 동작) |
-| `PUBLIC_READ_SITES` | 없음(꺼짐) | `velnoc-com` 처럼 **토큰 없이 집계를 공개할 slug** 목록(콤마). 여기 적힌 사이트의 `/bot-activity`만 토큰 없이 200이고, 다른 slug는 그대로 401, 틀린 토큰은 403. 저장되는 것이 집계뿐이라 원문 IP·UA·경로는 이 문이 열려도 나가지 않는다. 수집(POST) 문과는 무관하다 — 이 설정을 켜도 시크릿 없는 POST는 401이다 |
+| `PUBLIC_READ_SITES` | 없음(꺼짐) | `velnoc-com` 처럼 **토큰 없이 집계를 공개할 slug** 목록(콤마). 여기 적힌 사이트의 `/bot-activity`만 토큰 없이 200이고, 다른 slug는 그대로 401, 틀린 토큰은 403. 저장되는 것이 집계뿐이라 원문 IP·UA·경로는 이 문이 열려도 나가지 않는다. 수집(POST) 문과는 무관하다 — 이 설정을 켜도 시크릿 없는 POST는 401이다. `velnoc-com`을 적었을 때 `velnoc`·`com`은 열리지 않는다(정확히 같은 slug만). |
+| `PUBLIC_READ_RATE_LIMIT` | `60` | 토큰 없이 열린 공개 읽기의 **분당** 허용 요청 수(클라이언트 IP 기준). 넘으면 **429 + `Retry-After`**. 토큰을 실은 조회는 세지 않는다. `0`·`off`면 끈다 |
 
 ## 크론이 하는 일 (6시간마다)
 
@@ -194,7 +195,7 @@ npm test        # node --test (외부 의존 0, 네트워크 0)
 
 | 파일 | 무엇을 보나 | 결과 (2026-12-10, Node 22.20) |
 | --- | --- | --- |
-| `test/receiver.test.mjs` | 인증·413·스키마·개인정보 미저장·self_test 격리·검증 4상태·만료 피드·stale·레이트리밋·읽기 API·CORS·크론 마감/정리·CIDR/슬러그/봇 분류 | **46/46** |
+| `test/receiver.test.mjs` | 인증·413·스키마·개인정보 미저장·self_test 격리·검증 4상태·만료 피드·stale·레이트리밋·읽기 API·CORS·공개 읽기(정확 일치·속도 제한)·크론 마감/정리·CIDR/슬러그/봇 분류 | **56/56** |
 | `test/sqlite.parity.test.mjs` | **진짜 SQLite**(`node:sqlite`)에 `schema.sql`과 `src/sql.mjs`를 그대로 먹여 같은 시나리오를 재확인 (CHECK 제약·UNION·ON CONFLICT·정리) | **7/7** (Node < 22.5에서는 skip) |
 
 - `test/helpers/memory-d1.mjs`는 D1 API를 흉내 내는 메모리 DB다. `src/sql.mjs`에 없는 문장이 들어오면 **던진다** — 문장이 바뀌면 시험이 먼저 깨진다.
@@ -235,7 +236,9 @@ curl -sS -o /dev/null -w 'public %{http_code}\n' "$BASE/v1/sites/velnoc-com/bot-
 curl -sS -o /dev/null -w 'other  %{http_code}\n' "$BASE/v1/sites/other-site/bot-activity?days=1"      # 401
 ```
 
-- 열리는 것은 **목록에 적은 slug의 집계뿐**이다. 다른 사이트는 그대로 401, 틀린 토큰은 403(조용히 넘기지 않는다).
+- 열리는 것은 **목록에 적은 slug의 집계뿐**이다. 다른 사이트는 그대로 401, 틀린 토큰은 403(조용히 넘기지 않는다). `velnoc-com`을 적었을 때 `velnoc`·`com`은 열리지 않는다 — 목록은 문자열 부분 일치가 아니라 **정확히 같은 slug**만 통과시킨다.
+- 공개 문에는 **IP당 분당 60회**(`PUBLIC_READ_RATE_LIMIT`) 제한이 붙는다. 넘으면 `429` + `Retry-After`(초)를 돌려주고 `x-ratelimit-limit`·`x-ratelimit-remaining`·`x-ratelimit-reset` 헤더로 남은 몫을 알려 준다. 토큰을 실은 조회는 이 한도를 쓰지 않는다.
+- 이 카운터는 Worker 인스턴스 메모리에 산다. D1에 쓰지 않는 대신(읽기만으로 무료 쓰기 한도를 태우지 않으려고) **전 세계 합산 한도는 아니다** — 인스턴스마다 따로 센다. 한 사람이 한도를 넘겨도 D1이 반복 조회로 긁히지 않게 하는 것이 목적이다.
 - 수집 문(`POST /api/ingest`)은 그대로 `x-bot-logger-secret`이 필요하다. 이 설정으로 열리지 않는다.
 - 공개 범위는 이미 집계뿐이다(원문 IP·UA·경로는 저장하지 않는다). 그래도 "이 숫자를 공개한다"는 결정이므로 기본값은 꺼 둔다.
 - 쓰는 순서: ① 수신기에 위 두 줄을 넣고 배포 → ② 모니터링 화면을 열어 주소·slug를 입력하고 **Public read address**를 체크 → ③ `Live (velnoc.com)`으로 전환. 토큰은 어디에도 남지 않는다.
@@ -263,6 +266,7 @@ npx wrangler d1 delete velnoc-bot-logger   # DB 삭제 — 되돌릴 수 없다
 | `src/bots.mjs` | 봇 판정 25종(정본 18 + 확장 7) + 참고 1종, 목적 분류 |
 | `src/feeds.mjs` | 피드 정의·파서·Yeti 36개 정적 목록 |
 | `src/sql.mjs` · `src/store.mjs` | 이름 붙은 SQL 문장과 D1 저장 함수 |
-| `test/` | 회귀 시험 46 + SQLite 파리티 7, 픽스처, 메모리 D1 |
+| `src/ratelimit.mjs` | 공개 읽기 속도 제한 — 아이솔레이트 메모리 고정 윈도 카운터, 클라이언트 키 추출 |
+| `test/` | 회귀 시험 56 + SQLite 파리티 7, 픽스처, 메모리 D1 |
 
 MIT.

@@ -175,9 +175,9 @@ examples/baseline.velnoc.com.json              실제 사이트 기준선 예시
 | --- | --- |
 | `test_detect_stack.sh` | 37/37 통과 (판정 14 + SSRF 차단 15 + SSRF 허용 5 + 리다이렉트 우회 3) `--live` 포함 40/40 |
 | `test_check_access.sh` | 17/17 통과 (robots·커버리지·403 9 + SSRF·sitemap 가드 7 + JSON 1) |
-| 수신기 `npm test` | **58/58** — 수신기 51(읽기 API CORS 4 + 확장 봇 레지스트리 5 포함) + 진짜 SQLite 파리티 7 (Node 22.20). Node 22.11에서는 51 통과·7 skip |
+| 수신기 `npm test` | **63/63** — 수신기 56(읽기 API CORS 4 + 확장 봇 레지스트리 5 + 공개 읽기 정확 일치·속도 제한 5 포함) + 진짜 SQLite 파리티 7 (Node 22.20). Node 22.11에서는 `--experimental-sqlite` 없이 56 통과·7 skip, 플래그를 주면 63/63 |
 | 모니터링 템플릿 `npm test` | **23/23** — 정적(외부 요청 0·XSS 싱크 0·플레이스홀더)·모델(실제 수신기 응답 호환·목적별 분리·추이 구멍)·경계(샘플·스키마·HTTP·적대 문자열) |
-| 합계 | **135개 시험 전수 통과** (2026-12-11, Node 22.11.0) |
+| 합계 | **140개 시험 전수 통과** (2026-12-11, Node 22.11.0 + `--experimental-sqlite`) |
 | 수신기 실런타임 | wrangler 4.172.1/workerd 로컬 — `/health` 200 · 무시크릿 POST 401 · `self_test` 200 `qa_test` · 20KB 413 · 크론이 피드 8종 적재 · 읽기 200 `private, no-store` · 크론 뒤 `verified_bot` |
 | `--live` | `velnoc.com`(vercel, www 308), `wordpress.org`(nginx), `github.com`, 없는 도메인 |
 

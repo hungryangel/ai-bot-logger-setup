@@ -7,8 +7,9 @@ import * as store from './store.mjs';
 import { classifyBot, PURPOSE_LABELS, PURPOSES, feedProviders } from './bots.mjs';
 import { REMOTE_FEEDS, STATIC_FEEDS, parseFeedJson, FEED_TTL_HOURS } from './feeds.mjs';
 import { parseIp, parseCidrList, matchAnyCidr } from './ip.mjs';
-import { actorHmac, timingSafeEqual } from './crypto.mjs';
+import { actorHmac, timingSafeEqual, sha256Hex } from './crypto.mjs';
 import { kstDate, addDaysYmd, addHours, parseTimestamp, isoString, isYmd } from './time.mjs';
+import { createRateLimiter, clientKeyOf, DEFAULT_PUBLIC_READ_RATE_LIMIT } from './ratelimit.mjs';
 
 export const SERVICE = 'velnoc-bot-logger-receiver';
 export const VERSION = '1.0.0';
@@ -40,6 +41,14 @@ function readConfig(env = {}) {
     const n = Number(value);
     return Number.isFinite(n) && n > 0 ? n : fallback;
   };
+  // 분당 한도는 0(또는 off)을 '끔'으로 받는다. 잘못 적은 값은 기본값으로 되돌린다.
+  const perMinute = (value, fallback) => {
+    const raw = String(value ?? '').trim().toLowerCase();
+    if (!raw) return fallback;
+    if (raw === 'off' || raw === 'none' || raw === 'unlimited') return 0;
+    const n = Number(raw);
+    return Number.isFinite(n) && n >= 0 ? Math.floor(n) : fallback;
+  };
   let slugMap = {};
   if (env.SITE_SLUG_MAP) {
     try {
@@ -68,10 +77,18 @@ function readConfig(env = {}) {
       .filter((s) => s && s !== '*'),
     // 공개 읽기를 허용할 슬러그 목록(기본 없음 = 전부 토큰 필요). 여기 적힌 슬러그의
     // 집계만 토큰 없이 읽힌다 — 원문 IP·UA·경로는 설계상 저장되지 않는다.
-    publicReadSites: String(env.PUBLIC_READ_SITES || '')
-      .split(',')
-      .map((s) => s.trim())
-      .filter((s) => /^[a-z0-9][a-z0-9-]{0,63}$/.test(s)),
+    // Set으로 바꿔 '정확히 같은 slug'만 통과시킨다: 배열 includes와 달리 부분 일치·접두사 일치가
+    // 끼어들 여지가 없고, `velnoc-com`을 적었을 때 `velnoc`이나 `com`이 열리지 않는다.
+    // 대문자로 적힌 값은 slug가 늘 소문자이므로 소문자로 맞춰 준다(안 맞추면 조용히 죽은 설정이 된다).
+    publicReadSites: new Set(
+      String(env.PUBLIC_READ_SITES || '')
+        .split(',')
+        .map((s) => s.trim().toLowerCase())
+        .filter((s) => /^[a-z0-9][a-z0-9-]{0,63}$/.test(s)),
+    ),
+    // 토큰 없는 공개 읽기의 분당 허용 요청 수(IP 기준). 기본 60 — 기존 계약·시험을 건드리지 않을 만큼 넉넉하다.
+    // 0 또는 'off'면 끈다.
+    publicReadRateLimit: perMinute(env.PUBLIC_READ_RATE_LIMIT, DEFAULT_PUBLIC_READ_RATE_LIMIT),
   };
 }
 
@@ -303,7 +320,7 @@ function emptyGroup(purpose) {
   };
 }
 
-async function handleActivity(request, env, cfg, slug, url, nowDate) {
+async function handleActivity(request, env, cfg, slug, url, nowDate, limiter) {
   // 브라우저는 Authorization 헤더 때문에 preflight(OPTIONS)를 먼저 보낸다.
   // preflight에는 토큰이 실리지 않으므로, 허용된 Origin에게만 통과를 알려 주고 토큰 검사는 본 요청에서 한다.
   const cors = corsHeadersFor(request, cfg);
@@ -319,10 +336,19 @@ async function handleActivity(request, env, cfg, slug, url, nowDate) {
       },
     });
   }
-  return withHeaders(await activityPayload(request, env, cfg, slug, url, nowDate), cors);
+  return withHeaders(await activityPayload(request, env, cfg, slug, url, nowDate, limiter), cors);
 }
 
-async function activityPayload(request, env, cfg, slug, url, nowDate) {
+/**
+ * 속도 제한 키 — IP 원문을 메모리에 그대로 두지 않도록 솔트를 섞은 해시로 줄인다.
+ * (일별로 바뀌는 행위자 HMAC과 달리, 같은 분 안에서는 같은 키여야 하므로 고정 솔트를 쓴다.)
+ */
+async function rateLimitKey(request, cfg) {
+  const salted = `${cfg.rateSalt || cfg.ingestSecret || 'public-read'}\u0000${clientKeyOf(request)}`;
+  return (await sha256Hex(salted)).slice(0, 24);
+}
+
+async function activityPayload(request, env, cfg, slug, url, nowDate, limiter) {
   if (request.method !== 'GET') return error('method_not_allowed', 405, { allow: 'GET' });
   if (!cfg.readToken) return error('receiver_not_configured', 503);
 
@@ -330,10 +356,33 @@ async function activityPayload(request, env, cfg, slug, url, nowDate) {
   // 토큰이 없으면 PUBLIC_READ_SITES에 적힌 슬러그만 연다. 그 밖은 401.
   const header = request.headers.get('authorization') || '';
   const match = /^Bearer\s+(.+)$/i.exec(header.trim());
+  let publicRead = false;
   if (match) {
     if (!(await timingSafeEqual(match[1], cfg.readToken))) return error('forbidden', 403, {}, { 'www-authenticate': 'Bearer' });
-  } else if (!cfg.publicReadSites.includes(slug)) {
+  } else if (!cfg.publicReadSites.has(slug)) {
     return error('unauthorized', 401, {}, { 'www-authenticate': 'Bearer' });
+  } else {
+    publicRead = true;
+  }
+
+  // 토큰 없이 열린 문만 센다. 토큰을 가진 쪽(서버·대시보드)은 이미 신뢰된 상대라
+  // 같은 한도를 적용하면 정상 모니터링이 먼저 막힌다. 기본 60/분은 기존 계약을 건드리지 않는다.
+  let rateHeaders = {};
+  if (publicRead && cfg.publicReadRateLimit > 0) {
+    const verdict = limiter.check(await rateLimitKey(request, cfg), nowDate.getTime(), cfg.publicReadRateLimit);
+    rateHeaders = {
+      'x-ratelimit-limit': String(verdict.limit),
+      'x-ratelimit-remaining': String(verdict.remaining),
+      'x-ratelimit-reset': String(Math.ceil(verdict.resetAtMs / 1000)),
+    };
+    if (!verdict.allowed) {
+      return error(
+        'public_read_rate_limited',
+        429,
+        { limit_per_minute: verdict.limit, retry_after_seconds: verdict.retryAfterSeconds },
+        { ...rateHeaders, 'retry-after': String(verdict.retryAfterSeconds) },
+      );
+    }
   }
 
   const db = env.DB;
@@ -385,38 +434,41 @@ async function activityPayload(request, env, cfg, slug, url, nowDate) {
       ? 'partial_missing'
       : 'complete';
 
-  return json(
-    {
-      schema_version: SCHEMA_VERSION,
-      service: SERVICE,
-      generated_at: isoString(nowDate),
-      site: slug,
-      window: { days, start, end, timezone: 'Asia/Seoul' },
-      purpose_separation: {
-        sum_across_purposes: false,
-        headline: 'ai_citation',
-        groups: PURPOSE_LABELS,
-        rule: '인용용·학습용·전통검색·제외는 서로 다른 사건이므로 합산하지 않습니다.',
+  return withHeaders(
+    json(
+      {
+        schema_version: SCHEMA_VERSION,
+        service: SERVICE,
+        generated_at: isoString(nowDate),
+        site: slug,
+        window: { days, start, end, timezone: 'Asia/Seoul' },
+        purpose_separation: {
+          sum_across_purposes: false,
+          headline: 'ai_citation',
+          groups: PURPOSE_LABELS,
+          rule: '인용용·학습용·전통검색·제외는 서로 다른 사건이므로 합산하지 않습니다.',
+        },
+        summary,
+        feed_status: feedStatus,
+        feeds,
+        reconcile_status: reconcileStatus,
+        reconcile: reconcileRows.map((r) => ({
+          date: r.date_ymd,
+          status: r.status,
+          stale_rejected_lines: Number(r.stale_rejected_lines) || 0,
+          updated_at: r.updated_at,
+        })),
+        stale_rejected_attempt_lines: staleRejected,
+        notes: [
+          'IP 원문·UA 원문·경로·쿼리 문자열은 저장하지 않습니다. 저장되는 것은 일별 집계뿐입니다.',
+          'verified_bot은 신고된 봇의 공식 IP 대역 안에 있다는 뜻이고, 그 대역이 24시간 안에 갱신됐을 때만 판정합니다.',
+          'feed_status가 stale_not_checked이면 검증을 못 한 상태이며, unverified와 다릅니다.',
+        ],
       },
-      summary,
-      feed_status: feedStatus,
-      feeds,
-      reconcile_status: reconcileStatus,
-      reconcile: reconcileRows.map((r) => ({
-        date: r.date_ymd,
-        status: r.status,
-        stale_rejected_lines: Number(r.stale_rejected_lines) || 0,
-        updated_at: r.updated_at,
-      })),
-      stale_rejected_attempt_lines: staleRejected,
-      notes: [
-        'IP 원문·UA 원문·경로·쿼리 문자열은 저장하지 않습니다. 저장되는 것은 일별 집계뿐입니다.',
-        'verified_bot은 신고된 봇의 공식 IP 대역 안에 있다는 뜻이고, 그 대역이 24시간 안에 갱신됐을 때만 판정합니다.',
-        'feed_status가 stale_not_checked이면 검증을 못 한 상태이며, unverified와 다릅니다.',
-      ],
-    },
-    200,
-    { 'cache-control': 'private, no-store' },
+      200,
+      { 'cache-control': 'private, no-store' },
+    ),
+    rateHeaders,
   );
 }
 
@@ -567,6 +619,10 @@ async function runScheduled(controller, env = {}, cfg = null, nowDate = null, fe
  * 반환값은 Worker의 fetch/scheduled와 같은 모양이다.
  */
 export function createApp({ now = () => new Date(), fetchImpl = (input, init) => globalThis.fetch(input, init), log = () => {} } = {}) {
+  // 공개 읽기 속도 제한 카운터는 앱 인스턴스(=Worker 아이솔레이트) 안에서만 산다.
+  // 테스트는 createApp마다 새 카운터를 받으므로 한 시험이 다른 시험의 한도를 깎지 않는다.
+  const readLimiter = createRateLimiter();
+
   const currentDate = () => {
     const d = now();
     return d instanceof Date ? d : new Date(d);
@@ -585,7 +641,7 @@ export function createApp({ now = () => new Date(), fetchImpl = (input, init) =>
     if (activity) {
       const slug = decodeURIComponent(activity[1]);
       if (!/^[a-z0-9][a-z0-9-]{0,63}$/.test(slug)) return error('invalid_site_slug', 400);
-      return handleActivity(request, env, cfg, slug, url, nowDate);
+      return handleActivity(request, env, cfg, slug, url, nowDate, readLimiter);
     }
 
     return error('not_found', 404);
