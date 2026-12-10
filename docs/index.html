@@ -93,13 +93,13 @@ code,kbd,pre,.mono{font-family:var(--mono);font-variant-numeric:tabular-nums}
 .topnav a:hover{background:var(--sunk);color:var(--ink)}
 .topnav a.ghost{border:1px solid var(--line);color:var(--ink-2);display:inline-flex;align-items:center;gap:6px}
 @media (max-width:820px){.topnav a:not(.ghost){display:none}}
-@media (max-width:540px){br.hide-sm{display:none}}
 @media (max-width:460px){.brand small{display:none}}
 
 /* ── 히어로 ─────────────────────────────────────────────────────── */
 .hero{padding:54px 0 34px}
 .hero .wrap{display:grid;grid-template-columns:minmax(0,1.32fr) minmax(0,.9fr);gap:34px;align-items:start}
-@media (max-width:900px){.hero .wrap{grid-template-columns:1fr;gap:26px}}
+.hero .wrap>*{min-width:0}
+@media (max-width:900px){.hero .wrap{grid-template-columns:minmax(0,1fr);gap:26px}}
 .kicker{display:inline-flex;flex-wrap:wrap;gap:6px;margin:0 0 14px;font-family:var(--mono);font-size:11.5px;
   letter-spacing:.02em;color:var(--ink-2);text-transform:uppercase}
 .kicker span{background:var(--card);border:1px solid var(--line);border-radius:999px;padding:4px 9px}
@@ -120,8 +120,8 @@ h1 .thin{font-weight:500;color:var(--ink-2)}
 .btn svg{width:15px;height:15px}
 
 /* 복사 박스 */
-.copyline{margin:0;border:1px solid var(--line);background:var(--card);border-radius:10px;display:flex;align-items:stretch;overflow:hidden}
-.copyline code{flex:1;min-width:0;overflow-x:auto;white-space:nowrap;padding:11px 13px;font-size:12.5px;color:var(--ink-2)}
+.copyline{margin:0;border:1px solid var(--line);background:var(--card);border-radius:10px;display:flex;align-items:stretch;overflow:hidden;min-width:0}
+.copyline code{flex:1 1 0;min-width:0;max-width:100%;display:block;overflow-x:auto;white-space:nowrap;padding:11px 13px;font-size:12.5px;color:var(--ink-2)}
 .copyline button{border:0;border-left:1px solid var(--line);background:var(--sunk);color:var(--ink-2);font:inherit;
   font-size:12px;padding:0 13px;cursor:pointer;white-space:nowrap}
 .copyline button:hover{background:var(--line-2);color:var(--ink)}
@@ -196,6 +196,11 @@ pre b{color:var(--cite);font-weight:650}
 .codewrap{position:relative;margin-bottom:10px}
 .codewrap pre{margin:0;padding-right:70px}
 .codewrap .btn{position:absolute;top:7px;right:7px}
+@media (max-width:560px){
+  .codewrap{display:flex;flex-direction:column;gap:7px}
+  .codewrap pre{padding-right:13px;order:1}
+  .codewrap .btn{position:static;order:2;align-self:flex-end}
+}
 .inline-actions{display:flex;flex-wrap:wrap;gap:8px;margin-top:4px}
 
 /* 진단 마법사 */
@@ -288,17 +293,17 @@ footer .fine{max-width:46em;color:var(--ink-4);font-size:11.5px;line-height:1.7}
   <div class="wrap">
     <div>
       <p class="kicker"><span class="hi">무료 · MIT</span><span>설치 5분</span><span>서버 필요 없음</span><span>봇 18종 판정</span></p>
-      <h1>대행사에 묻기 전에,<br><em>1분</em> 만에<br class="hide-sm">우리 사이트에 AI 봇이 오는지 확인하세요</h1>
+      <h1>대행사에 묻기 전에,<br><em>1분</em> 만에<br>우리 사이트에 AI 봇이 오는지 확인하세요</h1>
       <p class="lead">
         ChatGPT·Claude·Perplexity·네이버 Yeti가 우리 페이지를 읽으러 왔는지, 지금은 <b>어디에도 남지 않습니다</b>.
         구글 애널리틱스(GA4)는 봇의 자바스크립트를 못 보고, 아임웹·카페24 같은 국내 빌더는 서버 로그를 주지 않습니다.
         이 도구는 그 빈자리에 <b>AI 시대의 Google Analytics</b>와, 대행사에 그대로 보여 줄 <b>작업 증명 영수증</b>을 놓습니다.
       </p>
       <div class="cta">
-        <a class="btn primary" href="#track-nondev" data-goto="nondev">비개발자·원장님으로 시작
+        <a class="btn primary" href="#panel-nondev" data-goto="nondev">비개발자·원장님으로 시작
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg>
         </a>
-        <a class="btn" href="#track-dev" data-goto="dev">개발자·에이전트로 시작</a>
+        <a class="btn" href="#panel-dev" data-goto="dev">개발자·에이전트로 시작</a>
       </div>
       <div class="copyline">
         <code>git clone https://github.com/hungryangel/ai-bot-logger-setup.git</code>
@@ -375,7 +380,7 @@ footer .fine{max-width:46em;color:var(--ink-4);font-size:11.5px;line-height:1.7}
           <div class="step-head">
             <span class="step-no">1</span>
             <div><h3>지금 1분 — 우리 주소로 봇이 들어올 수 있는지 봅니다</h3>
-              <p>주소만 넣으세요. 아래 명령을 <b>내 컴퓨터</b>에서 한 번 실행하면 됩니다. 로그인·저장 없이 페이지를 몇 번 읽는 것이 전부입니다.</p></div>
+              <p>주소만 넣으세요. 아래 두 가지가 나옵니다 — ① 터미널에서 실행할 명령 ② 개발자나 피클·뮤즈 같은 에이전트에게 그대로 보낼 문장. <b>터미널이 없으시면 ②만 복사해서 보내면 됩니다.</b></p></div>
           </div>
           <div class="step-body">
             <div class="wizard">
@@ -383,10 +388,18 @@ footer .fine{max-width:46em;color:var(--ink-4);font-size:11.5px;line-height:1.7}
               <input id="domain" type="text" inputmode="url" autocomplete="off" spellcheck="false" placeholder="예: ourclinic.co.kr">
               <button class="btn primary" type="button" id="wizardBtn">진단 명령 만들기</button>
             </div>
-            <div id="wizardOut" hidden>
+            <div id="wizardOut" hidden aria-live="polite">
+              <p class="small muted" style="margin:2px 0 6px">① 터미널이 있다면 — 받은 폴더에서 아래를 실행</p>
               <div class="codewrap">
                 <pre id="wizardCmd" tabindex="0"></pre>
-                <button class="btn small" type="button" id="wizardCopy">복사</button>
+                <button class="btn small" type="button" id="wizardCopy" data-copy="" hidden>복사</button>
+              </div>
+              <div id="askWrap" hidden>
+              <p class="small muted" style="margin:10px 0 6px">② 터미널이 없다면 — 이 문장을 개발자·에이전트에게 그대로</p>
+              <div class="codewrap">
+                <pre id="wizardAsk"></pre>
+                <button class="btn small" type="button" id="wizardAskCopy" data-copy="" data-label="복사">복사</button>
+              </div>
               </div>
               <table class="kv">
                 <caption class="sr">진단 결과에서 볼 줄</caption>
@@ -403,6 +416,7 @@ footer .fine{max-width:46em;color:var(--ink-4);font-size:11.5px;line-height:1.7}
             <div class="inline-actions">
               <a class="btn small" href="https://github.com/hungryangel/ai-bot-logger-setup/releases/latest" target="_blank" rel="noopener">내려받기(ZIP) — GitHub Releases</a>
             </div>
+            <p class="mini-note">2단계 아래 블록은 터미널 명령입니다. 직접 하지 않으셔도 됩니다 — 위 문장을 보낸 개발자·에이전트가 그대로 실행합니다.</p>
           </div>
         </div>
 
@@ -460,7 +474,7 @@ npx wrangler deploy</pre>
           <div class="step-body">
             <div class="inline-actions">
               <a class="btn primary small" href="demo/bot-monitor.html" target="_blank" rel="noopener">체험 화면 열기 (샘플)</a>
-              <a class="btn small" href="https://github.com/hungryangel/ai-bot-logger-setup/blob/main/templates/mini-app/bot-monitor.html" target="_blank" rel="noopener">파일 내려받기</a>
+              <a class="btn small" href="https://github.com/hungryangel/ai-bot-logger-setup/blob/main/templates/mini-app/bot-monitor.html" target="_blank" rel="noopener">GitHub에서 보기</a>
             </div>
             <div class="demo">
               <div class="demo-bar"><span class="dot" aria-hidden="true"></span>bot-monitor.html — 수신기 미연결 · 샘플 데이터</div>
@@ -745,6 +759,9 @@ cp -r ai-bot-logger-setup ~/.claude/skills/bot-logger-setup   <span class="c"># 
   var out = document.getElementById('wizardOut');
   var cmd = document.getElementById('wizardCmd');
   var copyBtn = document.getElementById('wizardCopy');
+  var ask = document.getElementById('wizardAsk');
+  var askWrap = document.getElementById('askWrap');
+  var askCopy = document.getElementById('wizardAskCopy');
   var btn = document.getElementById('wizardBtn');
 
   function normalize(raw){
@@ -766,16 +783,24 @@ cp -r ai-bot-logger-setup ~/.claude/skills/bot-logger-setup   <span class="c"># 
       cmd.textContent = '주소를 확인해 주세요 — 예: ourclinic.co.kr (http://, 경로, IP 주소는 빼고 도메인만)';
       cmd.classList.add('err');
       copyBtn.hidden = true;
+      askWrap.hidden = true;
       input.focus();
       return;
     }
     cmd.classList.remove('err');
     copyBtn.hidden = false;
+    askWrap.hidden = false;
     cmd.textContent =
       'cd ai-bot-logger-setup\n' +
       './scripts/detect_stack.sh ' + host + '\n' +
       './scripts/check_access.sh ' + host;
     copyBtn.setAttribute('data-copy', cmd.textContent);
+    ask.textContent =
+      '우리 사이트(' + host + ')에 AI 봇(ChatGPT·Claude·Perplexity·네이버 Yeti)이 실제로 오는지 확인해 줘.\n' +
+      'hungryangel/ai-bot-logger-setup 저장소의 detect_stack.sh와 check_access.sh로\n' +
+      '1) 플랫폼과 설치 트랙 2) robots 차단 봇 3) sitemap URL 수를 알려 줘.\n' +
+      '결과는 진단 카드 6줄로, 근거(헤더·robots 규칙)와 함께 보여 줘. 로그인·결제는 내가 직접 할게.';
+    askCopy.setAttribute('data-copy', ask.textContent);
     out.hidden = false;
     cmd.scrollIntoView({block:'nearest'});
   }
