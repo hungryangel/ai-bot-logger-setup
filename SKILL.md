@@ -13,7 +13,7 @@ description: >-
   template (templates/cloudflare-receiver/) that runs without any server of the user's own.
   Finishes by generating the user's own one-file AI bot monitoring mini-app/dashboard
   (templates/mini-app/bot-monitor.html) from that receiver's read API.
-version: 0.5.0
+version: 0.5.1
 license: MIT
 ---
 
@@ -123,6 +123,8 @@ URL 하나만 받으면 무엇으로 만든 사이트인지 스스로 알아내�
 ---
 
 ## Step 0 — URL 하나로 진단
+
+공개 DNS 환경에서 실행해 주세요. 샌드박스·프록시 환경에서는 진단 스크립트가 동작하지 않을 수 있습니다.
 
 ### 0-1. 질문은 하나만
 

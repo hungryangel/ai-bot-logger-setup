@@ -15,8 +15,14 @@ URL 하나만 넣으면 무엇으로 만든 사이트인지 스스로 알아내�
 
 - 체험 + 오픈소스 안내 페이지 — https://hungryangel.github.io/ai-bot-logger-setup/
 - 저장소 — https://github.com/hungryangel/ai-bot-logger-setup
-- 릴리스 — https://github.com/hungryangel/ai-bot-logger-setup/releases/tag/v0.5.0
+- 릴리스 — https://github.com/hungryangel/ai-bot-logger-setup/releases/tag/v0.5.1
 - 모니터링 화면 체험(샘플) — https://hungryangel.github.io/ai-bot-logger-setup/demo/bot-monitor.html
+
+<p align="center">
+  <img src="assets/bot-logger-diagram-loop.gif" width="480" alt="설치 전에는 AI 봇이 페이지에 닿아도 GA4는 0건으로 보인다. 설치 후에는 25종 봇을 페이지 앞단에서 분류하고, 11종은 공식 IP 피드로 검증하며, 403/429 차단을 0건과 구분한다.">
+</p>
+
+*설치 전과 후를 한 루프로: **설치 전**에는 봇이 페이지에 닿아도 GA4에는 0건으로 남아 누가 왜 왔는지 알 수 없고, **설치 후**에는 페이지 앞단에서 검색·인용과 학습을 나눠 분류하고, 봇 25종 중 11종은 사업자 공식 IP 피드로 검증하며, 403/429로 거절된 방문을 "아직 안 옴"과 구분합니다.*
 
 ---
 
@@ -47,7 +53,7 @@ URL 하나만 넣으면 무엇으로 만든 사이트인지 스스로 알아내�
 | 설치 영수증 | `apex 200 / www 308 미수집 / 시험 1건 수신 / OAI-SearchBot 2건` |
 | 기준선 파일 | `baseline.json` — 7일 뒤 비교의 유일한 기준 |
 | 수신기(없을 때) | `templates/cloudflare-receiver/` — 무료 Worker+D1+6시간 크론을 그 계정에 1분 배포 |
-| 모니터링 화면 | `templates/mini-app/bot-monitor.html` — 설정 3값만 치환하면 끝나는 단일 HTML (v0.5.0)
+| 모니터링 화면 | `templates/mini-app/bot-monitor.html` — 설정 3값만 치환하면 끝나는 단일 HTML (v0.5.1)
 
 ## 두 트랙
 
@@ -162,7 +168,7 @@ scripts/test_*.sh        회귀 시험 (오프라인 픽스처 + SSRF 차단 반
 references/guides.md     Drain·middleware·Worker·nginx 스니펫 + 수신기 인증 + 원복
 references/report.md     리포트·대시보드 양식과 문장 규칙
 references/bot-purposes.json, bot-tokens.tsv   25종 목적 분류
-templates/cloudflare-receiver/   무료 수신기·DB·6시간 크론 (Worker + D1, npm test 53)
+templates/cloudflare-receiver/   무료 수신기·DB·6시간 크론 (Worker + D1, npm test 63)
 templates/mini-app/            모니터링 단일 HTML + 시험 23 (외부 의존 0)
 docs/index.html               체험 + 오픈소스 통합 안내 페이지 (GitHub Pages 루트)
 docs/demo/bot-monitor.html    연결 전 '샘플 · 미연결' 상태 그대로의 체험 화면
@@ -171,15 +177,17 @@ examples/baseline.velnoc.com.json              실제 사이트 기준선 예시
 
 ## 검증된 것
 
-| 시험 | 결과 (2026-12-10) |
+| 시험 | 결과 (2026-12-11) |
 | --- | --- |
 | `test_detect_stack.sh` | 37/37 통과 (판정 14 + SSRF 차단 15 + SSRF 허용 5 + 리다이렉트 우회 3) `--live` 포함 40/40 |
 | `test_check_access.sh` | 17/17 통과 (robots·커버리지·403 9 + SSRF·sitemap 가드 7 + JSON 1) |
-| 수신기 `npm test` | **63/63** — 수신기 56(읽기 API CORS 4 + 확장 봇 레지스트리 5 + 공개 읽기 정확 일치·속도 제한 5 포함) + 진짜 SQLite 파리티 7 (Node 22.20). Node 22.11에서는 `--experimental-sqlite` 없이 56 통과·7 skip, 플래그를 주면 63/63 |
+| 수신기 `npm test` | **63/63** — 수신기 56(읽기 API CORS 4 + 확장 봇 레지스트리 5 + 공개 읽기 정확 일치·속도 제한 5 포함) + 진짜 SQLite 파리티 7 (Node 22.11.0). `--experimental-sqlite` 없이 56 통과·7 skip, 플래그를 주면 63/63 |
 | 모니터링 템플릿 `npm test` | **23/23** — 정적(외부 요청 0·XSS 싱크 0·플레이스홀더)·모델(실제 수신기 응답 호환·목적별 분리·추이 구멍)·경계(샘플·스키마·HTTP·적대 문자열) |
 | 합계 | **140개 시험 전수 통과** (2026-12-11, Node 22.11.0 + `--experimental-sqlite`) |
 | 수신기 실런타임 | wrangler 4.172.1/workerd 로컬 — `/health` 200 · 무시크릿 POST 401 · `self_test` 200 `qa_test` · 20KB 413 · 크론이 피드 8종 적재 · 읽기 200 `private, no-store` · 크론 뒤 `verified_bot` |
 | `--live` | `velnoc.com`(vercel, www 308), `wordpress.org`(nginx), `github.com`, 없는 도메인 |
+
+2026-12-11 재실행(Node 22.11.0, `node --experimental-sqlite --test`): 37 + 17 + 63 + 23 = **140/140**.
 
 ## 라이선스
 

@@ -193,7 +193,7 @@ curl "http://127.0.0.1:8787/__scheduled?cron=0+*/6+*+*+*"
 npm test        # node --test (외부 의존 0, 네트워크 0)
 ```
 
-| 파일 | 무엇을 보나 | 결과 (2026-12-10, Node 22.20) |
+| 파일 | 무엇을 보나 | 결과 (2026-12-11, Node 22.11.0) |
 | --- | --- | --- |
 | `test/receiver.test.mjs` | 인증·413·스키마·개인정보 미저장·self_test 격리·검증 4상태·만료 피드·stale·레이트리밋·읽기 API·CORS·공개 읽기(정확 일치·속도 제한)·크론 마감/정리·CIDR/슬러그/봇 분류 | **56/56** |
 | `test/sqlite.parity.test.mjs` | **진짜 SQLite**(`node:sqlite`)에 `schema.sql`과 `src/sql.mjs`를 그대로 먹여 같은 시나리오를 재확인 (CHECK 제약·UNION·ON CONFLICT·정리) | **7/7** (Node < 22.5에서는 skip) |

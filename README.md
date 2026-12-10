@@ -17,8 +17,14 @@ When it finishes, it also generates the **monitoring screen (a single HTML file)
 
 - Landing + open-source page — https://hungryangel.github.io/ai-bot-logger-setup/
 - Repository — https://github.com/hungryangel/ai-bot-logger-setup
-- Release — https://github.com/hungryangel/ai-bot-logger-setup/releases/tag/v0.5.0
+- Release — https://github.com/hungryangel/ai-bot-logger-setup/releases/tag/v0.5.1
 - Monitoring screen (sample) — https://hungryangel.github.io/ai-bot-logger-setup/demo/bot-monitor.html
+
+<p align="center">
+  <img src="assets/bot-logger-diagram-loop.gif" width="480" alt="Before: AI bots reach the page while GA4 shows 0. After: 25 bot types are classified at the edge before they reach the page, 11 verified against official IP feeds, and 403/429 refusals kept apart from 0 visits.">
+</p>
+
+*Before → after in one loop: **before** the install, bots reach the page and GA4 reads 0 (nobody knows who came or why); **after** the install, visits are classified at the edge — search/citation vs training, 11 of 25 bot types verified against the vendor's official IP feed, and 403/429 kept apart from "never came". (The diagram's labels are in Korean.)*
 
 ---
 
@@ -49,7 +55,7 @@ An SEO/GEO checker such as `claude-seo` takes the baseline **before** the fix an
 | Install receipt | `apex 200 / www 308 not collected / 1 test request received / OAI-SearchBot 2 visits` |
 | Baseline file | `baseline.json` — the only reference for the comparison 7 days later |
 | Receiver (when you have none) | `templates/cloudflare-receiver/` — a free Worker + D1 + 6-hour cron, deployed to your account in a minute |
-| Monitoring screen | `templates/mini-app/bot-monitor.html` — a single HTML file that is done once 3 config values are replaced (v0.5.0) |
+| Monitoring screen | `templates/mini-app/bot-monitor.html` — a single HTML file that is done once 3 config values are replaced (v0.5.1) |
 
 ## Two tracks
 
@@ -168,7 +174,7 @@ The other fourteen — ClaudeBot, Claude-SearchBot, Claude-User, MistralAI-User,
 
 ## What it can and cannot audit
 
-**What v0.5.0 can audit:** bot identification, official-IP verification for bots with a public feed, 0 visits vs blocked (403/429), and robots allowed/blocked via `check_access.sh`.
+**What v0.5.1 can audit:** bot identification, official-IP verification for bots with a public feed, 0 visits vs blocked (403/429), and robots allowed/blocked via `check_access.sh`.
 
 **What it cannot audit:** intrusion detection, hostile-probe separation, page-level coverage, or WAF analysis — the receiver stores no paths and no status codes.
 
@@ -216,7 +222,7 @@ scripts/test_*.sh        regression tests (offline fixtures + SSRF blocking coun
 references/guides.md     Drain, middleware, Worker, nginx snippets + receiver auth + rollback
 references/report.md     report and dashboard formats, and sentence rules
 references/bot-purposes.json, bot-tokens.tsv   25 bot types by purpose
-templates/cloudflare-receiver/   free receiver, database, 6-hour cron (Worker + D1, npm test 53)
+templates/cloudflare-receiver/   free receiver, database, 6-hour cron (Worker + D1, npm test 63)
 templates/mini-app/            single-file monitoring screen + 23 tests (0 external dependencies)
 docs/index.html               landing + open-source page (GitHub Pages root)
 docs/demo/bot-monitor.html    the demo screen in its pre-connection "Sample · Not connected" state
@@ -225,17 +231,17 @@ examples/baseline.velnoc.com.json             a real site's baseline example —
 
 ## Verified
 
-| Test | Result (2026-12-10) |
+| Test | Result (2026-12-11) |
 | --- | --- |
 | `test_detect_stack.sh` | 37/37 (14 verdicts + 15 SSRF blocks + 5 SSRF allows + 3 redirect bypasses); 40/40 including `--live` |
 | `test_check_access.sh` | 17/17 (robots, coverage, 403 · 9 + SSRF, sitemap guards · 7 + JSON · 1) |
-| Receiver `npm test` | **63/63** — 56 receiver (including 4 read-API CORS, 5 for the expanded bot registry, and 5 for public-read exact-match + rate limiting) + 7 real-SQLite parity (Node 22.20). On Node 22.11 without `--experimental-sqlite`, 56 pass and 7 skip; with the flag, 63/63 |
+| Receiver `npm test` | **63/63** — 56 receiver (including 4 read-API CORS, 5 for the expanded bot registry, and 5 for public-read exact-match + rate limiting) + 7 real-SQLite parity (Node 22.11.0). Without `--experimental-sqlite`, 56 pass and 7 skip; with the flag, 63/63 |
 | Monitoring template `npm test` | **23/23** — static (0 external requests, 0 XSS sinks, placeholders) · model (real receiver response compatibility, per-purpose separation, trend gaps) · edges (sample, schema, HTTP, hostile strings) |
 | Total | **140 tests, all passing** (2026-12-11, Node 22.11.0 + `--experimental-sqlite`) |
 | Receiver runtime | wrangler 4.172.1 / workerd locally — `/health` 200 · POST without a secret 401 · `self_test` 200 `qa_test` · 20KB 413 · cron loads 8 feeds · read 200 `private, no-store` · `verified_bot` after cron |
 | `--live` | `velnoc.com` (vercel, www 308), `wordpress.org` (nginx), `github.com`, a domain that does not exist |
 
-Re-run on 2026-12-11 after the bot registry expansion (Node 22.11.0, `node --experimental-sqlite --test`): 37 + 17 + 58 + 23 = **135/135**.
+Re-run on 2026-12-11 (Node 22.11.0, `node --experimental-sqlite --test`): 37 + 17 + 63 + 23 = **140/140**.
 
 ## License
 
