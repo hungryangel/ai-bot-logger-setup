@@ -106,6 +106,20 @@ code,kbd,pre,.mono{font-family:var(--mono);font-variant-numeric:tabular-nums}
 h1{margin:0 0 16px;font-size:clamp(30px,4.4vw,50px);line-height:1.16;letter-spacing:-.038em;font-weight:800}
 h1 em{font-style:normal;color:var(--cite);white-space:nowrap}
 h1 .thin{font-weight:500;color:var(--ink-2)}
+/* “Google Analytics” — the one rainbow on the page (Google/AI spectrum) */
+h1 .ga-grad{
+  background-image:linear-gradient(95deg,#2563eb 0%,#7c3aed 34%,#ec4899 66%,#f59e0b 84%,#10b981 100%);
+  -webkit-background-clip:text;background-clip:text;
+  color:transparent;-webkit-text-fill-color:transparent;
+  padding-right:.05em;white-space:nowrap;
+}
+h1 .ga-tail{white-space:nowrap}
+@media (prefers-color-scheme: dark){
+  h1 .ga-grad{background-image:linear-gradient(95deg,#7eb0ff 0%,#b89cff 32%,#ff9bd6 62%,#ffd166 84%,#5ee2ae 100%)}
+}
+@supports not ((-webkit-background-clip:text) or (background-clip:text)){
+  h1 .ga-grad{color:var(--cite);-webkit-text-fill-color:currentColor;background-image:none}
+}
 .lead{margin:0 0 10px;font-size:16px;color:var(--ink-2);max-width:44em}
 .lead b{color:var(--ink);font-weight:650}
 .hero-q{margin:0 0 12px;font-size:15.5px;color:var(--cite);font-weight:650;max-width:44em;letter-spacing:-.01em}
@@ -129,8 +143,15 @@ h1 .thin{font-weight:500;color:var(--ink-2)}
 .copyline button.done{background:var(--ok-wash);color:var(--ok)}
 .mini-note{margin:9px 0 0;font-size:12.5px;color:var(--ink-4)}
 
-/* Receipt card */
-.receipt{background:var(--card);border:1px solid var(--line);border-radius:var(--r);box-shadow:var(--shadow);overflow:hidden}
+/* Receipt card — a live-looking preview: rainbow hairline, soft glow, 7-day sample chart */
+.receipt{position:relative;background:var(--card);border:1px solid var(--line);border-radius:var(--r);
+  box-shadow:0 1px 0 rgba(17,18,20,.04),0 30px 60px -44px rgba(37,99,235,.55),0 0 0 1px rgba(124,58,237,.06);
+  overflow:hidden}
+.receipt::before{content:"";position:absolute;inset:0 0 auto;height:3px;z-index:1;
+  background:linear-gradient(90deg,#2563eb,#7c3aed,#ec4899,#f59e0b,#10b981)}
+@media (prefers-color-scheme: dark){
+  .receipt{box-shadow:0 1px 0 rgba(255,255,255,.03),0 30px 60px -40px rgba(91,157,255,.4),0 0 0 1px rgba(148,163,255,.1)}
+}
 .receipt-head{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:13px 16px;border-bottom:1px dashed var(--line);background:var(--sunk)}
 .receipt-head strong{font-size:13px;letter-spacing:-.01em}
 .flag{font-family:var(--mono);font-size:10.5px;letter-spacing:.04em;border-radius:4px;padding:2px 6px;background:var(--warn-wash);color:var(--warn);border:1px solid transparent}
@@ -143,6 +164,22 @@ h1 .thin{font-weight:500;color:var(--ink-2)}
 .receipt dd .sub{color:var(--ink-4);font-size:11px;font-family:var(--sans)}
 .receipt-foot{padding:10px 16px 13px;border-top:1px dashed var(--line);font-size:11.5px;color:var(--ink-4)}
 .receipt-foot b{color:var(--warn)}
+
+/* Sample 7-day chart inside the card */
+.spark{padding:12px 16px 10px;border-bottom:1px dashed var(--line)}
+.spark-top{display:flex;align-items:baseline;justify-content:space-between;gap:8px;margin-bottom:9px}
+.spark-top .k{font-family:var(--mono);font-size:10px;letter-spacing:.06em;text-transform:uppercase;color:var(--ink-4)}
+.spark-top .sum{display:flex;gap:10px}
+.spark-top .sum span{display:inline-flex;align-items:center;gap:4px;font-family:var(--mono);font-size:11px;font-weight:700;color:var(--ink-2)}
+.spark-top .sum i{width:7px;height:7px;border-radius:2px;background:var(--cite);flex:0 0 7px}
+.spark-top .sum i.t{background:var(--train)}
+.spark-bars{display:flex;align-items:flex-end;gap:7px;height:76px;padding-bottom:15px;border-bottom:1px solid var(--line-2)}
+.sb{flex:1 1 0;min-width:0;height:100%;display:flex;align-items:flex-end;justify-content:center;gap:2px;position:relative}
+.sb i{width:min(46%,16px);height:calc(var(--h,0) * 1%);min-height:3px;border-radius:2px 2px 0 0;
+  background:linear-gradient(180deg,#5b9dff,#2563eb)}
+.sb i.t{height:calc(var(--t,0) * 1%);background:linear-gradient(180deg,#c3c8cf,#8b929b)}
+.sb em{position:absolute;bottom:-14px;left:0;right:0;text-align:center;font-family:var(--mono);font-size:9px;
+  font-style:normal;color:var(--ink-4)}
 
 /* ── Shared bands ───────────────────────────────────────────── */
 section.band{padding:46px 0;border-top:1px solid var(--line)}
@@ -207,13 +244,39 @@ pre b{color:var(--cite);font-weight:650}
 .inline-actions{display:flex;flex-wrap:wrap;gap:8px;margin-top:4px}
 
 /* Wizard */
-.wizard{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px;margin:2px 0 12px}
+.wiz{position:relative;overflow:hidden;margin:2px 0 12px;padding:13px 13px 11px;border:1px solid var(--line);border-radius:14px;
+  background:linear-gradient(180deg,var(--cite-wash),transparent 62%),var(--card);
+  box-shadow:0 18px 38px -32px rgba(37,99,235,.65)}
+.wiz::before{content:"";position:absolute;inset:0 0 auto;height:2px;
+  background:linear-gradient(90deg,#2563eb,#7c3aed,#ec4899,#f59e0b,#10b981)}
+.wiz-top{display:flex;align-items:center;gap:8px;margin-bottom:9px}
+.wiz-badge{display:inline-flex;align-items:center;gap:6px;font-family:var(--mono);font-size:10px;font-weight:700;
+  letter-spacing:.06em;text-transform:uppercase;color:var(--cite);background:var(--cite-wash);
+  border-radius:999px;padding:3px 9px;white-space:nowrap}
+.wiz-badge b{display:inline-grid;place-items:center;width:15px;height:15px;border-radius:50%;
+  background:var(--cite);color:#fff;font-size:9.5px}
+.wiz-state{margin-left:auto;display:inline-flex;align-items:center;gap:5px;font-family:var(--mono);font-size:10px;
+  font-weight:700;letter-spacing:.04em;text-transform:uppercase;color:var(--ink-4);white-space:nowrap}
+.wiz-state::before{content:"";width:6px;height:6px;border-radius:50%;background:currentColor;box-shadow:0 0 0 3px var(--line-2)}
+.wiz-state.on{color:var(--ok)}
+.wiz-state.on::before{box-shadow:0 0 0 3px var(--ok-wash)}
+.wiz-chips{display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin-top:9px}
+.wiz-chips .lbl{font-size:11.5px;color:var(--ink-4)}
+.wchip{border:1px solid var(--line);background:var(--card);color:var(--ink-2);border-radius:999px;padding:4px 10px;
+  font-family:var(--mono);font-size:11.5px;cursor:pointer;box-shadow:0 1px 0 rgba(17,18,20,.05);transition:border-color .12s,color .12s,transform .12s}
+.wchip:hover{border-color:var(--cite);color:var(--cite);transform:translateY(-1px)}
+.wchip:focus-visible{outline:2px solid var(--cite);outline-offset:2px}
+.wizard{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px;margin:0}
 @media (max-width:560px){.wizard{grid-template-columns:1fr}}
 .wizard input{width:100%;padding:11px 12px;border:1px solid var(--line);border-radius:9px;background:var(--paper);
-  font:inherit;font-size:14px;color:var(--ink)}
-.wizard input:focus{outline:2px solid var(--cite);outline-offset:1px}
+  font:inherit;font-size:14px;color:var(--ink);box-shadow:inset 0 1px 2px rgba(17,18,20,.04)}
+.wizard input:focus{outline:none;border-color:var(--cite);box-shadow:0 0 0 3px var(--cite-wash),0 0 0 4px color-mix(in srgb,var(--cite) 26%,transparent)}
 .wizard input::placeholder{color:var(--ink-4)}
-#wizardOut{margin-top:4px}
+#wizardBtn{background:linear-gradient(135deg,#1d4ed8 0%,#2563eb 55%,#4f46e5 100%);border-color:transparent;color:#fff;
+  box-shadow:0 12px 22px -14px rgba(37,99,235,.95)}
+#wizardBtn:hover{filter:brightness(1.07);transform:translateY(-1px)}
+#wizardBtn:active{transform:translateY(0)}
+#wizardOut{margin-top:12px}
 #wizardOut[hidden]{display:none}
 .kv{width:100%;border-collapse:collapse;font-size:12.5px;margin:4px 0 10px}
 .kv th,.kv td{text-align:left;padding:7px 8px;border-bottom:1px solid var(--line-2);vertical-align:top}
@@ -309,7 +372,7 @@ footer .fine{max-width:46em;color:var(--ink-4);font-size:11.5px;line-height:1.7}
     <div>
       <p class="kicker"><span class="hi" data-i18n="hero.badge1">Free · MIT</span><span data-i18n="hero.badge2">1-min diagnosis</span><span data-i18n="hero.badge3">18 bot types</span><span data-i18n="hero.badge4">$0 within the free tier</span></p>
       <p class="hero-q" data-i18n="hero.q">AI visitors are coming. Are you ready to welcome them?</p>
-      <h1 data-i18n-html="hero.h1">Google Analytics <em>for AI bots</em></h1>
+      <h1 id="heroTitle"><span class="ga-grad">Google Analytics</span> for AI bots</h1>
       <p class="lead" data-i18n-html="hero.lead">Free, open-source, server-side logging of the AI crawlers GA4 can not see.</p>
       <p class="time-promise" data-i18n-html="hero.time"><b>1-minute diagnosis.</b> Install in 5–40 minutes, depending on your stack.</p>
       <div class="cta">
@@ -327,6 +390,21 @@ footer .fine{max-width:46em;color:var(--ink-4);font-size:11.5px;line-height:1.7}
 
     <aside class="receipt" aria-label="Activity receipt example">
       <div class="receipt-head"><strong data-i18n="receipt.title">Activity receipt</strong><span class="flag" data-i18n="receipt.flag">Example · Sample</span></div>
+      <div class="spark">
+        <div class="spark-top">
+          <span class="k" data-i18n="receipt.sparkK">7-day sample</span>
+          <span class="sum"><span><i aria-hidden="true"></i><span data-i18n="receipt.cite">Citation</span> 7</span><span><i class="t" aria-hidden="true"></i><span data-i18n="receipt.train">Training</span> 4</span></span>
+        </div>
+        <div class="spark-bars" role="img" aria-label="Sample bar chart: citation and training visits for each of the last seven days, drawn as separate bars">
+          <span class="sb" style="--h:33;--t:0" title="Mon · citation 1 · training 0"><i></i><i class="t"></i><em>M</em></span>
+          <span class="sb" style="--h:66;--t:33" title="Tue · citation 2 · training 1"><i></i><i class="t"></i><em>T</em></span>
+          <span class="sb" style="--h:12;--t:33" title="Wed · citation 0 · training 1"><i></i><i class="t"></i><em>W</em></span>
+          <span class="sb" style="--h:33;--t:0" title="Thu · citation 1 · training 0"><i></i><i class="t"></i><em>T</em></span>
+          <span class="sb" style="--h:100;--t:66" title="Fri · citation 3 · training 2"><i></i><i class="t"></i><em>F</em></span>
+          <span class="sb" style="--h:66;--t:33" title="Sat · citation 2 · training 1"><i></i><i class="t"></i><em>S</em></span>
+          <span class="sb" style="--h:33;--t:0" title="Sun · citation 1 · training 0"><i></i><i class="t"></i><em>S</em></span>
+        </div>
+      </div>
       <dl>
         <div><dt data-i18n="receipt.r1">Install path</dt><dd>Vercel Log Drain <span class="sub" data-i18n="receipt.r1s">no code changes</span></dd></div>
         <div><dt>apex</dt><dd>200 · 44,960B</dd></div>
@@ -429,12 +507,22 @@ footer .fine{max-width:46em;color:var(--ink-4);font-size:11.5px;line-height:1.7}
               <p data-i18n-html="nc.s1b">Type an address. You get two things — ① commands to run in a terminal, ② a message to paste to a developer or an agent. <b>No terminal? Copy ② only.</b></p></div>
           </div>
           <div class="step-body">
-            <div class="wizard">
-              <label class="sr" for="domain" data-i18n="nc.domainLabel">Site address</label>
-              <input id="domain" type="text" inputmode="url" autocomplete="off" spellcheck="false" placeholder="e.g. example.com">
-              <button class="btn primary" type="button" id="wizardBtn" data-i18n="nc.wizardBtn">Generate diagnosis</button>
-            </div>
-            <div id="wizardOut" hidden aria-live="polite">
+            <div class="wiz">
+              <div class="wiz-top">
+                <span class="wiz-badge"><span data-i18n="nc.wizBadge">Step 1 · 1 minute</span></span>
+                <span class="wiz-state" id="wizState" aria-live="polite">Ready</span>
+              </div>
+              <div class="wizard" id="wizard">
+                <label class="sr" for="domain" data-i18n="nc.domainLabel">Site address</label>
+                <input id="domain" type="text" inputmode="url" autocomplete="off" spellcheck="false" placeholder="e.g. example.com">
+                <button class="btn primary" type="button" id="wizardBtn" data-i18n="nc.wizardBtn">Generate diagnosis</button>
+              </div>
+              <div class="wiz-chips">
+                <span class="lbl" data-i18n="nc.chipLabel">Try</span>
+                <button type="button" class="wchip" data-fill="velnoc.com">velnoc.com</button>
+                <button type="button" class="wchip" data-fill="example.com">example.com</button>
+              </div>
+              <div id="wizardOut" hidden aria-live="polite">
               <p class="small muted" style="margin:2px 0 6px" data-i18n="nc.w1">① If you have a terminal — run this in the downloaded folder</p>
               <div class="codewrap">
                 <pre id="wizardCmd" tabindex="0"></pre>
@@ -458,6 +546,7 @@ footer .fine{max-width:46em;color:var(--ink-4);font-size:11.5px;line-height:1.7}
                 </tbody>
               </table>
               <p class="mini-note" data-i18n-html="nc.privacy">This page sends your address nowhere. Commands run <b>on your machine</b>; results stay on your screen. Private/internal addresses are refused before any request (SSRF guard).</p>
+              </div>
             </div>
             <div class="inline-actions">
               <a class="btn small" href="https://github.com/hungryangel/ai-bot-logger-setup/releases/latest" target="_blank" rel="noopener" data-i18n="nc.zip">Download (ZIP) — GitHub Releases</a>
@@ -721,13 +810,17 @@ Do not sum citation and training visits, and keep 0 visits apart from blocked.</
       'hero.badge1': 'Free · MIT', 'hero.badge2': '1-min diagnosis', 'hero.badge3': '18 bot types',
       'hero.badge4': '$0 within the free tier',
       'hero.q': 'AI visitors are coming. Are you ready to welcome them?',
-      'hero.h1': 'Google Analytics <em>for AI bots</em>',
+      'hero.h1': 'Google Analytics for AI bots',
+      'hero.h1pre': '',
+      'hero.h1grad': 'Google Analytics',
+      'hero.h1post': ' for AI bots',
       'hero.lead': 'Free, open-source, server-side logging of the AI crawlers GA4 can not see.',
       'hero.time': '<b>1-minute diagnosis.</b> Install in 5–40 minutes, depending on your stack.',
       'hero.cta1': 'Start with no code', 'hero.cta2': 'Start with an agent',
       'hero.cloneNote': 'One line in an empty folder pulls in the diagnosis scripts, the receiver template, and the monitoring screen. No account, no payment info.',
       'copy': 'Copy',
       'receipt.title': 'Activity receipt', 'receipt.flag': 'Example · Sample',
+      'receipt.sparkK': '7-day sample', 'receipt.cite': 'Citation', 'receipt.train': 'Training',
       'receipt.r1': 'Install path', 'receipt.r1s': 'no code changes', 'receipt.r3s': 'not collected (expected)',
       'receipt.r4': 'Smoke test', 'receipt.r4v': 'Received 1', 'receipt.r4s': 'excluded from counts',
       'receipt.r5': 'Lock check', 'receipt.r5s': 'without secret',
@@ -777,6 +870,8 @@ Do not sum citation and training visits, and keep 0 visits apart from blocked.</
       'nc.s1t': '1 minute now — can bots reach your site?',
       'nc.s1b': 'Type an address. You get two things — ① commands to run in a terminal, ② a message to paste to a developer or an agent. <b>No terminal? Copy ② only.</b>',
       'nc.domainLabel': 'Site address', 'nc.wizardBtn': 'Generate diagnosis',
+      'nc.wizBadge': 'Step 1 · 1 minute', 'nc.wizReady': 'Ready', 'nc.wizDone': 'Diagnosis ready',
+      'nc.chipLabel': 'Try',
       'nc.w1': '① If you have a terminal — run this in the downloaded folder',
       'nc.w2': '② No terminal? Send this message to a developer or agent, as-is',
       'nc.kvCap': 'What to read in the diagnosis',
@@ -871,13 +966,17 @@ Do not sum citation and training visits, and keep 0 visits apart from blocked.</
       'hero.badge1': '무료 · MIT', 'hero.badge2': '진단 1분', 'hero.badge3': '봇 18종 판정',
       'hero.badge4': '무료 한도 내 0원',
       'hero.q': 'AI 손님이 오는 시대, 당신의 홈페이지는 준비됐나요?',
-      'hero.h1': 'AI 봇을 위한 <em>Google Analytics</em>',
+      'hero.h1': 'AI 봇을 위한 Google Analytics',
+      'hero.h1pre': 'AI 봇을 위한 ',
+      'hero.h1grad': 'Google Analytics',
+      'hero.h1post': '',
       'hero.lead': 'GA4가 볼 수 없는 AI 크롤러를 서버에서 직접 기록하는 무료 오픈소스입니다.',
       'hero.time': '<b>진단 1분.</b> 설치는 스택에 따라 5~40분.',
       'hero.cta1': '코드 없이 시작', 'hero.cta2': '에이전트로 시작',
       'hero.cloneNote': '빈 폴더에서 한 줄이면 진단 스크립트, 수신기 템플릿, 모니터링 화면을 모두 받을 수 있습니다. 계정도, 결제 정보도 묻지 않습니다.',
       'copy': '복사',
       'receipt.title': '작업 기록 요약', 'receipt.flag': '예시 · 샘플',
+      'receipt.sparkK': '7일 샘플', 'receipt.cite': '인용용', 'receipt.train': '학습용',
       'receipt.r1': '설치 경로', 'receipt.r1s': '코드 수정 없음', 'receipt.r3s': '미수집(예상)',
       'receipt.r4': '시험 요청', 'receipt.r4v': '수신 1건', 'receipt.r4s': '집계 제외',
       'receipt.r5': '문 잠금', 'receipt.r5s': '시크릿 없는',
@@ -927,6 +1026,8 @@ Do not sum citation and training visits, and keep 0 visits apart from blocked.</
       'nc.s1t': '지금 1분 — 우리 주소로 봇이 들어올 수 있는지 봅니다',
       'nc.s1b': '주소만 넣으세요. 두 가지가 나옵니다 — ① 터미널에서 실행할 명령, ② 개발자나 에이전트에게 그대로 보낼 문장. <b>터미널이 없으면 ②만 복사해서 보내면 됩니다.</b>',
       'nc.domainLabel': '사이트 주소', 'nc.wizardBtn': '진단 명령 만들기',
+      'nc.wizBadge': '1단계 · 1분', 'nc.wizReady': '준비됨', 'nc.wizDone': '진단 준비 완료',
+      'nc.chipLabel': '예시',
       'nc.w1': '① 터미널이 있다면 — 받은 폴더에서 아래를 실행',
       'nc.w2': '② 터미널이 없다면 — 이 문장을 개발자·에이전트에게 그대로',
       'nc.kvCap': '진단 결과에서 볼 줄',
@@ -1078,6 +1179,37 @@ Do not sum citation and training visits, and keep 0 visits apart from blocked.</
     return (key in d) ? d[key] : (I18N.en[key] || '');
   }
 
+  /* The headline is rebuilt as DOM nodes, never as an HTML string, so the
+     rainbow span survives every language switch. */
+  function renderHeroTitle(){
+    var h1 = document.getElementById('heroTitle');
+    if (!h1) return;
+    while (h1.firstChild) h1.removeChild(h1.firstChild);
+    var pre = t('hero.h1pre');
+    var post = t('hero.h1post');
+    if (pre) h1.appendChild(document.createTextNode(pre));
+    var grad = document.createElement('span');
+    grad.className = 'ga-grad';
+    grad.textContent = t('hero.h1grad');
+    h1.appendChild(grad);
+    if (post) {
+      var tail = document.createElement('span');
+      tail.className = 'ga-tail';
+      tail.textContent = post;
+      h1.appendChild(tail);
+    }
+  }
+
+  /* Wizard status badge — Ready → Diagnosis ready */
+  var wizStateEl = document.getElementById('wizState');
+  var wizDone = false;
+  function setWizState(done){
+    wizDone = !!done;
+    if (!wizStateEl) return;
+    wizStateEl.textContent = t(wizDone ? 'nc.wizDone' : 'nc.wizReady');
+    wizStateEl.classList.toggle('on', wizDone);
+  }
+
   function setLang(next, persist) {
     lang = (next === 'ko') ? 'ko' : 'en';
     document.documentElement.lang = lang;
@@ -1100,6 +1232,8 @@ Do not sum citation and training visits, and keep 0 visits apart from blocked.</
     var bKo = document.getElementById('langKo');
     if (bEn) bEn.setAttribute('aria-pressed', String(lang === 'en'));
     if (bKo) bKo.setAttribute('aria-pressed', String(lang === 'ko'));
+    renderHeroTitle();
+    setWizState(wizDone);
     /* Copy buttons remember their old-language label in data-label; clear it. */
     document.querySelectorAll('button[data-copy], button[data-copy-target]').forEach(function (b) {
       b.removeAttribute('data-label');
@@ -1244,6 +1378,7 @@ Do not sum citation and training visits, and keep 0 visits apart from blocked.</
       copyBtn.hidden = true;
       askWrap.hidden = true;
       input.focus();
+      setWizState(false);
       return;
     }
     cmd.classList.remove('err');
@@ -1258,10 +1393,17 @@ Do not sum citation and training visits, and keep 0 visits apart from blocked.</
     askCopy.setAttribute('data-copy', ask.textContent);
     renderPrompt(host);
     out.hidden = false;
+    setWizState(true);
     cmd.scrollIntoView({block:'nearest'});
   }
   btn.addEventListener('click', build);
   input.addEventListener('keydown', function(e){ if (e.key === 'Enter'){ e.preventDefault(); build(); } });
+  document.querySelectorAll('.wchip[data-fill]').forEach(function(chip){
+    chip.addEventListener('click', function(){
+      input.value = chip.getAttribute('data-fill') || '';
+      build();
+    });
+  });
 
   /* ── Language buttons ─────────────────────────────────────── */
   var bEn = document.getElementById('langEn');

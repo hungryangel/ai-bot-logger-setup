@@ -37,6 +37,11 @@
   --ok:#067647;
   --ok-wash:rgba(6,118,71,.08);
   --grid:rgba(20,24,26,.045);
+  --bar-cite-1:#5b9dff; /* Citation bar — light end */
+  --bar-cite-2:#1d4ed8; /* Citation bar — deep end  */
+  --bar-train-1:#c3c8cf; /* Training bar — light end */
+  --bar-train-2:#7b838d; /* Training bar — deep end  */
+  --bar-label:#1d4ed8; /* Value label above a citation bar */
   --sans:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,"Helvetica Neue",Arial,system-ui,sans-serif;
   --mono:ui-monospace,"SF Mono",Menlo,Consolas,"Liberation Mono",monospace;
   --r:10px;
@@ -65,6 +70,11 @@
     --ok:#32d583;
     --ok-wash:rgba(50,213,131,.14);
     --grid:rgba(232,234,237,.05);
+    --bar-cite-1:#8fbcff;
+    --bar-cite-2:#2f6fe0;
+    --bar-train-1:#b7bec7;
+    --bar-train-2:#767e88;
+    --bar-label:#9cc4ff;
     --shadow:0 1px 0 rgba(255,255,255,.03),0 18px 40px -32px rgba(0,0,0,.9);
   }
 }
@@ -185,7 +195,12 @@ section{margin-top:14px}
 .grow.train .name i{background:var(--train)}
 .grow .num{font-family:var(--mono);font-size:16px;font-weight:700;text-align:right;white-space:nowrap}
 .grow .num small{font-size:10px;font-weight:600;color:var(--ink-4);margin-left:3px}
-.grow .meta{grid-column:1/-1;display:flex;flex-wrap:wrap;gap:4px;margin-top:5px}
+.grow .gbar{grid-column:1/-1;height:6px;margin-top:6px;background:var(--line-2);border-radius:3px;overflow:hidden}
+.grow .gbar i{display:block;height:100%;min-width:3px;border-radius:3px;background:linear-gradient(90deg,#6b7280,#9aa3ae)}
+.grow.cite .gbar i{background:linear-gradient(90deg,var(--bar-cite-2),var(--bar-cite-1))}
+.grow.train .gbar i{background:linear-gradient(90deg,var(--bar-train-2),var(--bar-train-1))}
+.grow.mute .gbar i{background:repeating-linear-gradient(135deg,var(--ink-4) 0 3px,var(--line-2) 3px 6px)}
+.grow .meta{grid-column:1/-1;display:flex;flex-wrap:wrap;gap:4px;margin-top:6px}
 .chip{display:inline-flex;align-items:center;gap:3px;font-family:var(--mono);font-size:9.5px;font-weight:600;padding:2px 5px;border-radius:4px;border:1px solid var(--line-2);background:var(--sunk);color:var(--ink-3);white-space:nowrap}
 .chip b{font-weight:700;color:var(--ink-2)}
 .chip.on{color:var(--ok);border-color:color-mix(in srgb,var(--ok) 26%,var(--line));background:var(--ok-wash)}
@@ -203,26 +218,37 @@ section{margin-top:14px}
 .gtag.train{color:var(--train);border-color:color-mix(in srgb,var(--train) 26%,var(--line));background:var(--train-wash)}
 .brow .bnum{font-family:var(--mono);font-size:15px;font-weight:700;text-align:right;white-space:nowrap}
 .brow .bnum small{font-size:10px;font-weight:600;color:var(--ink-4);margin-left:2px}
-.brow .bar{grid-column:1/-1;height:3px;background:var(--line-2);border-radius:2px;overflow:hidden;margin-top:4px}
-.brow .bar i{display:block;height:100%;background:var(--cite);border-radius:2px}
-.brow.train .bar i{background:var(--train)}
-.brow.search .bar i{background:var(--search)}
-.brow.faint .bar i{background:var(--ink-4)}
+.brow .bar{grid-column:1/-1;height:6px;background:var(--line-2);border-radius:3px;overflow:hidden;margin-top:5px}
+.brow .bar i{display:block;height:100%;min-width:3px;border-radius:3px;background:linear-gradient(90deg,var(--bar-cite-2),var(--bar-cite-1))}
+.brow.train .bar i{background:linear-gradient(90deg,var(--bar-train-2),var(--bar-train-1))}
+.brow.search .bar i{background:linear-gradient(90deg,#5b6470,#9aa3ae)}
+.brow.faint .bar i{background:repeating-linear-gradient(135deg,var(--ink-4) 0 3px,var(--line-2) 3px 6px)}
+.brow{transition:background .12s ease}
+.brow:hover{background:color-mix(in srgb,var(--sunk) 70%,transparent)}
 .emptyline{padding:14px 12px;font-size:12px;color:var(--ink-3);line-height:1.55}
 
 /* ── 7-day bars ───────────────────────────────────────── */
 .chart{padding:12px 12px 10px}
-.legend{display:flex;gap:10px;flex-wrap:wrap;margin-bottom:8px}
-.legend span{display:inline-flex;align-items:center;gap:4px;font-size:10.5px;font-weight:600;color:var(--ink-3)}
-.legend i{width:8px;height:8px;border-radius:2px;flex:0 0 8px;background:var(--cite)}
-.legend i.train{background:var(--train)}
-.plot{display:flex;align-items:flex-end;gap:8px;height:118px;padding-top:14px;border-bottom:1px solid var(--line);position:relative}
+.legend{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:10px}
+.legend span{display:inline-flex;align-items:center;gap:5px;font-size:10.5px;font-weight:600;color:var(--ink-3)}
+.legend i{width:9px;height:9px;border-radius:2px;flex:0 0 9px;background:linear-gradient(180deg,var(--bar-cite-1),var(--bar-cite-2))}
+.legend i.train{background:linear-gradient(180deg,var(--bar-train-1),var(--bar-train-2))}
+.legend .scale{margin-left:auto;font-family:var(--mono);font-size:9.5px;font-weight:600;letter-spacing:.02em;color:var(--ink-4)}
+.plot{display:flex;align-items:flex-end;gap:6px;height:152px;padding:26px 2px 0;border-bottom:1px solid var(--line);position:relative;
+  background-image:repeating-linear-gradient(to top,var(--line-2) 0 1px,transparent 1px calc(100% / 3));background-position:0 0}
 .day{flex:1 1 0;min-width:0;display:flex;flex-direction:column;justify-content:flex-end;gap:2px;height:100%;position:relative}
-.day .pair{display:flex;align-items:flex-end;gap:2px;height:100%;justify-content:center}
-.day .pair i{width:7px;border-radius:2px 2px 0 0;min-height:1px;display:block;background:var(--cite)}
-.day .pair i.train{background:var(--train)}
-.day .pair i.void{background:var(--line)}
+.day .pair{display:flex;align-items:flex-end;gap:4px;height:100%;justify-content:center}
+.day .pair i{position:relative;display:block;width:min(44%,22px);min-height:3px;border-radius:3px 3px 0 0;
+  background:linear-gradient(180deg,var(--bar-cite-1),var(--bar-cite-2));transition:filter .12s ease}
+.day .pair i.train{background:linear-gradient(180deg,var(--bar-train-1),var(--bar-train-2))}
+.day .pair i.void{background-image:repeating-linear-gradient(135deg,var(--line) 0 3px,transparent 3px 6px);border-radius:2px}
+.day .pair i .v{position:absolute;bottom:100%;left:50%;transform:translateX(-50%);margin-bottom:2px;padding:0 2px;
+  background:var(--card);border-radius:2px;font-family:var(--mono);font-size:9px;line-height:1.1;font-weight:700;color:var(--bar-label);white-space:nowrap}
+.day .pair i.train .v{color:var(--ink-3)}
+.day:hover .pair i{filter:saturate(1.2) brightness(1.06)}
+.day:hover .dt{color:var(--ink-2);font-weight:700}
 .day .dt{position:absolute;bottom:-17px;left:0;right:0;text-align:center;font-family:var(--mono);font-size:9px;color:var(--ink-4);white-space:nowrap;overflow:hidden}
+@media (max-width:430px){.plot{height:136px;gap:3px}.day .pair i{width:44%}.day .pair i .v{font-size:8px}.legend .scale{width:100%;margin-left:0}}
 .xaxis{height:16px}
 .chart .cnote{font-size:10.5px;color:var(--ink-4);line-height:1.5;margin-top:20px;padding-top:8px;border-top:1px dashed var(--line)}
 
@@ -370,7 +396,7 @@ footer b{color:var(--ink-3)}
   <section id="groupSection" hidden>
     <div class="sec-head">
       <h2>By purpose <span class="flag" id="groupFlag" hidden>Sample</span></h2>
-      <span class="hint">Never summed</span>
+      <span class="hint">Bar vs. the largest line · never summed</span>
     </div>
     <div class="card gtable" id="groupTable"></div>
   </section>
@@ -1198,8 +1224,11 @@ if (typeof window !== 'undefined') { window.BotMonitorModel = BotMonitorModel; }
 
   function renderGroups(model) {
     el.groupFlag.hidden = !flagOf(model);
+    var maxTotal = 1;
+    model.groups.forEach(function (g) { maxTotal = Math.max(maxTotal, M.num(g.total)); });
     var rows = model.groups.map(function (g) {
-      var cls = 'grow' + (g.id === 'ai_citation' ? ' cite' : (g.id === 'training' ? ' train' : ''));
+      var tone = g.id === 'ai_citation' ? ' cite' : (g.id === 'training' ? ' train' : ((g.id === 'excluded' || g.id === 'unknown') ? ' mute' : ''));
+      var cls = 'grow' + tone;
       var chips = M.VERIFICATIONS.filter(function (v) { return M.num(g.counts[v.id]) > 0; }).map(function (v) {
         return node('span', { cls: 'chip ' + v.tone }, [
           node('span', { text: v.label + ' ' }),
@@ -1207,12 +1236,15 @@ if (typeof window !== 'undefined') { window.BotMonitorModel = BotMonitorModel; }
         ]);
       });
       if (!chips.length) chips = [node('span', { cls: 'chip dash', text: g.total ? 'No verification state' : 'No records' })];
+      var barW = M.num(g.total) > 0 ? Math.max(2, Math.round((M.num(g.total) / maxTotal) * 100)) : 0;
       return node('div', { cls: cls }, [
         node('div', { cls: 'name' }, [node('i'), node('span', { text: g.label })]),
         node('div', { cls: 'num' }, [
           node('span', { text: comma(g.total) }),
           node('small', { text: g.botCount + (g.botCount === 1 ? ' bot' : ' bots') })
         ]),
+        node('div', { cls: 'gbar', title: g.label + ' · ' + g.total + ' visits — bar length is scaled to the largest line (' + maxTotal + '), not to a total of all lines' },
+          M.num(g.total) > 0 ? [node('i', { attrs: { style: 'width:' + barW + '%' } })] : []),
         node('div', { cls: 'meta' }, chips)
       ]);
     });
@@ -1239,7 +1271,7 @@ if (typeof window !== 'undefined') { window.BotMonitorModel = BotMonitorModel; }
           ])
         ]),
         node('div', { cls: 'bnum' }, [node('span', { text: comma(b.visits) }), node('small', { text: b.visits === 1 ? ' visit' : ' visits' })]),
-        node('div', { cls: 'bar' }, [node('i', { attrs: { style: 'width:' + barW + '%' } })])
+        node('div', { cls: 'bar', title: b.name + ' · ' + b.visits + (b.visits === 1 ? ' visit' : ' visits') + ' — bar length is relative to the busiest bot (' + max + ')' }, [node('i', { attrs: { style: 'width:' + barW + '%' } })])
       ]);
     });
     fill(el.botList, rows);
@@ -1250,25 +1282,31 @@ if (typeof window !== 'undefined') { window.BotMonitorModel = BotMonitorModel; }
     var missing = model.trend.filter(function (d) { return d.missing; }).length;
     var max = Math.max(1, model.trendMax);
     var plot = node('div', { cls: 'plot' });
+    /* One bar = one purpose on one day. Two bars sit side by side, never stacked,
+       so the picture can never be read as a citation + training total. */
+    function bar(cls, value, isMissing, title) {
+      var h = isMissing ? 3 : Math.max(4, Math.round((value / max) * 100));
+      var b = node('i', {
+        cls: cls + (isMissing ? ' void' : ''),
+        attrs: { style: 'height:' + h + '%' },
+        title: title + ' · ' + (isMissing ? 'no data' : value + (value === 1 ? ' visit' : ' visits'))
+      });
+      if (!isMissing && value > 0) b.appendChild(node('span', { cls: 'v', text: String(value) }));
+      return b;
+    }
     model.trend.forEach(function (d) {
       var ai = d.ai_citation == null ? 0 : d.ai_citation;
       var tr = d.training == null ? 0 : d.training;
-      var pair = node('div', { cls: 'pair' });
-      pair.appendChild(node('i', {
-        cls: d.missing ? 'void' : '',
-        attrs: { style: 'height:' + (d.missing ? 2 : Math.max(2, Math.round((ai / max) * 100))) + '%' },
-        title: d.label + ' citation ' + (d.missing ? 'no data' : ai + ' visits')
-      }));
-      pair.appendChild(node('i', {
-        cls: 'train' + (d.missing ? ' void' : ''),
-        attrs: { style: 'height:' + (d.missing ? 2 : Math.max(2, Math.round((tr / max) * 100))) + '%' },
-        title: d.label + ' training ' + (d.missing ? 'no data' : tr + ' visits')
-      }));
-      plot.appendChild(node('div', { cls: 'day' }, [pair, node('span', { cls: 'dt', text: d.label })]));
+      var pair = node('div', { cls: 'pair' }, [
+        bar('', ai, !!d.missing, d.label + ' citation'),
+        bar('train', tr, !!d.missing, d.label + ' training')
+      ]);
+      plot.appendChild(node('div', { cls: 'day' + (d.missing ? ' has-void' : '') }, [pair, node('span', { cls: 'dt', text: d.label })]));
     });
     var legend = node('div', { cls: 'legend' }, [
       node('span', null, [node('i'), node('span', { text: 'Citation' })]),
-      node('span', null, [node('i', { cls: 'train' }), node('span', { text: 'Training' })])
+      node('span', null, [node('i', { cls: 'train' }), node('span', { text: 'Training' })]),
+      node('span', { cls: 'scale', text: 'scale 0–' + comma(max) + ' visits · one bar, one day, never summed' })
     ]);
     var noteText = missing
       ? 'Daily responses for ' + missing + ' day(s) did not arrive. The summary above is fine, but those bars are empty (missing, not 0).'
