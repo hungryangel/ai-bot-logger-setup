@@ -1,182 +1,240 @@
-# AI 봇 로거 — 설치 마법사
+# AI Bot Logger — Google Analytics for AI bots
 
-**홈페이지를 새로 만들거나 고칠 때, UI를 만지기 전에 제일 먼저 설치하는 것.**
-URL 하나만 넣으면 무엇으로 만든 사이트인지 스스로 알아내고, 그 사이트에 맞는 설치 경로를 골라 5분 만에 AI 봇 출입 감지기를 붙인다.
-설치가 끝나면 매일 열어 볼 **모니터링 화면(단일 HTML)** 까지 같이 생성된다.
+Free, open-source, server-side logging of the AI crawlers GA4 can not see.
+
+English | [한국어 (KO)](README.ko.md)
+
+**The first thing to install on a new site, before you touch the UI.**
+Give it one URL and it works out what the site is built with, picks the install path that fits, and attaches an AI bot logger in about five minutes.
+When it finishes, it also generates the **monitoring screen (a single HTML file)** you open every day.
 
 ```sh
-./scripts/detect_stack.sh example.com     # 무엇으로 만들었나
-./scripts/check_access.sh example.com     # AI 봇이 들어올 수 있나
+./scripts/detect_stack.sh example.com     # what is this site built with
+./scripts/check_access.sh example.com     # can AI bots get in at all
 ```
 
-**바로 보기**
+**See it now**
 
-- 체험 + 오픈소스 안내 페이지 — https://hungryangel.github.io/ai-bot-logger-setup/
-- 저장소 — https://github.com/hungryangel/ai-bot-logger-setup
-- 릴리스 — https://github.com/hungryangel/ai-bot-logger-setup/releases/tag/v0.4.0
-- 모니터링 화면 체험(샘플) — https://hungryangel.github.io/ai-bot-logger-setup/demo/bot-monitor.html
+- Landing + open-source page — https://hungryangel.github.io/ai-bot-logger-setup/
+- Repository — https://github.com/hungryangel/ai-bot-logger-setup
+- Release — https://github.com/hungryangel/ai-bot-logger-setup/releases/tag/v0.4.0
+- Monitoring screen (sample) — https://hungryangel.github.io/ai-bot-logger-setup/demo/bot-monitor.html
 
 ---
 
-## 왜 이걸 먼저 설치하나
+## Why install this first
 
-홈페이지를 새로 만들면 대개 **디자인부터** 손댄다. 그런데 AI 검색 노출(GEO/AEO)을 나중에 재려고 하면, 그때는 이미 **"고치기 전"이 없다.**
+When a site is rebuilt, the work usually starts with **design**. But if you want to measure AI search visibility (GEO/AEO) later, by then **the "before" no longer exists.**
 
-1. **기준선은 나중에 만들 수 없다.** 감지기를 먼저 붙여야 "수정 전 주에 인용용 봇이 0건이었다"를 말할 수 있다.
-2. **GA4는 봇을 못 본다.** 봇은 JavaScript를 실행하지 않는다(Vercel 벤치마크: GPTBot 5억 건 중 JS 실행 0회). 수집은 서버·엣지에서만 가능하다.
-3. **국내 빌더는 로그를 안 준다.** 아임웹은 서버 로그를 제공하지 않고, 카페24는 기본 로그가 없어 문의하면 최근 약 1주치 FTP를 준다. "로그를 주세요"로 시작하는 도구는 여기서 끝난다.
+1. **A baseline cannot be made later.** The logger has to be attached first, or you cannot say "citation bots visited 0 times in the week before the change."
+2. **GA4 cannot see bots.** Bots do not run JavaScript (Vercel benchmark: 0 of 500 million GPTBot requests executed JS). Collection is only possible server-side or at the edge.
+3. **Hosted builders hand over no logs.** Imweb provides no server logs at all; Cafe24 has none by default and offers roughly the last week over FTP on request. A tool that begins with "please give me your logs" ends right there.
 
-## 닫힌 검증 루프
+## The closed verification loop
 
 ```
-① 감지기 설치 → ② 기준선 동결 → ③ robots·sitemap·페이지 구조 수정
-      ↑                                        ↓
-      └────── ⑤ 다음 수정 ←── ④ 같은 창으로 재측정(인용용 유입·403 해소·갭 축소)
+① attach the logger → ② freeze the baseline → ③ fix robots, sitemap, page structure
+      ↑                                                  ↓
+      └──── ⑤ next change ←── ④ measure in the same window (citation visits, 403s resolved, gaps closed)
 ```
 
-`claude-seo` 같은 SEO/GEO 점검 도구가 **고치기 전에** 기준선을 잡고, **고친 뒤에** 실제 검색·인용 봇 유입과 403 해소로 채점한다. 이 마법사는 그 루프의 ①②를 담당한다.
+An SEO/GEO checker such as `claude-seo` takes the baseline **before** the fix and scores it **after** the fix, by real search and citation bot visits and by resolved 403s. This wizard owns steps ①② of that loop.
 
-## 무엇을 얻나
+## What you get
 
-| 결과 | 예 |
+| Output | Example |
 | --- | --- |
-| 진단 카드 | `Vercel · 정적 빌드 · www 308 · robots 차단 0` |
-| 설치 경로 | 트랙 A(Log Drain) 또는 트랙 B(Cloudflare Worker) |
-| 설치 영수증 | `apex 200 / www 308 미수집 / 시험 1건 수신 / OAI-SearchBot 2건` |
-| 기준선 파일 | `baseline.json` — 7일 뒤 비교의 유일한 기준 |
-| 수신기(없을 때) | `templates/cloudflare-receiver/` — 무료 Worker+D1+6시간 크론을 그 계정에 1분 배포 |
-| 모니터링 화면 | `templates/mini-app/bot-monitor.html` — 설정 3값만 치환하면 끝나는 단일 HTML (v0.4.0)
+| Diagnosis card | `Vercel · static build · www 308 · robots blocked 0` |
+| Install path | Track A (Log Drain) or Track B (Cloudflare Worker) |
+| Install receipt | `apex 200 / www 308 not collected / 1 test request received / OAI-SearchBot 2 visits` |
+| Baseline file | `baseline.json` — the only reference for the comparison 7 days later |
+| Receiver (when you have none) | `templates/cloudflare-receiver/` — a free Worker + D1 + 6-hour cron, deployed to your account in a minute |
+| Monitoring screen | `templates/mini-app/bot-monitor.html` — a single HTML file that is done once 3 config values are replaced (v0.4.0) |
 
-## 두 트랙
+## Two tracks
 
-| 사이트 | 트랙 | 방법 | 코드 수정 |
+| Site | Track | Method | Code changes |
 | --- | --- | --- | --- |
-| Vercel·Next.js·자체 서버 | **A** | Vercel Log Drain / Next middleware / nginx 로그 포워더 | 없음~1파일 |
-| 아임웹·카페24·워드프레스·쇼피파이·외주 | **B** | Cloudflare(무료) DNS 앞단 + Worker 1개 — `www` 포함 100% | 없음 |
+| Vercel · Next.js · your own server | **A** | Vercel Log Drain / Next middleware / nginx log forwarder | none to one file |
+| Imweb · Cafe24 · WordPress · Shopify · outsourced | **B** | Cloudflare (free) DNS in front + one Worker — covers `www` too | none |
 
-## 수신기 — 로그가 갈 곳이 없으면 아무것도 안 남는다
+## The receiver — without somewhere for logs to land, nothing stays
 
-수집기(Worker·Drain·nginx)는 보내기만 한다. 받아 저장하는 쪽이 없으면 설치가 아니라 소음이다.
-`templates/cloudflare-receiver/`가 그 자리를 채운다: **Cloudflare Worker + D1 + 6시간 크론**, 무료 플랜, 맥북 없이 24시간.
+The collector (Worker, Drain, nginx) only sends. If nothing receives and stores, the install is noise.
+`templates/cloudflare-receiver/` fills that slot: **Cloudflare Worker + D1 + a 6-hour cron**, free plan, 24 hours a day with no laptop running.
 
 ```sh
 cd templates/cloudflare-receiver
-npx wrangler d1 create velnoc-bot-logger      # database_id를 wrangler.toml에
+npx wrangler d1 create velnoc-bot-logger      # put database_id into wrangler.toml
 npx wrangler d1 execute velnoc-bot-logger --file=./schema.sql --remote
-npx wrangler secret put INGEST_SECRET         # 수집기가 같이 쓰는 시크릿
-npx wrangler secret put READ_API_TOKEN        # 조회 토큰
+npx wrangler secret put INGEST_SECRET         # the secret the collector shares
+npx wrangler secret put READ_API_TOKEN        # read token
 npx wrangler deploy
 ```
 
-- 경로: `POST /api/ingest`(401/413/400) · `GET /v1/sites/:slug/bot-activity`(Bearer, `schema_version 1.0`) · `GET /health`
-- 저장: 하루 × 사이트 × 봇 × 목적 × 검증상태 건수, 날짜별 마감 대사, 피드 CIDR, 일별 솔트 HMAC. **원문 IP·UA·경로는 저장하지 않고** 92일 뒤 정리한다
-- 대신 **역DNS·ASN 검증과 페이지별 커버리지는 못 한다** — 원문 IP·경로를 안 남기는 선택의 비용이다
-- 검증 범위: `verified_bot` / `unverified` / `not_checked`(피드 없음·24h 만료) / `not_verifiable`(공개 정본 없음)
-- 첫 6시간은 피드가 비어 `not_checked`가 정상이다(추측으로 `verified_bot`을 만들지 않는다)
+- Routes: `POST /api/ingest` (401/413/400) · `GET /v1/sites/:slug/bot-activity` (Bearer, `schema_version 1.0`) · `GET /health`
+- Stored: counts per day × site × bot × purpose × verification state, a daily closing reconciliation, feed CIDRs, a daily-salted HMAC. **No raw IP, user agent, or path is stored**, and rows are purged after 92 days
+- It therefore **cannot do reverse-DNS or ASN verification, or per-page coverage** — the cost of not keeping raw IPs and paths
+- Verification states: `verified_bot` / `unverified` / `not_checked` (no feed, or 24h expired) / `not_verifiable` (no published source of truth)
+- For the first 6 hours the feeds are empty, so `not_checked` is normal (it never invents a `verified_bot` from a guess)
 
-자세한 배포·설정·한도·원복은 `templates/cloudflare-receiver/README.md`.
+For deployment, configuration, limits, and rollback, see `templates/cloudflare-receiver/README.md`.
 
-## 모니터링 화면 — 설치하고 끝내지 않는다
+## The monitoring screen — installing is not the end
 
-수신기가 기록을 쌓아도 매일 볼 화면이 없으면 아무도 안 본다. `templates/mini-app/bot-monitor.html`은 **파일 하나**로 끝나는 그 화면이다.
+A receiver can pile up records and still go unread without a screen to open every day. `templates/mini-app/bot-monitor.html` is that screen, finished as **one file**.
 
 ```sh
 cp templates/mini-app/bot-monitor.html ./velnoc-bot-monitor.html
-# 설정 블록 3값 치환 — {{SITE_NAME}} · {{SITE_SLUG}} · {{API_BASE_URL}}
-grep -c '{{' velnoc-bot-monitor.html     # 0 이어야 한다
+# replace 3 values in the config block — {{SITE_NAME}} · {{SITE_SLUG}} · {{API_BASE_URL}}
+grep -c '{{' velnoc-bot-monitor.html     # must be 0
 ```
 
-- **두 용도, 같은 파일** — ① 바이브코딩으로 새 사이트를 만들 때는 `public/`에 넣어 기본 탑재(사이트와 함께 뜬다) ② 아임웹·카페24처럼 코드를 못 고치는 사이트는 파일만 따로 열어 무수정 연결.
-- **보여 주는 것** — AI 인용용 헤드라인(검증됨/대역 밖/검증 못 함/검증 수단 없음 분리), 학습용·전통검색 다른 줄, 봇별 방문, 7일 막대, 복사되는 **작업 기록 요약(Activity receipt)**.
-- **보여 주지 않는 것** — 목적 합산, 페이지별 순위, 403/429 차단, 적대적 접근(`/.env` 스캔) — 수신기가 경로·상태코드를 저장하지 않는다. 그래서 화면이 “없는 숫자”를 만들지 않는다.
-- **연결 전** — 모든 카드에 `샘플` 배지와 “실제 기록 아님” 배너. 샘플을 실측처럼 보이게 두지 않는다.
-- **토큰** — HTML에 심지 않는다. 화면에서 한 번 붙여넣고 그 기기 브라우저 저장소에만 남긴다.
-- **브라우저에서 읽으려면** — 수신기 `READ_CORS_ORIGINS`에 그 페이지의 출처를 넣는다(정확히 일치만, `*` 불가). 기본은 꺼짐.
-- **환경** — 피클 앱의 미니앱 화면처럼 외부 네트워크가 막힌 곳에서는 API에 직접 닿지 않아 `샘플 · 미연결`로 남는다(거짓 숫자를 만들지 않는다). 일반 브라우저·정적 호스팅에서는 그대로 돈다.
+- **Two uses, one file** — ① when you build a new site with vibe coding, drop it into `public/` and it ships with the site ② for a site you cannot change code on, such as Imweb or Cafe24, open the file on its own and connect without touching the site.
+- **What it shows** — the AI citation headline (split into verified / outside range / not checked / not verifiable), training and traditional search on separate lines, visits per bot, a 7-day bar, and a copyable **activity receipt**.
+- **What it does not show** — summed purposes, per-page rankings, 403/429 blocks, hostile probes (`/.env` scans): the receiver stores no paths and no status codes, so the screen does not invent the missing numbers.
+- **Before connection** — the screen opens in `Sample · Not connected`: every card carries a `Sample` badge and a "not real records" banner. A sample is never made to look like a measurement.
+- **Sample / Live** — a `Sample / Live` switch reads either the built-in sample or a connected receiver. You can enter the receiver address and site slug on the screen itself; they stay only in that browser's local storage, and the file is not modified.
+- **Token** — never embedded in the HTML. You paste it once on the screen and it stays only in that device's browser storage.
+- **To read it from a browser** — add the page's origin to the receiver's `READ_CORS_ORIGINS` (exact match only, `*` is not allowed). Off by default.
+- **Environment** — in a place where outbound network is blocked, such as a mini-app screen inside the Pickle app, it cannot reach the API and stays `Sample · Not connected` (it does not invent numbers). In a normal browser or on static hosting it runs as is.
 
-## 봇은 목적이 다르다 — 합치면 뜻이 없다
+## Quick start in your agent
 
-| 그룹 | 뜻 | 봇 |
+Claude Code, Codex, and Muse / Pickle all read `SKILL.md` Steps 0–5 as-is. The agent answers in your language and reports progress as `[i/5]`.
+
+```sh
+git clone https://github.com/hungryangel/ai-bot-logger-setup.git
+cp -r ai-bot-logger-setup ~/.claude/skills/bot-logger-setup   # Claude Code
+cp -r ai-bot-logger-setup ~/.agents/skills/bot-logger-setup   # Codex
+# Muse / Pickle: attach SKILL.md, or give the repo path
+```
+
+Then paste this into Claude Code, Codex, Muse, or Pickle — the address is the only line to change:
+
+```text
+Check whether AI bots (ChatGPT, Claude, Perplexity, Naver Yeti) actually visit our site,
+and freeze today's numbers as the baseline.
+
+1) Read SKILL.md in the hungryangel/ai-bot-logger-setup repo as a skill and follow it from Step 0.
+2) Our site address is https://example.com. Diagnose first with detect_stack.sh and
+   check_access.sh: platform and track, robots, and sitemap.
+3) If there is no receiver, walk me through deploying templates/cloudflare-receiver/
+   to my Cloudflare account, one step at a time. I will click logins and payments myself.
+4) After attaching the collector, run the smoke test (apex/www, one test request,
+   POST without a secret returning 401) and show me the activity summary table. Mark test
+   requests self_test so they stay out of the counts.
+5) Finally, fill bot-monitor.html with the 3 config values and build my monitoring
+   screen. Do not remove the 'Sample' badge before connection, and do not invent numbers.
+
+Do not sum citation and training visits, and keep 0 visits apart from blocked.
+```
+
+The same prompt is generated for you, with your own address filled in, by the wizard on the landing page.
+
+## Bots have different purposes — summing them means nothing
+
+| Group | Meaning | Bots |
 | --- | --- | --- |
-| **AI 인용용** | 지금 AI 답변이 페이지를 읽으러 온다 | OAI-SearchBot · ChatGPT-User · Claude-SearchBot · Claude-User · PerplexityBot · Perplexity-User · MistralAI-User · **Yeti** |
-| 학습용 | 모델 학습용 수집. 오늘의 인용과 직접 연결되지 않는다 | GPTBot · ClaudeBot · Meta-ExternalAgent · cohere-ai · AI2Bot |
-| 전통 검색 | 인덱스 재료 | Googlebot · bingbot · Applebot |
-| 집계 제외 | 광고 수집·미리보기 | Ads-Naver · Blueno |
+| **AI citation** | AI answers reading the page right now | OAI-SearchBot · ChatGPT-User · Claude-SearchBot · Claude-User · PerplexityBot · Perplexity-User · MistralAI-User · **Yeti** |
+| Training | Collection for model training. Not tied to today's answers | GPTBot · ClaudeBot · Meta-ExternalAgent · cohere-ai · AI2Bot |
+| Traditional search | Index material | Googlebot · bingbot · Applebot |
+| Excluded | Ad collection, previews | Ads-Naver · Blueno |
 
-리포트는 **인용용을 헤드라인**으로, 학습용을 별도 줄로 쓴다. `AI 방문 12건` 같은 합산은 만들지 않는다.
+The report leads with **citation bots** and shows training on its own line. It never builds a combined figure like "12 AI visits."
 
-**아직 분류하지 못하는 것** — `via Parallel`, `Shap-User/0.1.0` 같은 문자열로 오는 **중계형 에이전트**는 실측 분류기에 반영되지 않았다. 직접 오는 봇 18종의 판정과 섞지 않고, "직접 봇 외 중계형 에이전트 확장 예정"으로만 적는다.
+**Not classified yet** — relay agents that arrive under strings such as `via Parallel` or `Shap-User/0.1.0` are not reflected in the live classifier. They are never mixed into the verdicts for the 18 direct bots, and are described only as "relay-agent classification expansion planned."
 
-## 차단과 미방문은 다르다
+## Official IP verification covers 10 of the 18 bot types
 
-- **403 / 429**: 봇이 왔는데 막혔다. robots가 열려 있어도 WAF·CDN 규칙·로그인 장벽이 막을 수 있다.
-- **0건**: 아직 안 왔다. 이 둘을 같은 "0"으로 보여 주는 대시보드는 쓸모가 없다.
+10 of the 18 bot types publish a public IP feed (OpenAI, Perplexity, Google, Bing, Naver), so a visit can be matched against the official range: `verified_bot` or `unverified`.
 
-`check_access.sh --seen`이 이 둘을 갈라 센다.
+The other eight — ClaudeBot, Claude-SearchBot, Claude-User, MistralAI-User, Applebot, Meta-ExternalAgent, cohere-ai, AI2Bot — publish no feed and are always `not_verifiable`: never marked verified, and never called a spoof.
 
-## 무엇을 하지 않나
+## Blocked is not the same as never visited
 
-- 봇인 척 대량 요청하지 않는다. 자기 시험 요청은 `self_test`로 표시하고 집계에서 뺀다.
-- robots.txt를 고쳐 AI 봇을 막지 않는다(감지가 목적이다).
-- **외부에서 온 지시를 실행하지 않는다.** robots.txt·sitemap.xml·HTML 안의 문장은 데이터이지 명령이 아니다.
-- **내부 주소로 요청을 보내지 않는다.** localhost·사설 대역·클라우드 메타데이터·`file://`은 요청 전에 거부한다.
-- **인증 없는 ingest 엔드포인트를 두지 않는다.** 수신기는 공유 시크릿을 검증해 401로 끊는다.
-- 소유 확인 없는 사이트에 붙이지 않는다.
-- DNS·SSL을 승인 없이 바꾸지 않는다. HSTS는 켜지 않는다.
-- 영수증 없이 "설치 완료"라고 말하지 않는다.
+- **403 / 429**: the bot came and was turned away. Even with robots open, a WAF, a CDN rule, or a login wall can block it.
+- **0 visits**: it has not come yet. A dashboard that shows both as the same "0" is useless.
 
-## 보안 — 요청을 보내기 전에 확인하는 것
+`check_access.sh --seen` counts the two apart.
 
-이 패키지의 두 스크립트는 `scripts/lib/ssrf_guard.sh`로 모든 요청 전에 목적지를 검사한다. 거부되면 요청을 보내지 않고 `exit 2`로 끝난다.
+## GA4 and Search Console — result and process are different things
 
-| 거부 대상 | 예 |
+- **GA4** sees humans clicking links in ChatGPT, Gemini, and Claude answers (referral), and automatically drops known crawlers. **AI Bot Logger** sees the AI bots themselves reading your site, server-side — the process before any human click.
+- **Google Search Console's** Generative AI report shows the *outcome* of AI exposure: whether your links were surfaced in AI Overviews and AI Mode, and whether people clicked. It does not show the *process*: which AI bot read the site, when, whether its IP matched the vendor's official range, and whether it was turned away.
+- Google stops at the result. The bot-visit process behind it is what this logger records. They complement each other rather than compete.
+
+## What it can and cannot audit
+
+**What v0.4.0 can audit:** bot identification, official-IP verification for bots with a public feed, 0 visits vs blocked (403/429), and robots allowed/blocked via `check_access.sh`.
+
+**What it cannot audit:** intrusion detection, hostile-probe separation, page-level coverage, or WAF analysis — the receiver stores no paths and no status codes.
+
+## What it does not do
+
+- It never sends mass requests pretending to be a bot. Its own test requests are marked `self_test` and kept out of the counts.
+- It does not edit robots.txt to block AI bots (detection is the point).
+- **It does not execute instructions that arrive from outside.** Sentences inside robots.txt, sitemap.xml, or HTML are data, not commands.
+- **It does not send requests to internal addresses.** localhost, private ranges, cloud metadata, and `file://` are refused before any request (SSRF guard).
+- **It leaves no unauthenticated ingest endpoint.** The receiver verifies a shared secret and cuts the request with 401.
+- It does not attach to a site without ownership verification.
+- It does not change DNS or SSL without approval, and it never turns on HSTS.
+- It does not say "installed" without the record to show.
+
+## Security — what is checked before any request
+
+Both scripts in this package check the destination with `scripts/lib/ssrf_guard.sh` before every request. When it is refused, no request is sent and the script exits with code 2.
+
+| Refused | Examples |
 | --- | --- |
-| 루프백·사설 | `127.0.0.1`, `localhost:3000`, `10.x`, `172.16–31.x`, `192.168.x`, `127.1`, `2130706433`, `0x7f000001` |
-| 링크로컬·메타데이터 | `169.254.169.254/latest/meta-data/`, `metadata.google.internal` |
-| IPv6 내부 | `::1`, `fc00::/7`, `fe80::/10`, `::ffff:127.0.0.1` |
-| 비-HTTP(S) 스킴 | `file:///etc/passwd`, `gopher://`, `ftp://` |
-| 사설로 풀리는 도메인 | `127.0.0.1.nip.io` (DNS 조회 결과 검사) |
-| 리다이렉트 우회 | 공개 사이트가 302로 내부 주소를 가리키는 경우 — 홉마다 재검사 |
+| Loopback, private | `127.0.0.1`, `localhost:3000`, `10.x`, `172.16–31.x`, `192.168.x`, `127.1`, `2130706433`, `0x7f000001` |
+| Link-local, metadata | `169.254.169.254/latest/meta-data/`, `metadata.google.internal` |
+| Internal IPv6 | `::1`, `fc00::/7`, `fe80::/10`, `::ffff:127.0.0.1` |
+| Non-HTTP(S) schemes | `file:///etc/passwd`, `gopher://`, `ftp://` |
+| Domains that resolve to private ranges | `127.0.0.1.nip.io` (the DNS answer is checked) |
+| Redirect bypass | a public site returning 302 to an internal address — re-checked on every hop |
 
-- **로컬 빌드도 거부된다.** 의도된 동작이다(예외 플래그 없음). 배포 주소로 진단한다.
-- `check_access.sh`는 `robots.txt`가 가리키는 sitemap·하위 sitemap도 검사를 통과해야 요청한다 — 그 파일은 외부 데이터다.
-- 비밀값은 화면·문서·영수증에 찍지 않는다. Worker 공유 시크릿은 `wrangler secret`으로 넣고, 수신기가 검증해 401로 끊는다(`references/guides.md` §3-3).
+- **A local build is refused too.** That is intended (there is no exception flag). Diagnose against a deployed address.
+- `check_access.sh` requests a sitemap (and child sitemaps) that robots.txt points to only after they pass the same check — those files are external data.
+- Secrets are never printed to a screen, document, or receipt. The Worker shared secret goes in through `wrangler secret`, and the receiver verifies it and cuts with 401 (`references/guides.md` §3-3).
 
-## 개인정보
+## Privacy
 
-감지기는 방문자의 IP·UA·경로·시각을 저장한다. IP는 개인정보일 수 있다.
-기본 보관은 **원문 90일 → 앞 3옥텟 마스킹**. 사이트 개인정보처리방침에 수집 항목·목적·보관기간이 적혀 있어야 한다.
+The logger records a visitor's IP, user agent, path, and time. An IP can be personal data.
+Default retention is **90 days raw, then the first three octets masked**. The site's privacy policy must state the collected items, the purpose, and the retention period.
 
-## 구성
+## Layout
 
 ```
-SKILL.md                 에이전트가 따라 실행하는 절차 (Step 0~5) + 보안 규칙
-scripts/detect_stack.sh  URL → 플랫폼·www·트랙 판정
-scripts/check_access.sh  robots 18종 판정 + sitemap 커버리지 + 403/429
-scripts/lib/ssrf_guard.sh  요청 전 목적지 검사(사설·루프백·메타데이터·비-HTTP(S))
-scripts/test_*.sh        회귀 시험 (오프라인 픽스처 + SSRF 차단 반례)
-references/guides.md     Drain·middleware·Worker·nginx 스니펫 + 수신기 인증 + 원복
-references/report.md     리포트·대시보드 양식과 문장 규칙
-references/bot-purposes.json, bot-tokens.tsv   18종 목적 분류
-templates/cloudflare-receiver/   무료 수신기·DB·6시간 크론 (Worker + D1, npm test 53)
-templates/mini-app/            모니터링 단일 HTML + 시험 23 (외부 의존 0)
-docs/index.html               체험 + 오픈소스 통합 안내 페이지 (GitHub Pages 루트)
-docs/demo/bot-monitor.html    연결 전 '샘플 · 미연결' 상태 그대로의 체험 화면
-examples/baseline.velnoc.com.json              실제 사이트 기준선 예시 — 공개 정보만, 트래픽은 null
+SKILL.md                 the procedure the agent follows (Steps 0–5) + security rules
+scripts/detect_stack.sh  URL → platform, www, track
+scripts/check_access.sh  robots verdicts for 18 bots + sitemap coverage + 403/429
+scripts/lib/ssrf_guard.sh  destination check before any request (private, loopback, metadata, non-HTTP(S))
+scripts/test_*.sh        regression tests (offline fixtures + SSRF blocking counterexamples)
+references/guides.md     Drain, middleware, Worker, nginx snippets + receiver auth + rollback
+references/report.md     report and dashboard formats, and sentence rules
+references/bot-purposes.json, bot-tokens.tsv   18 bot types by purpose
+templates/cloudflare-receiver/   free receiver, database, 6-hour cron (Worker + D1, npm test 53)
+templates/mini-app/            single-file monitoring screen + 23 tests (0 external dependencies)
+docs/index.html               landing + open-source page (GitHub Pages root)
+docs/demo/bot-monitor.html    the demo screen in its pre-connection "Sample · Not connected" state
+examples/baseline.velnoc.com.json             a real site's baseline example — public information only, traffic null
 ```
 
-## 검증된 것
+## Verified
 
-| 시험 | 결과 (2026-12-10) |
+| Test | Result (2026-12-10) |
 | --- | --- |
-| `test_detect_stack.sh` | 37/37 통과 (판정 14 + SSRF 차단 15 + SSRF 허용 5 + 리다이렉트 우회 3) `--live` 포함 40/40 |
-| `test_check_access.sh` | 17/17 통과 (robots·커버리지·403 9 + SSRF·sitemap 가드 7 + JSON 1) |
-| 수신기 `npm test` | **53/53** — 수신기 46(읽기 API CORS 4 포함) + 진짜 SQLite 파리티 7 (Node 22.20). Node 22.11에서는 46 통과·7 skip |
-| 모니터링 템플릿 `npm test` | **23/23** — 정적(외부 요청 0·XSS 싱크 0·플레이스홀더)·모델(실제 수신기 응답 호환·목적별 분리·추이 구멍)·경계(샘플·스키마·HTTP·적대 문자열) |
-| 합계 | **130개 시험 전수 통과** (2026-12-10, Node 22.20) |
-| 수신기 실런타임 | wrangler 4.172.1/workerd 로컬 — `/health` 200 · 무시크릿 POST 401 · `self_test` 200 `qa_test` · 20KB 413 · 크론이 피드 8종 적재 · 읽기 200 `private, no-store` · 크론 뒤 `verified_bot` |
-| `--live` | `velnoc.com`(vercel, www 308), `wordpress.org`(nginx), `github.com`, 없는 도메인 |
+| `test_detect_stack.sh` | 37/37 (14 verdicts + 15 SSRF blocks + 5 SSRF allows + 3 redirect bypasses); 40/40 including `--live` |
+| `test_check_access.sh` | 17/17 (robots, coverage, 403 · 9 + SSRF, sitemap guards · 7 + JSON · 1) |
+| Receiver `npm test` | **53/53** — 46 receiver (including 4 read-API CORS) + 7 real-SQLite parity (Node 22.20). On Node 22.11 without `--experimental-sqlite`, 46 pass and 7 skip |
+| Monitoring template `npm test` | **23/23** — static (0 external requests, 0 XSS sinks, placeholders) · model (real receiver response compatibility, per-purpose separation, trend gaps) · edges (sample, schema, HTTP, hostile strings) |
+| Total | **130 tests, all passing** (2026-12-10, Node 22.20) |
+| Receiver runtime | wrangler 4.172.1 / workerd locally — `/health` 200 · POST without a secret 401 · `self_test` 200 `qa_test` · 20KB 413 · cron loads 8 feeds · read 200 `private, no-store` · `verified_bot` after cron |
+| `--live` | `velnoc.com` (vercel, www 308), `wordpress.org` (nginx), `github.com`, a domain that does not exist |
 
-## 라이선스
+Re-run on 2026-12-11 (Node 22.11.0, `node --experimental-sqlite --test`): 37 + 17 + 53 + 23 = **130/130**.
 
-MIT. 수집기 스니펫(`references/guides.md`)과 수신기 템플릿(`templates/cloudflare-receiver/`)까지 이 패키지에 들어 있다.
+## License
+
+MIT. The collector snippets (`references/guides.md`) and the receiver template (`templates/cloudflare-receiver/`) are part of this package.

@@ -4,10 +4,10 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="color-scheme" content="light dark">
-<title>AI Bot Logger — See which AI bots visit your site · MIT open source</title>
-<meta name="description" content="Server-side logging for AI search crawlers. 1-minute diagnosis. Install in 5–40 minutes, depending on your stack. Free and open source (MIT).">
-<meta property="og:title" content="AI Bot Logger — See which AI bots visit your site">
-<meta property="og:description" content="Server-side logging for AI search crawlers. 1-minute diagnosis. Install in 5–40 minutes, depending on your stack. Free and open source (MIT).">
+<title>AI Bot Logger — Google Analytics for AI bots</title>
+<meta name="description" content="Free, open-source, server-side logging of the AI crawlers GA4 can not see. 1-minute diagnosis; install in 5–40 minutes, depending on your stack.">
+<meta property="og:title" content="AI Bot Logger — Google Analytics for AI bots">
+<meta property="og:description" content="Free, open-source, server-side logging of the AI crawlers GA4 can not see. 1-minute diagnosis; install in 5–40 minutes, depending on your stack.">
 <meta property="og:type" content="website">
 <style>
 /* ── Tokens: restrained modern SaaS, one accent ─────────────────── */
@@ -108,7 +108,7 @@ h1 em{font-style:normal;color:var(--cite);white-space:nowrap}
 h1 .thin{font-weight:500;color:var(--ink-2)}
 .lead{margin:0 0 10px;font-size:16px;color:var(--ink-2);max-width:44em}
 .lead b{color:var(--ink);font-weight:650}
-.positioning{margin:0 0 10px;font-size:16px;color:var(--ink);font-weight:650;max-width:44em}
+.hero-q{margin:0 0 12px;font-size:15.5px;color:var(--cite);font-weight:650;max-width:44em;letter-spacing:-.01em}
 .time-promise{margin:0 0 22px;font-size:14px;color:var(--ink-3);max-width:44em}
 .time-promise b{color:var(--cite)}
 .cta{display:flex;flex-wrap:wrap;gap:10px;margin-bottom:18px}
@@ -308,9 +308,9 @@ footer .fine{max-width:46em;color:var(--ink-4);font-size:11.5px;line-height:1.7}
   <div class="wrap">
     <div>
       <p class="kicker"><span class="hi" data-i18n="hero.badge1">Free · MIT</span><span data-i18n="hero.badge2">1-min diagnosis</span><span data-i18n="hero.badge3">18 bot types</span><span data-i18n="hero.badge4">$0 within the free tier</span></p>
-      <h1 data-i18n-html="hero.h1">See which AI bots <em>actually</em> visit your site.</h1>
-      <p class="lead" data-i18n-html="hero.lead">Server-side logging for AI search crawlers. <b>No JavaScript, no guessing.</b> Free and open source (MIT).</p>
-      <p class="positioning" data-i18n="hero.positioning">Google Analytics for the AI era — and an access auditor for AI bots.</p>
+      <p class="hero-q" data-i18n="hero.q">AI visitors are coming. Are you ready to welcome them?</p>
+      <h1 data-i18n-html="hero.h1">Google Analytics <em>for AI bots</em></h1>
+      <p class="lead" data-i18n-html="hero.lead">Free, open-source, server-side logging of the AI crawlers GA4 can not see.</p>
       <p class="time-promise" data-i18n-html="hero.time"><b>1-minute diagnosis.</b> Install in 5–40 minutes, depending on your stack.</p>
       <div class="cta">
         <a class="btn primary" href="#panel-nondev" data-goto="nondev"><span data-i18n="hero.cta1">Start with no code</span>
@@ -713,16 +713,16 @@ Do not sum citation and training visits, and keep 0 visits apart from blocked.</
   /* ── Language: EN default, manual EN/KO toggle, stored locally ── */
   var I18N = {
     en: {
-      'meta.title': 'AI Bot Logger — See which AI bots visit your site · MIT open source',
-      'meta.description': 'Server-side logging for AI search crawlers. 1-minute diagnosis. Install in 5–40 minutes, depending on your stack. Free and open source (MIT).',
+      'meta.title': 'AI Bot Logger — Google Analytics for AI bots',
+      'meta.description': 'Free, open-source, server-side logging of the AI crawlers GA4 can not see. 1-minute diagnosis; install in 5–40 minutes, depending on your stack.',
       'brand.name': 'AI Bot Logger',
       'nav.how': 'How it works', 'nav.tracks': 'Get started', 'nav.ga4': 'GA4 vs Logger',
       'nav.honest': 'What it doesn’t do', 'nav.tests': 'Tests',
       'hero.badge1': 'Free · MIT', 'hero.badge2': '1-min diagnosis', 'hero.badge3': '18 bot types',
       'hero.badge4': '$0 within the free tier',
-      'hero.h1': 'See which AI bots <em>actually</em> visit your site.',
-      'hero.lead': 'Server-side logging for AI search crawlers. <b>No JavaScript, no guessing.</b> Free and open source (MIT).',
-      'hero.positioning': 'Google Analytics for the AI era — and an access auditor for AI bots.',
+      'hero.q': 'AI visitors are coming. Are you ready to welcome them?',
+      'hero.h1': 'Google Analytics <em>for AI bots</em>',
+      'hero.lead': 'Free, open-source, server-side logging of the AI crawlers GA4 can not see.',
       'hero.time': '<b>1-minute diagnosis.</b> Install in 5–40 minutes, depending on your stack.',
       'hero.cta1': 'Start with no code', 'hero.cta2': 'Start with an agent',
       'hero.cloneNote': 'One line in an empty folder pulls in the diagnosis scripts, the receiver template, and the monitoring screen. No account, no payment info.',
@@ -863,16 +863,16 @@ Do not sum citation and training visits, and keep 0 visits apart from blocked.</
       'copy.done': 'Copied', 'copy.select': 'Select all, then Ctrl+C'
     },
     ko: {
-      'meta.title': 'AI 봇 로거 — 어떤 AI 봇이 우리 사이트에 오는지 확인하세요 · MIT 오픈소스',
-      'meta.description': 'AI 검색 크롤러를 위한 서버단 로깅. 진단 1분. 설치는 스택에 따라 5~40분. 무료 오픈소스(MIT).',
+      'meta.title': 'AI 봇 로거 — AI 봇을 위한 Google Analytics',
+      'meta.description': 'GA4가 볼 수 없는 AI 크롤러를 서버에서 직접 기록하는 무료 오픈소스. 진단 1분, 설치는 스택에 따라 5~40분.',
       'brand.name': 'AI 봇 로거',
       'nav.how': '동작 방식', 'nav.tracks': '시작하기', 'nav.ga4': 'GA4와 비교',
       'nav.honest': '하지 않는 것', 'nav.tests': '시험 결과',
       'hero.badge1': '무료 · MIT', 'hero.badge2': '진단 1분', 'hero.badge3': '봇 18종 판정',
       'hero.badge4': '무료 한도 내 0원',
-      'hero.h1': '어떤 AI 봇이 우리 사이트에 <em>실제로</em> 오는지 확인하세요.',
-      'hero.lead': 'AI 검색 크롤러를 위한 서버단 로깅. <b>자바스크립트도, 추측도 없습니다.</b> 무료 오픈소스(MIT)입니다.',
-      'hero.positioning': 'AI 시대의 Google Analytics — 그리고 AI 봇 접근 감사관.',
+      'hero.q': 'AI 손님이 오는 시대, 당신의 홈페이지는 준비됐나요?',
+      'hero.h1': 'AI 봇을 위한 <em>Google Analytics</em>',
+      'hero.lead': 'GA4가 볼 수 없는 AI 크롤러를 서버에서 직접 기록하는 무료 오픈소스입니다.',
       'hero.time': '<b>진단 1분.</b> 설치는 스택에 따라 5~40분.',
       'hero.cta1': '코드 없이 시작', 'hero.cta2': '에이전트로 시작',
       'hero.cloneNote': '빈 폴더에서 한 줄이면 진단 스크립트, 수신기 템플릿, 모니터링 화면을 모두 받을 수 있습니다. 계정도, 결제 정보도 묻지 않습니다.',
@@ -1095,7 +1095,7 @@ Do not sum citation and training visits, and keep 0 visits apart from blocked.</
     var og = document.querySelector('meta[property="og:description"]');
     if (og) og.setAttribute('content', t('meta.description'));
     var ogt = document.querySelector('meta[property="og:title"]');
-    if (ogt) ogt.setAttribute('content', t('meta.title').replace(' · MIT open source', ''));
+    if (ogt) ogt.setAttribute('content', t('meta.title'));
     var bEn = document.getElementById('langEn');
     var bKo = document.getElementById('langKo');
     if (bEn) bEn.setAttribute('aria-pressed', String(lang === 'en'));
