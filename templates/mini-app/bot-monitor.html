@@ -126,6 +126,19 @@ h1{font-size:22px;font-weight:800;letter-spacing:-.04em;line-height:1.2;margin-t
 .banner.setup{border-color:var(--line);background:var(--sunk)}
 .banner.setup .tag{background:var(--ink-2);color:var(--card)}
 
+/* ── Source switch (Sample / Live) ─────────────────────── */
+.sourcebar{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin:0 2px 12px}
+.seg{display:inline-flex;border:1px solid var(--line);border-radius:7px;background:var(--card);overflow:hidden}
+.seg button{min-height:32px;padding:0 11px;font-family:var(--mono);font-size:11px;font-weight:700;color:var(--ink-3);white-space:nowrap}
+.seg button+button{border-left:1px solid var(--line)}
+.seg button[aria-pressed="true"]{background:var(--cite);color:#fff}
+@media (prefers-color-scheme: dark){.seg button[aria-pressed="true"]{color:#06201c}}
+.seg button:disabled{opacity:.45;cursor:not-allowed}
+.sourcenote{font-size:11px;color:var(--ink-4);line-height:1.45;min-width:0}
+.sourcebar .ghost{margin-left:auto;min-height:32px;font-size:11px}
+.chk{display:flex;align-items:center;gap:7px;font-size:11.5px;color:var(--ink-2);line-height:1.4}
+.chk input{flex:0 0 auto;width:15px;height:15px;margin:0}
+
 /* ── Cards ────────────────────────────────────────────── */
 section{margin-top:14px}
 .card{background:var(--card);border:1px solid var(--line);border-radius:var(--r);box-shadow:var(--shadow)}
@@ -297,6 +310,15 @@ footer b{color:var(--ink-3)}
     </div>
   </header>
 
+  <div class="sourcebar" id="sourceBar">
+    <div class="seg" role="group" aria-label="Data source">
+      <button type="button" id="modeSampleBtn" aria-pressed="true">Sample</button>
+      <button type="button" id="modeLiveBtn" aria-pressed="false" title="Connect a receiver address first">Live</button>
+    </div>
+    <span class="sourcenote" id="sourceNote">Sample values — not a real record</span>
+    <button class="ghost" id="connToggle" type="button" aria-expanded="false">Connection</button>
+  </div>
+
   <div class="banner setup" id="banner" hidden>
     <span class="tag" id="bannerTag">Notice</span>
     <span id="bannerText"></span>
@@ -304,14 +326,21 @@ footer b{color:var(--ink-3)}
 
   <section class="card setup-panel" id="setupPanel" hidden>
     <h2 id="setupTitle">Not connected to a receiver yet</h2>
-    <p id="setupLead">Once the three values below are filled in and you paste in a read token, this screen switches to real receiver data. Until then, every number shown is a <b>sample</b>.</p>
+    <p id="setupLead">Two ways to connect: type the receiver address here (it stays in this browser), or fill the config slots in the file before publishing. Until a receiver answers, every number shown is a <b>sample</b>.</p>
     <ol id="setupSteps"></ol>
     <div class="tokenrow">
+      <input id="endpointInput" type="text" inputmode="url" autocomplete="off" spellcheck="false" aria-label="Receiver base address" placeholder="Receiver base address, no trailing slash">
+      <input id="slugInput" type="text" autocomplete="off" spellcheck="false" aria-label="Site slug" placeholder="Site slug (velnoc-com)">
+      <button class="ghost pri" id="connSave" type="button">Use this address</button>
+      <button class="ghost" id="connClear" type="button" hidden>Clear address</button>
+    </div>
+    <label class="chk"><input id="publicChk" type="checkbox"> <span>Public read address — no token needed</span></label>
+    <div class="tokenrow">
       <input id="tokenInput" type="password" autocomplete="off" spellcheck="false" aria-label="Receiver read token (READ_API_TOKEN)" placeholder="Paste read token (READ_API_TOKEN)">
-      <button class="ghost pri" id="tokenSave" type="button">Save and connect</button>
+      <button class="ghost pri" id="tokenSave" type="button">Save token and connect</button>
       <button class="ghost" id="tokenClear" type="button" hidden>Clear token</button>
     </div>
-    <p class="hintline">The token stays in this device's browser storage only, and requests go to the configured receiver address only. The token is never printed in the receipt or shared copy.</p>
+    <p class="hintline">The address, the token, and the mode stay in this device's browser only, and requests go to the address you typed and nowhere else. The token is never printed in the receipt or shared copy.</p>
     <div class="tokenrow">
       <button class="ghost" id="sampleBtn" type="button">View the sample screen</button>
     </div>
@@ -364,12 +393,12 @@ footer b{color:var(--ink-3)}
 
   <section id="receiptSection" hidden>
     <div class="sec-head">
-      <h2>Work-proof receipt <span class="flag" id="receiptFlag" hidden>Sample</span></h2>
+      <h2>Activity receipt <span class="flag" id="receiptFlag" hidden>Sample</span></h2>
       <span class="hint">Copy or save it and send it as-is</span>
     </div>
     <div class="receipt" id="receiptCard"></div>
     <div class="receipt-actions" id="receiptActions"></div>
-    <p class="notprove">What this does NOT prove: human conversions, citation in a specific AI answer, or page-level coverage. It proves which bots visited, when, and — only for bots that publish a public IP feed — whether the visit matched the official range. The 8 types with no feed (Claude, Mistral, Applebot, Meta, Cohere, AI2) are always shown as Not verifiable.</p>
+    <p class="notprove">A summary for reference — unsigned, so it is not an official certificate. It records which bots visited, when, and — only for bots that publish a public IP feed — whether the visit matched the official range. It does not show human conversions, citation in a specific AI answer, or page-level coverage. The 8 types with no feed (Claude, Mistral, Applebot, Meta, Cohere, AI2) are always shown as Not verifiable.</p>
   </section>
 
   <section id="auditSection" hidden>
@@ -415,7 +444,8 @@ footer b{color:var(--ink-3)}
   "site_name": "{{SITE_NAME}}",
   "site_slug": "{{SITE_SLUG}}",
   "api_base_url": "{{API_BASE_URL}}",
-  "window_days": 7
+  "window_days": 7,
+  "public_read": false
 }
 </script>
 
@@ -501,6 +531,7 @@ var BotMonitorModel = (function () {
     var siteSlug = str(data.site_slug).trim();
     var apiBaseUrl = str(data.api_base_url).trim().replace(/\/+$/, '');
     var windowDays = WINDOW_OPTIONS.indexOf(Number(data.window_days)) === -1 ? 7 : Number(data.window_days);
+    var publicRead = data.public_read === true;
     var problems = [];
     if (!siteName || hasPlaceholder(siteName)) problems.push('site_name');
     if (!/^[a-z0-9][a-z0-9-]{0,63}$/.test(siteSlug) || hasPlaceholder(siteSlug)) problems.push('site_slug');
@@ -510,9 +541,53 @@ var BotMonitorModel = (function () {
       siteSlug: problems.indexOf('site_slug') === -1 ? siteSlug : '',
       apiBaseUrl: problems.indexOf('api_base_url') === -1 ? apiBaseUrl : '',
       windowDays: windowDays,
+      publicRead: publicRead,
       problems: problems,
-      configured: problems.length === 0
+      configured: problems.length === 0,
+      // Raw values are kept so a browser-local connection can fill only the empty slots.
+      raw: {
+        site_name: str(siteName),
+        site_slug: str(siteSlug),
+        api_base_url: str(data.api_base_url).trim(),
+        window_days: windowDays,
+        public_read: publicRead
+      }
     };
+  }
+
+  /** Host of a receiver address (used only as a label, e.g. 'Live (velnoc.com)'). */
+  function hostOf(url) {
+    var p = sameOrigin(url);
+    return p ? p.host : '';
+  }
+
+  /**
+   * Config + browser-local connection -> config. A value typed in the page wins; an empty
+   * slot falls back to the file. A published file's values are never edited by this.
+   * Returns the same shape as readConfig.
+   */
+  function withLocal(base, local) {
+    var b = (base && base.raw) || {};
+    var l = local || {};
+    var pick = function (v) { var s = str(v).trim(); return hasPlaceholder(s) ? '' : s; };
+    var endpoint = str(l.endpoint).trim() || pick(b.api_base_url);
+    var slug = str(l.slug).trim() || pick(b.site_slug);
+    // A name is a label, not a requirement: an unnamed site uses its slug rather than a made-up name.
+    var name = str(l.name).trim() || pick(b.site_name) || slug;
+    var publicRead = typeof l.public === 'boolean' ? l.public : b.public_read === true;
+    return readConfig({
+      site_name: name,
+      site_slug: slug,
+      api_base_url: endpoint,
+      window_days: b.window_days,
+      public_read: publicRead
+    });
+  }
+
+  /** Label for the Live side of the switch. Never invents a host when none is set. */
+  function liveLabel(config) {
+    var host = hostOf(config && config.apiBaseUrl);
+    return host ? 'Live (' + host + ')' : 'Live';
   }
 
   function activityUrl(config, days, date) {
@@ -706,7 +781,8 @@ var BotMonitorModel = (function () {
     var lines = [];
     var win = model.window || {};
     var groups = model.groups || [];
-    lines.push('AI bot work proof — ' + (model.site || ''));
+    lines.push('AI bot activity receipt — ' + (model.site || ''));
+    lines.push('Summary only: unsigned, not an official certificate.');
     lines.push('Period ' + (win.start || '?') + ' ~ ' + (win.end || '?') + ' (' + (win.days || 7) + ' days · ' + (win.timezone || 'Asia/Seoul') + ')');
     lines.push('Receiver generated at ' + (model.generatedAt || '—'));
     lines.push('');
@@ -793,6 +869,9 @@ var BotMonitorModel = (function () {
     GROUPS: GROUPS,
     VERIFICATIONS: VERIFICATIONS,
     readConfig: readConfig,
+    withLocal: withLocal,
+    hostOf: hostOf,
+    liveLabel: liveLabel,
     activityUrl: activityUrl,
     validateResponse: validateResponse,
     httpCode: httpCode,
@@ -818,6 +897,7 @@ if (typeof window !== 'undefined') { window.BotMonitorModel = BotMonitorModel; }
   if (!M) return;
 
   var TOKEN_KEY = 'bot-monitor:read-token';
+  var LOCAL_KEY = 'bot-monitor:local';
   var TIMEOUT_MS = 12000;
 
   var el = {
@@ -826,6 +906,10 @@ if (typeof window !== 'undefined') { window.BotMonitorModel = BotMonitorModel; }
     badge: document.getElementById('stateBadge'),
     badgeText: document.getElementById('stateBadgeText'),
     refresh: document.getElementById('refreshBtn'),
+    modeSampleBtn: document.getElementById('modeSampleBtn'),
+    modeLiveBtn: document.getElementById('modeLiveBtn'),
+    connToggle: document.getElementById('connToggle'),
+    sourceNote: document.getElementById('sourceNote'),
     banner: document.getElementById('banner'),
     bannerTag: document.getElementById('bannerTag'),
     bannerText: document.getElementById('bannerText'),
@@ -833,6 +917,11 @@ if (typeof window !== 'undefined') { window.BotMonitorModel = BotMonitorModel; }
     setupTitle: document.getElementById('setupTitle'),
     setupLead: document.getElementById('setupLead'),
     setupSteps: document.getElementById('setupSteps'),
+    endpointInput: document.getElementById('endpointInput'),
+    slugInput: document.getElementById('slugInput'),
+    connSave: document.getElementById('connSave'),
+    connClear: document.getElementById('connClear'),
+    publicChk: document.getElementById('publicChk'),
     tokenInput: document.getElementById('tokenInput'),
     tokenSave: document.getElementById('tokenSave'),
     tokenClear: document.getElementById('tokenClear'),
@@ -868,7 +957,7 @@ if (typeof window !== 'undefined') { window.BotMonitorModel = BotMonitorModel; }
     auditSection: document.getElementById('auditSection')
   };
 
-  var state = { config: null, token: '', days: 7, model: null, view: 'setup', busy: false };
+  var state = { config: null, base: null, local: null, token: '', days: 7, model: null, view: 'setup', mode: 'sample', busy: false };
 
   /* ── DOM helpers (no string building) ───────────────── */
   function node(tag, opts, kids) {
@@ -908,15 +997,39 @@ if (typeof window !== 'undefined') { window.BotMonitorModel = BotMonitorModel; }
     } catch (e) { /* storage blocked: this session only */ }
   }
 
+  /* Local connection — a receiver address typed here wins for this browser only.
+     It is never written into the file. */
+  function readLocal() {
+    try {
+      var raw = window.localStorage.getItem(LOCAL_KEY);
+      if (!raw) return null;
+      var d = JSON.parse(raw);
+      if (!d || typeof d !== 'object') return null;
+      return { endpoint: String(d.endpoint || ''), slug: String(d.slug || ''), name: String(d.name || ''), public: d.public === true };
+    } catch (e) { return null; }
+  }
+  function writeLocal(v) {
+    try {
+      if (v && (v.endpoint || v.slug)) window.localStorage.setItem(LOCAL_KEY, JSON.stringify(v));
+      else window.localStorage.removeItem(LOCAL_KEY);
+    } catch (e) { /* storage blocked: this session only */ }
+  }
+  function applyConfig() {
+    state.config = state.local ? M.withLocal(state.base, state.local) : state.base;
+    state.days = state.config.windowDays || 7;
+  }
+
   /* ── The only network exit ──────────────────────────── */
   async function request(url) {
     var controller = typeof AbortController === 'function' ? new AbortController() : null;
     var timer = controller ? setTimeout(function () { controller.abort(); }, TIMEOUT_MS) : null;
+    var headers = { accept: 'application/json' };
+    if (state.token) headers.authorization = 'Bearer ' + state.token;
     var res;
     try {
       res = await fetch(url, {
         method: 'GET',
-        headers: { accept: 'application/json', authorization: 'Bearer ' + state.token },
+        headers: headers,
         cache: 'no-store',
         credentials: 'omit',
         mode: 'cors',
@@ -961,6 +1074,27 @@ if (typeof window !== 'undefined') { window.BotMonitorModel = BotMonitorModel; }
   function showSection(name, on) {
     if (el[name]) el[name].hidden = !on;
   }
+
+  /* Source switch — Sample is always available; Live only once a receiver is set. */
+  function renderSource() {
+    var cfg = state.config || {};
+    var live = !!cfg.configured;
+    el.modeSampleBtn.setAttribute('aria-pressed', state.mode === 'sample' ? 'true' : 'false');
+    el.modeLiveBtn.setAttribute('aria-pressed', state.mode === 'live' ? 'true' : 'false');
+    el.modeLiveBtn.textContent = live ? M.liveLabel(cfg) : 'Live';
+    el.modeLiveBtn.disabled = !live;
+    el.modeLiveBtn.title = live ? 'Read this receiver now' : 'Connect a receiver address first';
+    if (state.view === 'error') {
+      el.sourceNote.textContent = 'Could not connect — the reason is below';
+    } else if (live && state.mode === 'live' && state.model && state.model.state !== 'sample') {
+      el.sourceNote.textContent = 'Receiver records · ' + (state.model.window.start || '?') + ' ~ ' + (state.model.window.end || '?') + ' (' + state.model.window.days + ' days) · never summed';
+    } else if (live) {
+      el.sourceNote.textContent = 'Sample view — a receiver is connected; switch to Live to read it';
+    } else {
+      el.sourceNote.textContent = 'Sample values — not a real record';
+    }
+    el.connToggle.setAttribute('aria-expanded', el.setup.hidden ? 'false' : 'true');
+  }
   function renderShell(view) {
     state.view = view;
     var hasModel = !!state.model && view !== 'error';
@@ -977,43 +1111,51 @@ if (typeof window !== 'undefined') { window.BotMonitorModel = BotMonitorModel; }
   function renderSetup() {
     var cfg = state.config || {};
     var missing = (cfg.problems || []);
+    var local = state.local || {};
     el.siteName.textContent = cfg.siteName || 'AI Bot Monitor';
     el.siteSub.textContent = cfg.siteSlug ? ('slug ' + cfg.siteSlug + ' · receiver aggregates') : 'Receiver aggregates · separated by purpose';
     setBadge('setup', 'Not connected');
     setBanner('setup', 'Not connected',
       missing.length
-        ? 'The three config values are not filled in yet. What you see now is not a real record.'
-        : 'Paste in a read token to switch to live data. Until then, the numbers are samples.');
+        ? 'No receiver address yet. What you see now is not a real record.'
+        : (cfg.publicRead
+          ? 'Ready to read a public address — press Live. Until it answers, every number is a sample.'
+          : 'Paste in a read token to switch to live data. Until then, the numbers are samples.'));
 
     var steps = [];
+    steps.push(node('li', { text: 'Type the receiver base address and the site slug below. They stay in this browser only — the file is not changed.' }));
     if (missing.indexOf('api_base_url') !== -1) {
-      steps.push(node('li', { text: 'Put in the receiver address — the {{API_BASE_URL}} slot in this file, a workers.dev address with no trailing slash.' }));
+      steps.push(node('li', { text: 'Publishing this file instead? Fill the {{API_BASE_URL}} slot before it goes out — a workers.dev address, no trailing slash.' }));
     }
     if (missing.indexOf('site_slug') !== -1) {
-      steps.push(node('li', { text: 'Put in the site slug — the value the receiver derives from the host (e.g. velnoc-com). The {{SITE_SLUG}} slot.' }));
+      steps.push(node('li', { text: 'The site slug is the value the receiver derives from the host (e.g. velnoc-com) — the {{SITE_SLUG}} slot in the file.' }));
     }
-    if (missing.indexOf('site_name') !== -1) {
-      steps.push(node('li', { text: 'Put in the site name — the {{SITE_NAME}} slot. It is used for the screen title and the receipt.' }));
-    }
-    steps.push(node('li', { text: 'Paste the receiver\'s READ_API_TOKEN below and save it. The token stays on this device.' }));
-    if (missing.indexOf('api_base_url') !== -1) {
-      steps.push(node('li', { text: 'The receiver must allow this screen\'s origin — add this page\'s origin (e.g. your site address) to READ_CORS_ORIGINS.' }));
-    }
+    steps.push(node('li', { text: 'Tick “Public read address” only when the receiver answers without a token (PUBLIC_READ_SITES on the receiver). Otherwise paste its read token below; the token stays on this device.' }));
+    steps.push(node('li', { text: 'The receiver must allow this page\'s origin — add it to READ_CORS_ORIGINS. Until then the browser is blocked even when the address is right.' }));
     fill(el.setupSteps, steps);
-    el.setupTitle.textContent = missing.length ? 'Not connected to a receiver yet' : 'Just paste in a read token';
+    el.setupTitle.textContent = missing.length ? 'Not connected to a receiver yet' : (cfg.publicRead ? 'Ready to read — press Live' : 'Paste in a read token');
+    el.endpointInput.value = local.endpoint || (cfg.configured ? cfg.apiBaseUrl : '');
+    el.slugInput.value = local.slug || cfg.siteSlug || '';
+    el.connClear.hidden = !state.local;
+    el.publicChk.checked = cfg.publicRead === true;
     el.tokenClear.hidden = !readToken();
     el.tokenInput.placeholder = readToken() ? 'A token is saved — type only to replace it' : 'Paste read token (READ_API_TOKEN)';
+    renderSource();
   }
 
   /* ── Error screen ─────────────────────────────────────── */
   function renderError(code, detail) {
     var info = M.codeInfo(code);
+    var auth = code === 'unauthorized' || code === 'forbidden';
+    if (auth) renderSetup(); // the address and token fields have to stay reachable
     setBadge('error', 'Connection failed');
     el.errorCode.textContent = code + (detail ? ' · ' + detail : '');
     el.errorTitle.textContent = info.title;
     el.errorText.textContent = info.text;
     setBanner('error', 'Connection failed', info.title + ' — ' + info.text);
     renderShell('error');
+    if (auth) showSection('setup', true);
+    renderSource();
   }
 
   /* ── Model screen ─────────────────────────────────────── */
@@ -1139,7 +1281,7 @@ if (typeof window !== 'undefined') { window.BotMonitorModel = BotMonitorModel; }
     el.receiptFlag.hidden = !flagOf(model);
     var win = model.window;
     var head = node('div', null, [
-      node('h3', { text: 'AI bot work proof' }),
+      node('h3', { text: 'AI bot activity receipt' }),
       node('p', { cls: 'rsub', text: (model.config.siteName || model.site) + ' · ' + win.start + ' ~ ' + win.end + ' (' + win.days + (win.days === 1 ? ' day)' : ' days)') })
     ]);
     var lines = [];
@@ -1170,7 +1312,7 @@ if (typeof window !== 'undefined') { window.BotMonitorModel = BotMonitorModel; }
     ];
     if (model.checksum) meta.push(node('div', { cls: 'rline' }, [node('span', { text: 'Response fingerprint' }), node('b', { text: 'sha256:' + model.checksum })]));
 
-    var fine = node('p', { cls: 'fine', text: 'Raw IP addresses, user agents, and visit paths are not stored, so they are not in this receipt either. Citation, training, and traditional search are never summed.' + (model.state === 'sample' ? ' This receipt is a sample.' : '') });
+    var fine = node('p', { cls: 'fine', text: 'Raw IP addresses, user agents, and visit paths are not stored, so they are not in this receipt either. Citation, training, and traditional search are never summed. Unsigned summary for reference — not an official certificate.' + (model.state === 'sample' ? ' This receipt is a sample.' : '') });
 
     fill(el.receiptCard, [
       head,
@@ -1251,17 +1393,20 @@ if (typeof window !== 'undefined') { window.BotMonitorModel = BotMonitorModel; }
     renderBots(model);
     renderTrend(model);
     renderReceipt(model);
-    // Sample means 'not connected', so the token input stays beside it. The setup panel only closes for live data.
-    renderShell(model.state === 'sample' ? 'setup' : 'model');
+    // An unconnected sample keeps the setup panel beside it; a connected sample (a deliberate
+    // switch back) closes it. The token field stays reachable through Live and through errors.
+    renderShell(model.state === 'sample' && !state.config.configured ? 'setup' : 'model');
+    renderSource();
   }
 
   /* ── Loading ──────────────────────────────────────────── */
   async function load() {
     var cfg = state.config;
-    if (!cfg.configured) { renderSetup(); renderShell('setup'); return; }
-    if (!state.token) { renderSetup(); renderShell('setup'); return; }
+    if (!cfg.configured) { state.mode = 'sample'; renderSetup(); renderShell('setup'); renderSource(); if (el.endpointInput) el.endpointInput.focus(); return; }
+    if (!state.token && !cfg.publicRead) { renderSetup(); renderShell('setup'); return; }
     if (state.busy) return;
     state.busy = true;
+    state.mode = 'live';
     el.refresh.disabled = true;
     setBadge('setup', 'Loading');
 
@@ -1287,6 +1432,7 @@ if (typeof window !== 'undefined') { window.BotMonitorModel = BotMonitorModel; }
   }
 
   function showSample() {
+    state.mode = 'sample';
     var model = M.sampleModel(state.config, new Date());
     model.checksum = '';
     renderModel(model);
@@ -1308,8 +1454,42 @@ if (typeof window !== 'undefined') { window.BotMonitorModel = BotMonitorModel; }
 
   el.refresh.addEventListener('click', function () { load(); });
   el.errorRetry.addEventListener('click', function () { load(); });
-  el.errorSample.addEventListener('click', showSample);
-  el.sampleBtn.addEventListener('click', showSample);
+  el.errorSample.addEventListener('click', function () { state.mode = 'sample'; showSample(); });
+  el.sampleBtn.addEventListener('click', function () { state.mode = 'sample'; showSample(); });
+  el.modeSampleBtn.addEventListener('click', function () { state.mode = 'sample'; showSample(); });
+  el.modeLiveBtn.addEventListener('click', function () { load(); });
+  el.connToggle.addEventListener('click', function () {
+    var open = el.setup.hidden;
+    if (open) renderSetup();
+    showSection('setup', open);
+    el.connToggle.setAttribute('aria-expanded', open ? 'true' : 'false');
+    if (open && el.endpointInput) el.endpointInput.focus();
+  });
+  el.connSave.addEventListener('click', function () {
+    var endpoint = String(el.endpointInput.value || '').trim();
+    var slug = String(el.slugInput.value || '').trim();
+    if (!endpoint) { el.endpointInput.focus(); return; }
+    state.local = { endpoint: endpoint, slug: slug, name: String((state.local && state.local.name) || ''), public: el.publicChk.checked };
+    writeLocal(state.local);
+    applyConfig();
+    if (!state.config.configured || (!state.token && !state.config.publicRead)) { renderSetup(); return; }
+    load();
+  });
+  el.connClear.addEventListener('click', function () {
+    state.local = null;
+    state.mode = 'sample';
+    state.model = null;
+    writeLocal(null);
+    applyConfig();
+    renderSetup();
+    showSample();
+  });
+  el.publicChk.addEventListener('change', function () {
+    if (!state.local) return;
+    state.local.public = el.publicChk.checked;
+    writeLocal(state.local);
+    applyConfig();
+  });
   el.tokenSave.addEventListener('click', function () {
     var v = el.tokenInput.value.trim();
     if (!v) { el.tokenInput.focus(); return; }
@@ -1336,11 +1516,12 @@ if (typeof window !== 'undefined') { window.BotMonitorModel = BotMonitorModel; }
   var rawConfig = '';
   var configNode = document.getElementById('bot-monitor-config');
   if (configNode) rawConfig = configNode.textContent || '';
-  state.config = M.readConfig(rawConfig);
-  state.days = state.config.windowDays || 7;
+  state.base = M.readConfig(rawConfig);
+  state.local = readLocal();
+  applyConfig();
   state.token = readToken();
 
-  if (state.config.configured && state.token) {
+  if (state.config.configured && (state.token || state.config.publicRead)) {
     load();
   } else {
     renderSetup();

@@ -29,3 +29,5 @@ database_id = "REPLACE_WITH_D1_DATABASE_ID"
 # SITE_SLUG_MAP = '{"velnoc.com":"velnoc-com"}'   # host → slug 명시 매핑
 # READ_CORS_ORIGINS = ""                    # 모니터링 미니앱(단일 HTML)을 브라우저에서 열 때, 그 페이지의 출처
 #                                           # 예: "https://velnoc.com,https://내PC이름.local:8080" — 정확히 일치만, '*' 불가
+# PUBLIC_READ_SITES = ""                    # 토큰 없이 집계를 공개할 slug (예: "velnoc-com"). 기본 꺼짐
+#                                           # 목록 밖 slug는 401, 틀린 토큰은 403. 수집 문과는 무관

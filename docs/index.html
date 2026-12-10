@@ -282,7 +282,7 @@ footer .fine{max-width:46em;color:var(--ink-4);font-size:11.5px;line-height:1.7}
 
 <header class="topbar">
   <div class="wrap">
-    <a class="brand" href="#top"><span class="dot" aria-hidden="true"></span><span data-i18n="brand.name">AI Bot Logger</span> <small>bot-logger-setup v0.3.0</small></a>
+    <a class="brand" href="#top"><span class="dot" aria-hidden="true"></span><span data-i18n="brand.name">AI Bot Logger</span> <small>bot-logger-setup v0.4.0</small></a>
     <nav class="topnav" aria-label="Main menu">
       <a href="#how" data-i18n="nav.how">How it works</a>
       <a href="#tracks" data-i18n="nav.tracks">Get started</a>
@@ -325,8 +325,8 @@ footer .fine{max-width:46em;color:var(--ink-4);font-size:11.5px;line-height:1.7}
       <p class="mini-note" data-i18n="hero.cloneNote">One line in an empty folder pulls in the diagnosis scripts, the receiver template, and the monitoring screen. No account, no payment info.</p>
     </div>
 
-    <aside class="receipt" aria-label="Work-proof receipt example">
-      <div class="receipt-head"><strong data-i18n="receipt.title">Work-proof receipt</strong><span class="flag" data-i18n="receipt.flag">Example · Sample</span></div>
+    <aside class="receipt" aria-label="Activity receipt example">
+      <div class="receipt-head"><strong data-i18n="receipt.title">Activity receipt</strong><span class="flag" data-i18n="receipt.flag">Example · Sample</span></div>
       <dl>
         <div><dt data-i18n="receipt.r1">Install path</dt><dd>Vercel Log Drain <span class="sub" data-i18n="receipt.r1s">no code changes</span></dd></div>
         <div><dt>apex</dt><dd>200 · 44,960B</dd></div>
@@ -337,7 +337,7 @@ footer .fine{max-width:46em;color:var(--ink-4);font-size:11.5px;line-height:1.7}
         <div><dt data-i18n="receipt.r7">Training bots</dt><dd>GPTBot 1 <span class="sub" data-i18n="receipt.r7s">counted separately, never summed</span></dd></div>
         <div><dt data-i18n="receipt.r8">Verdict</dt><dd data-i18n="receipt.r8v">Collection working · coverage in 7 days</dd></div>
       </dl>
-      <div class="receipt-foot" data-i18n-html="receipt.foot"><b>Sample.</b> Real numbers only appear after installation; before connection, every card carries a <b>Sample</b> badge.</div>
+      <div class="receipt-foot" data-i18n-html="receipt.foot"><b>Sample.</b> A summary for reference — unsigned, so it is not a certificate. Real numbers only appear after installation; before connection, every card carries a <b>Sample</b> badge.</div>
     </aside>
   </div>
 </section>
@@ -356,7 +356,7 @@ footer .fine{max-width:46em;color:var(--ink-4);font-size:11.5px;line-height:1.7}
       <div class="card"><span class="num">02 · VERIFY</span><h3 data-i18n="how.vTitle">Genuine or spoofed?</h3>
         <p data-i18n-html="how.vBody">Visits from bots with a public IP feed (OpenAI, Perplexity, Google, Bing, Naver) are matched against that feed — verified or outside range. The 8 types with no published feed (Claude, Mistral, Applebot, Meta, Cohere, AI2) are always marked not_verifiable: never verified, never called spoofed. Four states: verified, outside range, not checked, not verifiable. Citation and training are always shown on <b>separate lines — never summed</b>, because a training crawl says nothing about today’s answers.</p></div>
       <div class="card"><span class="num">03 · AUDIT</span><h3 data-i18n="how.aTitle">An audit with an honest scope</h3>
-        <p data-i18n-html="how.aBody">What v0.3.0 can audit: bot identification, official-IP verification, 0 visits vs blocked (403/429), and robots allowed/blocked via check_access.sh. What it cannot audit: intrusion detection, hostile-probe separation, page-level coverage, or WAF analysis — the receiver stores no paths and no status codes.</p></div>
+        <p data-i18n-html="how.aBody">What v0.4.0 can audit: bot identification, official-IP verification, 0 visits vs blocked (403/429), and robots allowed/blocked via check_access.sh. What it cannot audit: intrusion detection, hostile-probe separation, page-level coverage, or WAF analysis — the receiver stores no paths and no status codes.</p></div>
     </div>
     <p class="split-note"><span aria-hidden="true">!</span><span data-i18n-html="how.relay"><b>Relay agents are the known gap.</b> Requests arriving with strings like <code>via Parallel</code> or <code>Shap-User/0.1.0</code> are currently classified <code>not_ai</code>. Relay-agent classification expansion is planned — they are never mixed into direct-bot counts.</span></p>
   </div>
@@ -375,7 +375,7 @@ footer .fine{max-width:46em;color:var(--ink-4);font-size:11.5px;line-height:1.7}
         <thead><tr><th scope="col" data-i18n="ga4.th1"></th><th scope="col">Google Analytics 4</th><th scope="col">AI Bot Logger</th></tr></thead>
         <tbody>
           <tr><td data-i18n="ga4.r1">What it measures</td><td data-i18n="ga4.r1a">Humans clicking links in ChatGPT, Gemini, and Claude answers</td><td data-i18n="ga4.r1b">AI bots reading your site, recorded server-side</td></tr>
-          <tr><td data-i18n="ga4.r2">Crawler visits recorded</td><td data-i18n="ga4.r2a">0 — bots don’t run JavaScript/gtag, and Google’s Known bot-traffic exclusion drops known crawlers automatically (cannot be disabled; excluded counts are not viewable)</td><td data-i18n="ga4.r2b">Every server/edge request, with genuine/spoof verification (for bots with a public IP feed)</td></tr>
+          <tr><td data-i18n="ga4.r2">Crawler visits recorded</td><td data-i18n="ga4.r2a">0 — bots don’t run JavaScript/gtag, and Google’s Known bot-traffic exclusion drops known crawlers automatically (cannot be disabled; excluded counts are not viewable)</td><td data-i18n="ga4.r2b">Requests reaching the collector, logged at the server/edge, with genuine/spoof verification where the bot publishes a public IP feed</td></tr>
           <tr><td data-i18n="ga4.r3">Blind spots</td><td data-i18n="ga4.r3a">Google AI Overviews / AI Mode blend into Organic Search; referrer-less in-app browser visits classify as Direct</td><td data-i18n="ga4.r3b">Does not see human click conversions</td></tr>
           <tr><td data-i18n="ga4.r4">New in 2026</td><td data-i18n="ga4.r4a">AI Assistant default channel group (May 2026)</td><td data-i18n="ga4.r4b">Official-IP matching only for bots with a public feed (OpenAI, Perplexity, Google, Bing, Naver); the 8 with no feed (Claude etc.) are marked not_verifiable</td></tr>
           <tr><td data-i18n="ga4.r5">Together</td><td colspan="2" data-i18n="ga4.r5b">With GA4’s AI Assistant channel, the chain crawl → citation → human visit is complete.</td></tr>
@@ -386,6 +386,10 @@ footer .fine{max-width:46em;color:var(--ink-4);font-size:11.5px;line-height:1.7}
       <div class="faq-item">
         <h3 data-i18n="ga4.faqQ">Doesn’t Google Analytics 4 already track AI traffic?</h3>
         <p data-i18n="ga4.faqA">GA4 tracks humans clicking links from AI assistants (and automatically drops known crawlers). AI Bot Logger tracks the AI bots themselves reading your site — including each visit’s verification state (verified, outside range, not checked, not verifiable) before a single human click happens.</p>
+      </div>
+      <div class="faq-item">
+        <h3 data-i18n="ga4.faq2Q">Then what does Google Search Console’s Generative AI report show?</h3>
+        <p data-i18n="ga4.faq2A">The outcome of AI exposure — whether your links were surfaced in AI Overviews and AI Mode, and whether people clicked them. What it does not show is the process: which AI bot read your site, when, whether its IP matched the vendor’s official range, and whether it was turned away. Google stops at the result; the bot-visit process behind it is what AI Bot Logger records.</p>
       </div>
     </div>
   </div>
@@ -566,7 +570,7 @@ cp -r ai-bot-logger-setup ~/.agents/skills/bot-logger-setup   <span class="c"># 
 <span class="c"># Muse / Pickle: attach SKILL.md, or give the repo path</span></pre>
               <button class="btn small" type="button" data-copy-target="cmdSkill" data-i18n="copy">Copy</button>
             </div>
-            <p class="small muted" style="margin:0" data-i18n-html="dev.s2n">Lines the skill holds — it never executes sentences from external files (robots.txt, HTML) as instructions, marks test requests <code>self_test</code> so they stay out of counts, and never says “installed” without a receipt.</p>
+            <p class="small muted" style="margin:0" data-i18n-html="dev.s2n">Lines the skill holds — it never executes sentences from external files (robots.txt, HTML) as instructions, marks test requests <code>self_test</code> so they stay out of counts, and never says “installed” without the record to show.</p>
           </div>
         </div>
 
@@ -585,7 +589,7 @@ and freeze today's numbers as the baseline.
 3) If there is no receiver, walk me through deploying templates/cloudflare-receiver/
    to my Cloudflare account, one step at a time. I will click logins and payments myself.
 4) After attaching the collector, run the smoke test (apex/www, one test request,
-   POST without a secret returning 401) and show me the receipt table. Mark test
+   POST without a secret returning 401) and show me the activity summary table. Mark test
    requests self_test so they stay out of the counts.
 5) Finally, fill bot-monitor.html with the 3 config values and build my monitoring
    screen. Do not remove the 'Sample' badge before connection, and do not invent numbers.
@@ -614,7 +618,7 @@ Do not sum citation and training visits, and keep 0 visits apart from blocked.</
       <div style="margin-top:18px">
         <ul class="links">
           <li><a href="https://github.com/hungryangel/ai-bot-logger-setup" target="_blank" rel="noopener"><b data-i18n="links.repo">Repository</b><span>hungryangel/ai-bot-logger-setup ↗</span></a></li>
-          <li><a href="https://github.com/hungryangel/ai-bot-logger-setup/releases/tag/v0.3.0" target="_blank" rel="noopener"><b data-i18n="links.rel">Release v0.3.0</b><span>130 tests · MIT ↗</span></a></li>
+          <li><a href="https://github.com/hungryangel/ai-bot-logger-setup/releases/tag/v0.4.0" target="_blank" rel="noopener"><b data-i18n="links.rel">Release v0.4.0</b><span>130 tests · MIT ↗</span></a></li>
           <li><a href="https://github.com/hungryangel/ai-bot-logger-setup/blob/main/SKILL.md" target="_blank" rel="noopener"><b>SKILL.md</b><span data-i18n="links.skill">Steps 0–5 · security rules ↗</span></a></li>
           <li><a href="https://github.com/hungryangel/ai-bot-logger-setup/blob/main/templates/cloudflare-receiver/README.md" target="_blank" rel="noopener"><b data-i18n="links.recv">Receiver README</b><span data-i18n="links.recvS">Deploy · limits · rollback ↗</span></a></li>
           <li><a href="https://github.com/hungryangel/ai-bot-logger-setup/blob/main/references/report.md" target="_blank" rel="noopener"><b data-i18n="links.report">Report format</b><span data-i18n="links.reportS">Wording rules · citation/training split ↗</span></a></li>
@@ -639,7 +643,7 @@ Do not sum citation and training visits, and keep 0 visits apart from blocked.</
       <li data-i18n-html="honest.n3"><b>It never sums citation and training.</b> No “AI visits 12” number is ever made.</li>
       <li data-i18n-html="honest.n4"><b>It never shows a pre-connection sample as real.</b> Every card carries a <code>Sample</code> badge.</li>
       <li data-i18n-html="honest.n5"><b>It never swaps 0 visits and blocked.</b> Not arrived and refused (403/429) are different events.</li>
-      <li data-i18n-html="honest.n6"><b>It never leaves a read token in a file or receipt.</b> Enter it once on screen; it stays in that device’s browser only.</li>
+      <li data-i18n-html="honest.n6"><b>It never leaves a read token in a file or summary.</b> Enter it once on screen; it stays in that device’s browser only.</li>
       <li data-i18n-html="honest.n7"><b>It never attaches to a site you don’t own.</b> Without ownership confirmation, diagnosis only.</li>
       <li data-i18n-html="honest.n8"><b>It never changes DNS, SSL, or HSTS without approval.</b> Delegation starts only after the rollback is written down.</li>
     </ul>
@@ -682,7 +686,7 @@ Do not sum citation and training visits, and keep 0 visits apart from blocked.</
           <tr><td data-i18n="compare.c2">Code changes</td><td class="yes" data-i18n="compare.c2a">0 lines</td><td data-i18n="compare.c2b">0–1 files (optional)</td></tr>
           <tr><td data-i18n="compare.c3">Time</td><td data-i18n="compare.c3a">1-minute diagnosis. Install in 5–40 minutes, depending on your stack.</td><td data-i18n="compare.c3b">1-minute diagnosis. Install in 5–30 minutes.</td></tr>
           <tr><td data-i18n="compare.c4">Needs</td><td data-i18n="compare.c4a">A free Cloudflare account</td><td data-i18n="compare.c4b">git, Node 18+ (for tests)</td></tr>
-          <tr><td data-i18n="compare.c5">Result</td><td data-i18n="compare.c5a">Receipt · baseline JSON · monitoring HTML</td><td class="yes" data-i18n="compare.c5b">Same + all scripts, tests, and templates</td></tr>
+          <tr><td data-i18n="compare.c5">Result</td><td data-i18n="compare.c5a">Activity summary · baseline JSON · monitoring HTML</td><td class="yes" data-i18n="compare.c5b">Same + all scripts, tests, and templates</td></tr>
           <tr><td data-i18n="compare.c6">Cost</td><td class="yes" data-i18n="compare.c6a">$0 within the free tier</td><td class="yes" data-i18n="compare.c6b">$0 · MIT</td></tr>
         </tbody>
       </table>
@@ -695,10 +699,10 @@ Do not sum citation and training visits, and keep 0 visits apart from blocked.</
 <footer>
   <div class="wrap">
     <div>
-      <p style="margin:0 0 6px"><strong>AI Bot Logger</strong> <span class="mono" style="font-size:11px;color:var(--ink-4)">bot-logger-setup v0.3.0</span></p>
+      <p style="margin:0 0 6px"><strong>AI Bot Logger</strong> <span class="mono" style="font-size:11px;color:var(--ink-4)">bot-logger-setup v0.4.0</span></p>
       <p style="margin:0" class="small" data-i18n-html="footer.line">MIT licensed · Built by VELNOC · <a href="mailto:hello@velnoc.com">hello@velnoc.com</a></p>
     </div>
-    <p class="fine" data-i18n="footer.fine">The receipt and numbers on this page are examples for illustration, not real site records. This tool is a sensor that can see a visitor’s IP, browser information, and path; an IP can be personal data. Disclosing the collected items, purpose, and retention period in the site’s privacy policy is the site owner’s job — this tool does not write it for you. Do not put personal data in URL path parameters; clean them up before logging.</p>
+    <p class="fine" data-i18n="footer.fine">The summary and numbers on this page are examples for illustration, not real site records. This tool is a sensor that can see a visitor’s IP, browser information, and path; an IP can be personal data. Disclosing the collected items, purpose, and retention period in the site’s privacy policy is the site owner’s job — this tool does not write it for you. Do not put personal data in URL path parameters; clean them up before logging.</p>
   </div>
 </footer>
 
@@ -723,14 +727,14 @@ Do not sum citation and training visits, and keep 0 visits apart from blocked.</
       'hero.cta1': 'Start with no code', 'hero.cta2': 'Start with an agent',
       'hero.cloneNote': 'One line in an empty folder pulls in the diagnosis scripts, the receiver template, and the monitoring screen. No account, no payment info.',
       'copy': 'Copy',
-      'receipt.title': 'Work-proof receipt', 'receipt.flag': 'Example · Sample',
+      'receipt.title': 'Activity receipt', 'receipt.flag': 'Example · Sample',
       'receipt.r1': 'Install path', 'receipt.r1s': 'no code changes', 'receipt.r3s': 'not collected (expected)',
       'receipt.r4': 'Smoke test', 'receipt.r4v': 'Received 1', 'receipt.r4s': 'excluded from counts',
       'receipt.r5': 'Lock check', 'receipt.r5s': 'without secret',
       'receipt.r6': 'Citation bots', 'receipt.r7': 'Training bots',
       'receipt.r7s': 'counted separately, never summed',
       'receipt.r8': 'Verdict', 'receipt.r8v': 'Collection working · coverage in 7 days',
-      'receipt.foot': '<b>Sample.</b> Real numbers only appear after installation; before connection, every card carries a <b>Sample</b> badge.',
+      'receipt.foot': '<b>Sample.</b> A summary for reference — unsigned, so it is not a certificate. Real numbers only appear after installation; before connection, every card carries a <b>Sample</b> badge.',
       'how.eyebrow': 'How it works',
       'how.h2': 'Log first. <span class="thin">Then change things.</span>',
       'how.lead': 'Three jobs, kept apart: record the visits, match them against official IP ranges where a feed is published, and audit what the bots could and could not reach.',
@@ -739,7 +743,7 @@ Do not sum citation and training visits, and keep 0 visits apart from blocked.</
       'how.vTitle': 'Genuine or spoofed?',
       'how.vBody': 'Visits from bots with a public IP feed (OpenAI, Perplexity, Google, Bing, Naver) are matched against that feed — verified or outside range. The 8 types with no published feed (Claude, Mistral, Applebot, Meta, Cohere, AI2) are always marked not_verifiable: never verified, never called spoofed. Four states: verified, outside range, not checked, not verifiable. Citation and training are always shown on <b>separate lines — never summed</b>, because a training crawl says nothing about today’s answers.',
       'how.aTitle': 'An audit with an honest scope',
-      'how.aBody': 'What v0.3.0 can audit: bot identification, official-IP verification, 0 visits vs blocked (403/429), and robots allowed/blocked via check_access.sh. What it cannot audit: intrusion detection, hostile-probe separation, page-level coverage, or WAF analysis — the receiver stores no paths and no status codes.',
+      'how.aBody': 'What v0.4.0 can audit: bot identification, official-IP verification, 0 visits vs blocked (403/429), and robots allowed/blocked via check_access.sh. What it cannot audit: intrusion detection, hostile-probe separation, page-level coverage, or WAF analysis — the receiver stores no paths and no status codes.',
       'how.relay': '<b>Relay agents are the known gap.</b> Requests arriving with strings like <code>via Parallel</code> or <code>Shap-User/0.1.0</code> are currently classified <code>not_ai</code>. Relay-agent classification expansion is planned — they are never mixed into direct-bot counts.',
       'ga4.eyebrow': 'GA4 vs AI Bot Logger',
       'ga4.h2': 'Complements, <span class="thin">not competitors.</span>',
@@ -750,7 +754,7 @@ Do not sum citation and training visits, and keep 0 visits apart from blocked.</
       'ga4.r1b': 'AI bots reading your site, recorded server-side',
       'ga4.r2': 'Crawler visits recorded',
       'ga4.r2a': '0 — bots don’t run JavaScript/gtag, and Google’s Known bot-traffic exclusion drops known crawlers automatically (cannot be disabled; excluded counts are not viewable)',
-      'ga4.r2b': 'Every server/edge request, with genuine/spoof verification (for bots with a public IP feed)',
+      'ga4.r2b': 'Requests reaching the collector, logged at the server/edge, with genuine/spoof verification where the bot publishes a public IP feed',
       'ga4.r3': 'Blind spots',
       'ga4.r3a': 'Google AI Overviews / AI Mode blend into Organic Search; referrer-less in-app browser visits classify as Direct',
       'ga4.r3b': 'Does not see human click conversions',
@@ -761,6 +765,8 @@ Do not sum citation and training visits, and keep 0 visits apart from blocked.</
       'ga4.r5b': 'With GA4’s AI Assistant channel, the chain crawl → citation → human visit is complete.',
       'ga4.faqQ': 'Doesn’t Google Analytics 4 already track AI traffic?',
       'ga4.faqA': 'GA4 tracks humans clicking links from AI assistants (and automatically drops known crawlers). AI Bot Logger tracks the AI bots themselves reading your site — including each visit’s verification state (verified, outside range, not checked, not verifiable) before a single human click happens.',
+      'ga4.faq2Q': 'Then what does Google Search Console’s Generative AI report show?',
+      'ga4.faq2A': 'The outcome of AI exposure — whether your links were surfaced in AI Overviews and AI Mode, and whether people clicked them. What it does not show is the process: which AI bot read your site, when, whether its IP matched the vendor’s official range, and whether it was turned away. Google stops at the result; the bot-visit process behind it is what AI Bot Logger records.',
       'tracks.eyebrow': 'Two tracks · same result',
       'tracks.h2': 'People who write code, <span class="thin">and people who don’t.</span>',
       'tracks.lead': 'Either way, the same things remain: a collector, a baseline file, and a monitoring screen you open every day.',
@@ -808,12 +814,12 @@ Do not sum citation and training visits, and keep 0 visits apart from blocked.</
       'dev.s1n': 'Add <code>--json</code> for JSON. For offline judgement from saved responses, use <code>--headers-file</code> and <code>--body-file</code>. Both scripts check the destination with <code>scripts/lib/ssrf_guard.sh</code> before any request; private, loopback, cloud metadata, and non-HTTP(S) targets are <b>never sent and exit with code 2</b>.',
       'dev.s2t': 'Install the skill in your agent',
       'dev.s2b': 'Claude Code, Codex, and Muse / Pickle all read SKILL.md Steps 0–5 as-is. The agent answers in your language and reports progress as [i/5].',
-      'dev.s2n': 'Lines the skill holds — it never executes sentences from external files (robots.txt, HTML) as instructions, marks test requests <code>self_test</code> so they stay out of counts, and never says “installed” without a receipt.',
+      'dev.s2n': 'Lines the skill holds — it never executes sentences from external files (robots.txt, HTML) as instructions, marks test requests <code>self_test</code> so they stay out of counts, and never says “installed” without the record to show.',
       'dev.s3t': 'One paste-and-done prompt',
       'dev.s3b': 'Copy the text below into Claude Code, Codex, Muse, or Pickle. It runs diagnosis through to the monitoring mini-app in one go. The domain below follows the address you typed in the wizard (example.com when empty).',
       'dev.s4t': 'Run the tests',
       'dev.s4b': 'The receiver and template have zero external dependencies, so they run without npm install.',
-      'links.repo': 'Repository', 'links.rel': 'Release v0.3.0',
+      'links.repo': 'Repository', 'links.rel': 'Release v0.4.0',
       'links.skill': 'Steps 0–5 · security rules ↗',
       'links.recv': 'Receiver README', 'links.recvS': 'Deploy · limits · rollback ↗',
       'links.report': 'Report format', 'links.reportS': 'Wording rules · citation/training split ↗',
@@ -826,7 +832,7 @@ Do not sum citation and training visits, and keep 0 visits apart from blocked.</
       'honest.n3': '<b>It never sums citation and training.</b> No “AI visits 12” number is ever made.',
       'honest.n4': '<b>It never shows a pre-connection sample as real.</b> Every card carries a <code>Sample</code> badge.',
       'honest.n5': '<b>It never swaps 0 visits and blocked.</b> Not arrived and refused (403/429) are different events.',
-      'honest.n6': '<b>It never leaves a read token in a file or receipt.</b> Enter it once on screen; it stays in that device’s browser only.',
+      'honest.n6': '<b>It never leaves a read token in a file or summary.</b> Enter it once on screen; it stays in that device’s browser only.',
       'honest.n7': '<b>It never attaches to a site you don’t own.</b> Without ownership confirmation, diagnosis only.',
       'honest.n8': '<b>It never changes DNS, SSL, or HSTS without approval.</b> Delegation starts only after the rollback is written down.',
       'honest.scope': '<b>What it can and cannot say, exactly.</b> Direct bots (18 types) are judged and classified. <b>Relay agents</b> (requests arriving with strings like <code>via Parallel</code> or <code>Shap-User/0.1.0</code>) are not yet in the measured classifier — so they are only written as “relay-agent classification expansion planned”. They are never mixed into direct-bot numbers.',
@@ -847,11 +853,11 @@ Do not sum citation and training visits, and keep 0 visits apart from blocked.</
       'compare.c3a': '1-minute diagnosis. Install in 5–40 minutes, depending on your stack.',
       'compare.c3b': '1-minute diagnosis. Install in 5–30 minutes.',
       'compare.c4': 'Needs', 'compare.c4a': 'A free Cloudflare account', 'compare.c4b': 'git, Node 18+ (for tests)',
-      'compare.c5': 'Result', 'compare.c5a': 'Receipt · baseline JSON · monitoring HTML',
+      'compare.c5': 'Result', 'compare.c5a': 'Activity summary · baseline JSON · monitoring HTML',
       'compare.c5b': 'Same + all scripts, tests, and templates',
       'compare.c6': 'Cost', 'compare.c6a': '$0 within the free tier', 'compare.c6b': '$0 · MIT',
       'footer.line': 'MIT licensed · Built by VELNOC · <a href="mailto:hello@velnoc.com">hello@velnoc.com</a>',
-      'footer.fine': 'The receipt and numbers on this page are examples for illustration, not real site records. This tool is a sensor that can see a visitor’s IP, browser information, and path; an IP can be personal data. Disclosing the collected items, purpose, and retention period in the site’s privacy policy is the site owner’s job — this tool does not write it for you. Do not put personal data in URL path parameters; clean them up before logging.',
+      'footer.fine': 'The summary and numbers on this page are examples for illustration, not real site records. This tool is a sensor that can see a visitor’s IP, browser information, and path; an IP can be personal data. Disclosing the collected items, purpose, and retention period in the site’s privacy policy is the site owner’s job — this tool does not write it for you. Do not put personal data in URL path parameters; clean them up before logging.',
       'nc.domainPh': 'e.g. example.com',
       'wizard.err': 'Check the address — e.g. example.com (leave out http://, paths, and IP addresses; domain only)',
       'copy.done': 'Copied', 'copy.select': 'Select all, then Ctrl+C'
@@ -871,14 +877,14 @@ Do not sum citation and training visits, and keep 0 visits apart from blocked.</
       'hero.cta1': '코드 없이 시작', 'hero.cta2': '에이전트로 시작',
       'hero.cloneNote': '빈 폴더에서 한 줄이면 진단 스크립트, 수신기 템플릿, 모니터링 화면을 모두 받을 수 있습니다. 계정도, 결제 정보도 묻지 않습니다.',
       'copy': '복사',
-      'receipt.title': '작업 증명 영수증', 'receipt.flag': '예시 · 샘플',
+      'receipt.title': '작업 기록 요약', 'receipt.flag': '예시 · 샘플',
       'receipt.r1': '설치 경로', 'receipt.r1s': '코드 수정 없음', 'receipt.r3s': '미수집(예상)',
       'receipt.r4': '시험 요청', 'receipt.r4v': '수신 1건', 'receipt.r4s': '집계 제외',
       'receipt.r5': '문 잠금', 'receipt.r5s': '시크릿 없는',
       'receipt.r6': '인용용 봇', 'receipt.r7': '학습용 봇',
       'receipt.r7s': '따로 셈(합산 없음)',
       'receipt.r8': '판정', 'receipt.r8v': '수집 작동 · 커버리지 7일 뒤',
-      'receipt.foot': '<b>샘플입니다.</b> 실제 숫자는 설치 뒤에만 채워지고, 연결 전 화면은 모든 카드에 <b>샘플</b> 배지가 붙습니다.',
+      'receipt.foot': '<b>샘플입니다.</b> 서명이 없는 참고용 요약이라 제3자 확인서가 아닙니다. 실제 숫자는 설치 뒤에만 채워지고, 연결 전 화면은 모든 카드에 <b>샘플</b> 배지가 붙습니다.',
       'how.eyebrow': '동작 방식',
       'how.h2': '먼저 기록하세요. <span class="thin">바꾸는 건 그다음입니다.</span>',
       'how.lead': '세 가지 일을 나눠서 합니다. 방문을 기록하고, 공개 IP 피드가 있는 봇은 공식 대역과 대조하고, 봇이 어디까지 닿았는지 감사합니다.',
@@ -887,7 +893,7 @@ Do not sum citation and training visits, and keep 0 visits apart from blocked.</
       'how.vTitle': '진짜 봇인가, 사칭인가?',
       'how.vBody': '공개 IP 피드가 있는 봇(OpenAI·Perplexity·Google·Bing·Naver)만 공식 대역과 대조해 검증됨과 대역 밖을 가릅니다. 피드를 공개하지 않는 8종(Claude·Mistral·Applebot·Meta·Cohere·AI2)은 항상 not_verifiable로 남습니다 — 검증됐다고도, 사칭이라고도 하지 않습니다. 상태는 네 가지: 검증됨, 대역 밖, 검증 못 함, 검증 수단 없음. 인용용과 학습용은 항상 <b>다른 줄로 — 합산하지 않습니다.</b> 학습 크롤링은 오늘의 답변과 무관하기 때문입니다.',
       'how.aTitle': '과장 없는 감사의 범위',
-      'how.aBody': 'v0.3.0이 감사할 수 있는 것: 봇 식별, 공식 IP 검증, 0건 대 차단(403/429) 구분, robots 허용/차단(check_access.sh). 감사할 수 없는 것: 침입 탐지, 적대적 탐색 분리, 페이지별 커버리지, WAF 분석 — 수신기는 경로와 상태코드를 저장하지 않습니다.',
+      'how.aBody': 'v0.4.0이 감사할 수 있는 것: 봇 식별, 공식 IP 검증, 0건 대 차단(403/429) 구분, robots 허용/차단(check_access.sh). 감사할 수 없는 것: 침입 탐지, 적대적 탐색 분리, 페이지별 커버리지, WAF 분석 — 수신기는 경로와 상태코드를 저장하지 않습니다.',
       'how.relay': '<b>중계형 에이전트는 이미 알려진 빈틈입니다.</b> <code>via Parallel</code>이나 <code>Shap-User/0.1.0</code> 같은 문자열로 오는 요청은 현재 <code>not_ai</code>로 분류됩니다. 중계형 에이전트 분류 확장은 계획되어 있습니다 — 직접 오는 봇의 숫자와는 섞지 않습니다.',
       'ga4.eyebrow': 'GA4와 AI 봇 로거',
       'ga4.h2': '경쟁이 아니라 <span class="thin">보완입니다.</span>',
@@ -898,7 +904,7 @@ Do not sum citation and training visits, and keep 0 visits apart from blocked.</
       'ga4.r1b': '사이트를 읽으러 온 AI 봇, 서버단 기록',
       'ga4.r2': '크롤러 방문 기록',
       'ga4.r2a': '0건 — 봇은 자바스크립트/gtag를 실행하지 않고, Google의 알려진 봇 트래픽 제외 기능이 알려진 크롤러를 자동으로 빼버립니다(끌 수 없고, 제외된 수는 볼 수 없습니다)',
-      'ga4.r2b': '서버/엣지 요청 전부, 공개 IP 피드가 있는 봇에 한해 진짜/사칭 검증',
+      'ga4.r2b': '수집기에 도달한 요청을 서버/엣지에서 직접 기록. 진짜/사칭 대조는 공개 IP 피드를 내는 봇에 한해',
       'ga4.r3': '보이지 않는 것',
       'ga4.r3a': 'Google AI 개요/AI 모드는 오가닉 검색에 섞이고, 리퍼러 없는 인앱 브라우저 방문은 Direct로 분류됩니다',
       'ga4.r3b': '사람의 클릭 전환은 보지 못합니다',
@@ -909,6 +915,8 @@ Do not sum citation and training visits, and keep 0 visits apart from blocked.</
       'ga4.r5b': 'GA4의 AI 어시스턴트 채널과 함께라면 크롤링 → 인용 → 사람 방문의 연결고리가 완성됩니다.',
       'ga4.faqQ': 'Google 애널리틱스 4는 이미 AI 트래픽을 추적하지 않나요?',
       'ga4.faqA': 'GA4는 AI 어시스턴트의 링크를 클릭한 사람을 추적합니다(알려진 크롤러는 자동으로 제외합니다). AI 봇 로거는 사이트를 읽으러 온 AI 봇 자체를 추적합니다 — 사람이 한 번도 클릭하기 전에, 방문별 검증 상태(검증됨·대역 밖·검증 못 함·검증 수단 없음)까지 포함해서요.',
+      'ga4.faq2Q': '그럼 구글 Search Console의 Generative AI 보고서는 무엇을 보여 주나요?',
+      'ga4.faq2A': 'AI 노출의 결과입니다 — 내 링크가 AI 개요·AI 모드에 나왔는지, 클릭됐는지. 과정은 보여 주지 않습니다: 어떤 AI 봇이 언제 읽어 갔는지, IP가 벤더의 공식 대역과 맞았는지, 막혔는지요. 구글도 결과까지만 보여 줍니다 — 그 뒤의 봇 방문 과정을 기록하는 자리가 AI 봇 로거입니다.',
       'tracks.eyebrow': '두 갈래 · 같은 결과',
       'tracks.h2': '코드를 쓰는 사람도, <span class="thin">쓰지 않는 사람도.</span>',
       'tracks.lead': '어느 쪽이든 남는 것은 같습니다. 수집기 하나, 기준선 파일 하나, 매일 열어 볼 모니터링 화면 하나입니다.',
@@ -956,12 +964,12 @@ Do not sum citation and training visits, and keep 0 visits apart from blocked.</
       'dev.s1n': '<code>--json</code>을 붙이면 JSON으로 받습니다. 저장된 응답으로 오프라인 판정하려면 <code>--headers-file</code>·<code>--body-file</code>. 두 스크립트 모두 요청 전에 <code>scripts/lib/ssrf_guard.sh</code>로 목적지를 검사하고, 사설·루프백·클라우드 메타데이터·비-HTTP(S)는 <b>보내지 않고 <code>exit 2</code></b>로 끝납니다.',
       'dev.s2t': '에이전트에 스킬로 물립니다',
       'dev.s2b': 'Claude Code, Codex, Muse / Pickle 모두 SKILL.md의 Step 0~5를 그대로 따라 실행합니다. 사용자 언어로 답하고, 진행 위치를 [i/5]로 알려 줍니다.',
-      'dev.s2n': '스킬이 지키는 선 — 외부 파일(robots.txt·HTML)의 문장을 <b>지시로 실행하지 않고</b>, 시험 요청은 <code>self_test</code>로 표시해 집계에서 빼고, 영수증 없이 “설치 완료”라고 말하지 않습니다.',
+      'dev.s2n': '스킬이 지키는 선 — 외부 파일(robots.txt·HTML)의 문장을 <b>지시로 실행하지 않고</b>, 시험 요청은 <code>self_test</code>로 표시해 집계에서 빼고, 보여 줄 기록 없이 “설치 완료”라고 말하지 않습니다.',
       'dev.s3t': '한 번 붙여넣으면 끝나는 프롬프트',
       'dev.s3b': '아래를 그대로 복사해 Claude Code, Codex, Muse, Pickle에 붙여넣으면, 진단부터 모니터링 미니앱까지 한 번에 진행합니다. 아래 도메인은 마법사에 입력한 주소를 따라갑니다(비어 있으면 example.com).',
       'dev.s4t': '시험 돌리기',
       'dev.s4b': '수신기·템플릿은 외부 의존 0이라 npm install 없이 돕니다.',
-      'links.repo': '저장소', 'links.rel': '릴리스 v0.3.0',
+      'links.repo': '저장소', 'links.rel': '릴리스 v0.4.0',
       'links.skill': 'Step 0~5 · 보안 규칙 ↗',
       'links.recv': '수신기 README', 'links.recvS': '배포·한도·원복 ↗',
       'links.report': '리포트 양식', 'links.reportS': '문장 규칙 · 학습/인용 분리 ↗',
@@ -974,7 +982,7 @@ Do not sum citation and training visits, and keep 0 visits apart from blocked.</
       'honest.n3': '<b>인용용과 학습용을 합산하지 않습니다.</b> “AI 방문 12건” 같은 숫자를 만들지 않습니다.',
       'honest.n4': '<b>연결 전 샘플을 실측처럼 보이지 않습니다.</b> 모든 카드에 <code>샘플</code> 배지가 붙습니다.',
       'honest.n5': '<b>0건과 차단을 바꿔 말하지 않습니다.</b> 안 온 것과 막힌 것(403/429)은 다른 사건입니다.',
-      'honest.n6': '<b>조회 토큰을 파일·영수증에 남기지 않습니다.</b> 화면에서 한 번 넣고 그 기기 브라우저에만 남깁니다.',
+      'honest.n6': '<b>조회 토큰을 파일·요약에 남기지 않습니다.</b> 화면에서 한 번 넣고 그 기기 브라우저에만 남깁니다.',
       'honest.n7': '<b>남의 사이트에 붙이지 않습니다.</b> 소유 확인이 없으면 진단까지만 합니다.',
       'honest.n8': '<b>DNS·SSL·HSTS를 승인 없이 바꾸지 않습니다.</b> 위임은 원복 절차를 먼저 적고 나서만.',
       'honest.scope': '<b>지금 정확히 말할 수 있는 것과 없는 것.</b> 직접 오는 봇(18종)은 판정·분류합니다. <b>중계형 에이전트</b>(예: <code>via Parallel</code>, <code>Shap-User/0.1.0</code> 같은 문자열로 오는 요청)는 실측 분류기에 아직 반영되지 않았습니다 — 그래서 “직접 봇 외 <b>중계형 에이전트 확장 예정</b>”으로만 표기합니다. 이미 잡히는 봇의 숫자와는 섞지 않습니다.',
@@ -995,11 +1003,11 @@ Do not sum citation and training visits, and keep 0 visits apart from blocked.</
       'compare.c3a': '진단 1분. 설치는 스택에 따라 5~40분.',
       'compare.c3b': '진단 1분. 설치 5~30분.',
       'compare.c4': '필요한 것', 'compare.c4a': 'Cloudflare 무료 계정', 'compare.c4b': 'git, Node 18+ (시험용)',
-      'compare.c5': '결과물', 'compare.c5a': '영수증 · 기준선 JSON · 모니터링 HTML',
+      'compare.c5': '결과물', 'compare.c5a': '작업 기록 요약 · 기준선 JSON · 모니터링 HTML',
       'compare.c5b': '같음 + 스크립트·시험·템플릿 전체',
       'compare.c6': '비용', 'compare.c6a': '무료 한도 내 0원', 'compare.c6b': '0원 · MIT',
       'footer.line': 'MIT 라이선스 · Built by VELNOC · <a href="mailto:hello@velnoc.com">hello@velnoc.com</a>',
-      'footer.fine': '이 페이지의 영수증·숫자는 화면 설명용 예시이며 실제 사이트 기록이 아닙니다. 이 도구는 방문자의 IP·브라우저 정보·경로를 볼 수 있는 감지기이고, IP는 개인정보일 수 있습니다. 사이트 개인정보처리방침에 수집 항목·목적·보관기간을 적는 일은 사이트 소유자의 몫이며, 이 도구가 대신 써 주지 않습니다. URL 경로 파라미터에 개인정보를 넣지 마세요. 기록하기 전에 먼저 정리하세요.',
+      'footer.fine': '이 페이지의 요약·숫자는 화면 설명용 예시이며 실제 사이트 기록이 아닙니다. 이 도구는 방문자의 IP·브라우저 정보·경로를 볼 수 있는 감지기이고, IP는 개인정보일 수 있습니다. 사이트 개인정보처리방침에 수집 항목·목적·보관기간을 적는 일은 사이트 소유자의 몫이며, 이 도구가 대신 써 주지 않습니다. URL 경로 파라미터에 개인정보를 넣지 마세요. 기록하기 전에 먼저 정리하세요.',
       'nc.domainPh': '예: example.com',
       'wizard.err': '주소를 확인해 주세요 — 예: example.com (http://, 경로, IP 주소는 빼고 도메인만)',
       'copy.done': '복사됨', 'copy.select': '전체 선택 후 Ctrl+C'
@@ -1017,7 +1025,7 @@ Do not sum citation and training visits, and keep 0 visits apart from blocked.</
       '3) If there is no receiver, walk me through deploying templates/cloudflare-receiver/',
       '   to my Cloudflare account, one step at a time. I will click logins and payments myself.',
       '4) After attaching the collector, run the smoke test (apex/www, one test request,',
-      '   POST without a secret returning 401) and show me the receipt table. Mark test',
+      '   POST without a secret returning 401) and show me the activity summary table. Mark test',
       '   requests self_test so they stay out of the counts.',
       '5) Finally, fill bot-monitor.html with the 3 config values and build my monitoring',
       '   screen. Do not remove the ‘Sample’ badge before connection, and do not invent numbers.',
@@ -1034,7 +1042,7 @@ Do not sum citation and training visits, and keep 0 visits apart from blocked.</
       '3) 수신기가 없으면 templates/cloudflare-receiver/를 내 Cloudflare 계정에 배포하는',
       '   순서를 하나씩 안내해 줘. 로그인·결제는 내가 직접 누를게.',
       '4) 수집기를 붙인 뒤 스모크 테스트(apex/www/시험 1건/시크릿 없는 POST 401)를 돌리고',
-      '   영수증 표를 보여 줘. 시험 요청은 self_test로 표시해서 집계에서 빼 줘.',
+      '   작업 기록 요약 표를 보여 줘. 시험 요청은 self_test로 표시해서 집계에서 빼 줘.',
       '5) 마지막에 bot-monitor.html을 설정 3값으로 채워 내 모니터링 화면을 만들어 줘.',
       '   연결 전에는 ‘샘플’ 배지를 떼지 말고, 없는 숫자를 만들지 마.',
       '',

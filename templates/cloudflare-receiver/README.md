@@ -61,7 +61,7 @@ curl "http://127.0.0.1:8787/__scheduled?cron=0+*/6+*+*+*"
 | 경로 | 인증 | 하는 일 |
 | --- | --- | --- |
 | `POST /api/ingest` (`/ingest` 별칭) | `x-bot-logger-secret` | 이벤트 1건 수집. 틀리면 **401**, 16KB 초과 **413**, 스키마 불일치 **400**, 오래된 타임스탬프 **202 + stale 기록** |
-| `GET /v1/sites/:slug/bot-activity?days=7&date=YYYY-MM-DD` | `Authorization: Bearer` | 목적별 집계. 토큰 없으면 **401**, 틀리면 **403** |
+| `GET /v1/sites/:slug/bot-activity?days=7&date=YYYY-MM-DD` | `Authorization: Bearer` (또는 `PUBLIC_READ_SITES`에 적은 slug) | 목적별 집계. 토큰 없으면 **401**, 틀리면 **403**. 공개 목록에 적힌 slug만 토큰 없이 200 |
 | `OPTIONS /v1/sites/:slug/bot-activity` | 없음(CORS preflight) | `READ_CORS_ORIGINS`에 있는 출처만 **204**. 허용 밖은 403 |
 | `GET /health` | 없음 | `{ok, version, db}` — 시크릿·데이터 없음 |
 | 크론 `0 */6 * * *` | — | 피드 갱신 → 어제 마감 대사 → 92일 정리 |
@@ -167,6 +167,7 @@ curl "http://127.0.0.1:8787/__scheduled?cron=0+*/6+*+*+*"
 | `MAX_EVENT_AGE_SECONDS` | `3600` | 이보다 오래된 타임스탬프는 집계 대신 stale로 기록 |
 | `SITE_SLUG_MAP` | 없음 | `{"velnoc.com":"velnoc"}` — host→slug를 명시로 고정 |
 | `READ_CORS_ORIGINS` | 없음(꺼짐) | 모니터링 미니앱을 브라우저에서 열 때 그 페이지의 출처를 콤마로. 정확히 일치하는 출처만 허용하고 `*`는 받지 않는다. 꺼져 있으면 CORS 헤더가 붙지 않아 브라우저는 읽지 못한다(서버끼리는 그대로 동작) |
+| `PUBLIC_READ_SITES` | 없음(꺼짐) | `velnoc-com` 처럼 **토큰 없이 집계를 공개할 slug** 목록(콤마). 여기 적힌 사이트의 `/bot-activity`만 토큰 없이 200이고, 다른 slug는 그대로 401, 틀린 토큰은 403. 저장되는 것이 집계뿐이라 원문 IP·UA·경로는 이 문이 열려도 나가지 않는다. 수집(POST) 문과는 무관하다 — 이 설정을 켜도 시크릿 없는 POST는 401이다 |
 
 ## 크론이 하는 일 (6시간마다)
 
@@ -216,6 +217,29 @@ npx wrangler deploy
 ```
 
 꺼 두면(기본) 서버·스크립트(`curl`)는 그대로 읽고 브라우저만 막힌다. READ 전용이라 CORS가 열려도 데이터가 바뀌지 않는다.
+
+### 공개 읽기 — 토큰을 채팅·파일에 넘기지 않고 연결하기
+
+공개 페이지(누구나 열 수 있는 데모·랜딩)에 실측 화면을 띄우려면 토큰을 페이지에 심을 수 없다(심으면 파일을 받은 누구나 읽는다). 대신 **읽기만 공개**하는 슬러그를 정한다.
+
+```toml
+# wrangler.toml [vars]
+PUBLIC_READ_SITES = "velnoc-com"          # 이 슬러그의 집계만 토큰 없이 읽힌다
+READ_CORS_ORIGINS = "https://velnoc.com"  # 그 페이지가 열리는 출처
+```
+
+```sh
+npx wrangler deploy
+BASE=https://velnoc-bot-logger.<계정>.workers.dev
+curl -sS -o /dev/null -w 'public %{http_code}\n' "$BASE/v1/sites/velnoc-com/bot-activity?days=1"      # 200
+curl -sS -o /dev/null -w 'other  %{http_code}\n' "$BASE/v1/sites/other-site/bot-activity?days=1"      # 401
+```
+
+- 열리는 것은 **목록에 적은 slug의 집계뿐**이다. 다른 사이트는 그대로 401, 틀린 토큰은 403(조용히 넘기지 않는다).
+- 수집 문(`POST /api/ingest`)은 그대로 `x-bot-logger-secret`이 필요하다. 이 설정으로 열리지 않는다.
+- 공개 범위는 이미 집계뿐이다(원문 IP·UA·경로는 저장하지 않는다). 그래도 "이 숫자를 공개한다"는 결정이므로 기본값은 꺼 둔다.
+- 쓰는 순서: ① 수신기에 위 두 줄을 넣고 배포 → ② 모니터링 화면을 열어 주소·slug를 입력하고 **Public read address**를 체크 → ③ `Live (velnoc.com)`으로 전환. 토큰은 어디에도 남지 않는다.
+- 실측 숫자는 수신기가 답한 값만 보여 준다. 공개 전에 `?days=7` 응답을 사람이 한 번 읽어 보는 것이 마지막 확인이다.
 
 ## 원복
 

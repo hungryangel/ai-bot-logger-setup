@@ -13,7 +13,7 @@ description: >-
   template (templates/cloudflare-receiver/) that runs without any server of the user's own.
   Finishes by generating the user's own one-file AI bot monitoring mini-app/dashboard
   (templates/mini-app/bot-monitor.html) from that receiver's read API.
-version: 0.3.0
+version: 0.4.0
 license: MIT
 ---
 
@@ -393,6 +393,21 @@ sitemap     8개 URL / 방문 확인 0개 → 미측정
 npx wrangler deploy
 ```
 
+### 3-2-1. 연결 정보 — 토큰을 채팅에 받지 않는다
+
+사용자에게 필요한 것은 **공개 정보 두 가지와 하나의 결정**뿐이다: 수신기 기준 주소(예: `https://velnoc-bot-logger.<계정>.workers.dev`), 사이트 slug(`velnoc-com`), 그리고 그 수신기가 **공개 읽기를 여는지** 여부. 토큰 값은 받지 않는다.
+
+| 순서 | 사용자가 하는 일 | 에이전트가 하는 일 |
+| --- | --- | --- |
+| 1 | 화면을 연다 | 수신기 `READ_CORS_ORIGINS`에 그 페이지 출처를 넣고 배포 |
+| 2 | **Receiver base address**·**Site slug** 입력 | — (파일은 건드리지 않는다) |
+| 3 | 공개 읽기면 **Public read address** 체크, 아니면 토큰을 비밀번호 칸에 직접 입력 | 토큰을 채팅·노션·화면 캡처·파일에 남기지 않는다 |
+| 4 | `Live (호스트)`를 누른다 | 응답이 `schema_version 1.0`인지, 배지가 `실측 연결됨`인지 확인 |
+
+- 공개 페이지(누구나 열 수 있는 데모·랜딩)는 토큰을 심을 수 없다. 수신기 `PUBLIC_READ_SITES = "velnoc-com"`으로 **읽기만** 열고 화면에서 Public read address를 켠다. 수집 문(`POST /api/ingest`)은 그대로 잠겨 있다.
+- 응답 형식이 다르면(다른 수신기·다른 `schema_version`) 화면은 `응답 형식이 다름`으로 멈춘다. 없는 숫자를 채워 넣지 않는다.
+- 연결 진단 순서: `offline`(주소·CORS) → `unauthorized`(토큰 없음·공개 아님) → `forbidden`(토큰 틀림) → `not_found`(slug 틀림) → `schema`(다른 수신기).
+
 ### 3-3. 보여 주는 것 / 보여 주지 않는 것
 
 | 보여 준다 | 보여 주지 않는다 (수신기가 저장하지 않아서, 혹은 합산이 뜻이 없어서) |
@@ -400,11 +415,11 @@ npx wrangler deploy
 | **AI 인용용** 헤드라인 + 검증됨/대역 밖/검증 못 함/검증 수단 없음 분리 | 봇별 검증 비율(응답은 봇별 **합계**만 준다) |
 | 학습용·전통 검색·집계 제외를 **각각 다른 줄**로 | 목적을 더한 "AI 방문 N건" |
 | 봇별 방문 수, 7일 막대(인용용·학습용 다른 색) | 403/429 차단, 페이지별 순위, 커버리지 갭, 적대적 접근(`/.env`·`/wp-admin` 스캔) |
-| 복사·저장되는 **"작업 증명 영수증"** | 방문객 IP·UA·방문 경로(처음부터 저장하지 않는다) |
+| 복사·저장되는 **"작업 기록 요약"**(Activity receipt, 서명 없는 참고용) | 방문객 IP·UA·방문 경로(처음부터 저장하지 않는다) |
 
 - 연결 전에는 **모든 카드에 `샘플` 배지**가 붙고 배너가 "실제 기록이 아니다"라고 말한다. 샘플을 실측처럼 두는 것은 이 패키지에서 금지다.
 - 0건은 "아직 안 옴"으로 쓰고 차단으로 바꿔 말하지 않는다. 빈 기록이면 화면이 그렇게 적는다.
-- 영수증에는 토큰·IP·경로가 들어가지 않는다. 그 파일을 공유해도 수집 기록 원문은 나가지 않는다.
+- 작업 기록 요약에는 토큰·IP·경로가 들어가지 않는다. 그 파일을 공유해도 수집 기록 원문은 나가지 않는다.
 
 ### 3-4. 환경별 주의 (정직하게 말한다)
 

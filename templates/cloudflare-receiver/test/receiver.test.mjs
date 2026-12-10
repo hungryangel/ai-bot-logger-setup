@@ -544,7 +544,7 @@ test('cors: preflight(OPTIONS)는 토큰 없이 204, 허용 밖 Origin은 403', 
   assert.equal(bad.headers.get('access-control-allow-origin'), null);
 });
 
-test('cors: "*"는 허용하지 않고, 토큰 없는 읽기는 CORS가 열려 있어도 401이다', async () => {
+test('cors: "*"는 허용하지 않고, 토큰 없는 읽기는 PUBLIC_READ_SITES 밖이면 401이다', async () => {
   const env = makeEnv({ READ_CORS_ORIGINS: '*' });
   const app = makeApp();
   const any = await get(app, env, '/v1/sites/example-com/bot-activity', {
@@ -559,6 +559,32 @@ test('cors: "*"는 허용하지 않고, 토큰 없는 읽기는 CORS가 열려 �
   assert.equal(noToken.status, 401);
   assert.equal(noToken.headers.get('access-control-allow-origin'), 'https://dash.example.com');
   assert.equal(noToken.headers.get('www-authenticate'), 'Bearer');
+
+  // PUBLIC_READ_SITES — 적힌 슬러그만 토큰 없이 열린다(공개 페이지용). 그 밖은 그대로 401,
+  // 틀린 토큰을 실어 보내면 403, 수집(POST) 문은 이 설정과 무관하게 잠겨 있다.
+  const envPublic = makeEnv({ READ_CORS_ORIGINS: 'https://dash.example.com', PUBLIC_READ_SITES: 'example-com, velnoc-com' });
+  const open = await get(app, envPublic, '/v1/sites/example-com/bot-activity', {
+    headers: { origin: 'https://dash.example.com' },
+  });
+  assert.equal(open.status, 200);
+  assert.equal(open.headers.get('access-control-allow-origin'), 'https://dash.example.com');
+  const openBody = await jsonOf(open);
+  assert.equal(openBody.schema_version, '1.0');
+  assert.equal(openBody.summary.ai_citation.total, 0);
+  assert.equal(openBody.total, undefined, '공개 읽기도 합산 숫자를 만들지 않는다');
+
+  const otherSlug = await get(app, envPublic, '/v1/sites/not-listed/bot-activity', {
+    headers: { origin: 'https://dash.example.com' },
+  });
+  assert.equal(otherSlug.status, 401, '목록에 없는 슬러그는 토큰 없이 열지 않는다');
+
+  const wrongToken = await get(app, envPublic, '/v1/sites/example-com/bot-activity', {
+    headers: { authorization: 'Bearer wrong-token', origin: 'https://dash.example.com' },
+  });
+  assert.equal(wrongToken.status, 403, '틀린 토큰은 공개 슬러그에서도 403으로 알린다');
+
+  const ingestStillClosed = await post(app, envPublic, { schema: 'velnoc.bot_event.v1' }, { headers: { 'x-bot-logger-secret': '' } });
+  assert.equal(ingestStillClosed.status, 401, '공개 읽기 설정은 수집 문을 열지 않는다');
 });
 
 // ─────────────────────────────────────────────────────────────

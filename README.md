@@ -13,7 +13,7 @@ URL 하나만 넣으면 무엇으로 만든 사이트인지 스스로 알아내�
 
 - 체험 + 오픈소스 안내 페이지 — https://hungryangel.github.io/ai-bot-logger-setup/
 - 저장소 — https://github.com/hungryangel/ai-bot-logger-setup
-- 릴리스 — https://github.com/hungryangel/ai-bot-logger-setup/releases/tag/v0.3.0
+- 릴리스 — https://github.com/hungryangel/ai-bot-logger-setup/releases/tag/v0.4.0
 - 모니터링 화면 체험(샘플) — https://hungryangel.github.io/ai-bot-logger-setup/demo/bot-monitor.html
 
 ---
@@ -45,7 +45,7 @@ URL 하나만 넣으면 무엇으로 만든 사이트인지 스스로 알아내�
 | 설치 영수증 | `apex 200 / www 308 미수집 / 시험 1건 수신 / OAI-SearchBot 2건` |
 | 기준선 파일 | `baseline.json` — 7일 뒤 비교의 유일한 기준 |
 | 수신기(없을 때) | `templates/cloudflare-receiver/` — 무료 Worker+D1+6시간 크론을 그 계정에 1분 배포 |
-| 모니터링 화면 | `templates/mini-app/bot-monitor.html` — 설정 3값만 치환하면 끝나는 단일 HTML (v0.3.0)
+| 모니터링 화면 | `templates/mini-app/bot-monitor.html` — 설정 3값만 치환하면 끝나는 단일 HTML (v0.4.0)
 
 ## 두 트랙
 
@@ -87,7 +87,7 @@ grep -c '{{' velnoc-bot-monitor.html     # 0 이어야 한다
 ```
 
 - **두 용도, 같은 파일** — ① 바이브코딩으로 새 사이트를 만들 때는 `public/`에 넣어 기본 탑재(사이트와 함께 뜬다) ② 아임웹·카페24처럼 코드를 못 고치는 사이트는 파일만 따로 열어 무수정 연결.
-- **보여 주는 것** — AI 인용용 헤드라인(검증됨/대역 밖/검증 못 함/검증 수단 없음 분리), 학습용·전통검색 다른 줄, 봇별 방문, 7일 막대, 복사되는 **작업 증명 영수증**.
+- **보여 주는 것** — AI 인용용 헤드라인(검증됨/대역 밖/검증 못 함/검증 수단 없음 분리), 학습용·전통검색 다른 줄, 봇별 방문, 7일 막대, 복사되는 **작업 기록 요약(Activity receipt)**.
 - **보여 주지 않는 것** — 목적 합산, 페이지별 순위, 403/429 차단, 적대적 접근(`/.env` 스캔) — 수신기가 경로·상태코드를 저장하지 않는다. 그래서 화면이 “없는 숫자”를 만들지 않는다.
 - **연결 전** — 모든 카드에 `샘플` 배지와 “실제 기록 아님” 배너. 샘플을 실측처럼 보이게 두지 않는다.
 - **토큰** — HTML에 심지 않는다. 화면에서 한 번 붙여넣고 그 기기 브라우저 저장소에만 남긴다.

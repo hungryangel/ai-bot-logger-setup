@@ -304,7 +304,8 @@ test('영수증: 복사용 문장이 목적별로 갈라져 있고 합산 표기
   const model = M.buildModel({ config: config(), response, dailies, now: NOW });
   const text = M.receiptText(model);
 
-  assert.match(text, /AI bot work proof — velnoc-com/);
+  assert.match(text, /AI bot activity receipt — velnoc-com/);
+  assert.match(text, /Summary only: unsigned, not an official certificate/, '영수증은 서명 없는 참고용 요약임을 문장으로 밝힌다');
   assert.match(text, /Period 2026-12-04 ~ 2026-12-10 \(7 days · Asia\/Seoul\)/);
   assert.match(text, /\[Citation\] 2 bots · 3 visits/);
   assert.match(text, /Training 2 bots · 2 visits/);
@@ -338,6 +339,21 @@ test('경계: 치환 전 설정은 미연결로 판정한다 (가짜 실측을 �
   assert.equal(ok.apiBaseUrl, 'https://logger.example.workers.dev', '끝 슬래시는 떼어 낸다');
   assert.equal(M.activityUrl(ok, 7), 'https://logger.example.workers.dev/v1/sites/velnoc-com/bot-activity?days=7');
   assert.equal(M.activityUrl(ok, 1, '2026-12-09'), 'https://logger.example.workers.dev/v1/sites/velnoc-com/bot-activity?days=1&date=2026-12-09');
+
+  // 브라우저 로컬 연결 — 파일이 비워 둔 자리만 채우고, 공개 읽기 표시를 그대로 옮긴다.
+  // 파일에 토큰·주소를 심지 않고도 'Sample / Live (host)'를 오가는 경로가 여기다.
+  const local = M.withLocal(raw, { endpoint: 'https://velnoc.example.org', slug: 'velnoc-com', public: true });
+  assert.equal(local.configured, true);
+  assert.equal(local.publicRead, true);
+  assert.equal(local.apiBaseUrl, 'https://velnoc.example.org');
+  assert.equal(M.activityUrl(local, 7), 'https://velnoc.example.org/v1/sites/velnoc-com/bot-activity?days=7');
+  assert.equal(M.liveLabel(local), 'Live (velnoc.example.org)');
+  assert.equal(M.liveLabel(M.readConfig({})), 'Live', '주소가 없으면 호스트 이름을 만들지 않는다');
+  const kept = M.withLocal(ok, {});
+  assert.equal(kept.apiBaseUrl, ok.apiBaseUrl, '로컬 값이 없으면 파일 값이 그대로 남는다');
+  assert.equal(kept.publicRead, false, '공개 읽기는 명시했을 때만 켜진다');
+  const badLocal = M.withLocal(raw, { endpoint: 'ftp://nope.example', slug: 'velnoc-com' });
+  assert.equal(badLocal.configured, false, 'http(s)가 아닌 주소는 요청을 만들지 않는다');
 });
 
 test('경계: 이상한 입력은 slug·주소를 비워 요청을 만들지 않는다', () => {

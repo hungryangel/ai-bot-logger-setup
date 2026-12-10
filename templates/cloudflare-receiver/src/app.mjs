@@ -66,6 +66,12 @@ function readConfig(env = {}) {
       .split(',')
       .map((s) => s.trim())
       .filter((s) => s && s !== '*'),
+    // 공개 읽기를 허용할 슬러그 목록(기본 없음 = 전부 토큰 필요). 여기 적힌 슬러그의
+    // 집계만 토큰 없이 읽힌다 — 원문 IP·UA·경로는 설계상 저장되지 않는다.
+    publicReadSites: String(env.PUBLIC_READ_SITES || '')
+      .split(',')
+      .map((s) => s.trim())
+      .filter((s) => /^[a-z0-9][a-z0-9-]{0,63}$/.test(s)),
   };
 }
 
@@ -320,10 +326,15 @@ async function activityPayload(request, env, cfg, slug, url, nowDate) {
   if (request.method !== 'GET') return error('method_not_allowed', 405, { allow: 'GET' });
   if (!cfg.readToken) return error('receiver_not_configured', 503);
 
+  // 토큰이 있으면 검사한다(틀리면 403 — 조용히 넘기지 않는다).
+  // 토큰이 없으면 PUBLIC_READ_SITES에 적힌 슬러그만 연다. 그 밖은 401.
   const header = request.headers.get('authorization') || '';
   const match = /^Bearer\s+(.+)$/i.exec(header.trim());
-  if (!match) return error('unauthorized', 401, {}, { 'www-authenticate': 'Bearer' });
-  if (!(await timingSafeEqual(match[1], cfg.readToken))) return error('forbidden', 403, {}, { 'www-authenticate': 'Bearer' });
+  if (match) {
+    if (!(await timingSafeEqual(match[1], cfg.readToken))) return error('forbidden', 403, {}, { 'www-authenticate': 'Bearer' });
+  } else if (!cfg.publicReadSites.includes(slug)) {
+    return error('unauthorized', 401, {}, { 'www-authenticate': 'Bearer' });
+  }
 
   const db = env.DB;
   if (!db) return error('receiver_not_configured', 503);
