@@ -1,0 +1,18 @@
+HTTP/2 200 
+server: CloudFront
+content-type: text/html; charset=utf-8
+date: Wed, 09 Dec 2026 15:23:55 GMT
+pragma: no-cache
+cache-control: no-cache, must-revalidate
+vary: Accept-Encoding
+p3p: CP="NOI CURa ADMa DEVa TAIa OUR DELa BUS IND PHY ONL UNI COM NAV INT DEM PRE"
+set-cookie: IMWEBVSSID=nfkujtr4ka9g97erdu2lecvp3vfgthvme371c31jqs63bpdqkurt83dssksd543sq14krjv667vi8vr7pivn82qe6slihc8bbei4bg3; path=/; SameSite=None; Secure=true; domain=imweb.me; HttpOnly
+set-cookie: al=KR; expires=Tue, 05-Oct-2027 15:23:55 GMT; Max-Age=25920000; path=/; domain=mogwabakery-sample.imweb.me; HttpOnly
+set-cookie: _imweb_login_state=N; path=/
+expires: Thu, 19 Nov 1981 08:52:00 GMT
+x-cache: Miss from cloudfront
+via: 1.1 fbb003dfc0617e3e058e3dac791dfd5a.cloudfront.net (CloudFront)
+x-amz-cf-pop: SEA900-P10
+x-amz-cf-id: wFZW1UsnIUUMpyQPBz0Y-vkZryuiDSsHmrc4wF57eYJIU-9Se8VqlQ==
+x-xss-protection: 1
+

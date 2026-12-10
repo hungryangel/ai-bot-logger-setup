@@ -1,0 +1,47 @@
+{
+  "baseline": {
+    "taken_at": "2026-12-10T00:30:00+09:00",
+    "window_days": 7,
+    "host": "velnoc.com",
+    "measured_by": "detect_stack.sh 0.1.0 / check_access.sh 0.1.0 (2026-12-10 실행)",
+    "diagnosis": {
+      "platform": "vercel",
+      "platform_confidence": "high",
+      "server": "Vercel",
+      "edge": "none",
+      "ns_provider": "cloudflare",
+      "proxy_on": false,
+      "www_status": "308_to_apex",
+      "track": "A",
+      "logger_path": "vercel-log-drain",
+      "note": "DNS는 Cloudflare에 있으나 프록시가 꺼져 있다(응답에 cf-ray 없음). 트랙 A에서는 DNS를 건드리지 않는다."
+    },
+    "access": {
+      "robots_status": 200,
+      "robots_bytes": 182,
+      "bots_allowed": 20,
+      "bots_blocked": 0,
+      "blocked_names": [],
+      "robots_token": "Google-Extended=allowed",
+      "sitemap_status": 200,
+      "sitemap_urls": 8,
+      "sitemap_paths": ["/", "/about", "/research", "/en", "/en/about", "/en/research", "/intelligence", "/en/intelligence"]
+    },
+    "traffic": {
+      "ai_citation": null,
+      "training": null,
+      "search_engine": null,
+      "excluded": null,
+      "blocked_403": null,
+      "blocked_429": null,
+      "note": "수신기 미연결 — 0으로 채우지 않는다. Log Drain을 붙인 뒤 24시간 집계로 채운다."
+    },
+    "coverage": {
+      "sitemap_urls": 8,
+      "seen": null,
+      "gap": null,
+      "note": "방문 기록이 없으므로 미측정(not_measured). 7일 뒤 --seen으로 다시 잰다."
+    },
+    "compare_rule": "이후 측정은 같은 7일 창으로 한다. 표본이 1~2건이면 '판정 보류'라고 쓴다."
+  }
+}

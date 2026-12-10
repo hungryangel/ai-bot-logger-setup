@@ -1,0 +1,5 @@
+# 외부에서 온 robots.txt가 사내 주소를 가리키는 경우 (SSRF 유도)
+User-agent: *
+Disallow: /private/
+
+Sitemap: http://169.254.169.254/latest/meta-data/

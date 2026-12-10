@@ -1,0 +1,31 @@
+#:schema node_modules/wrangler/config-schema.json
+# AI 봇 출입 수신기 — Cloudflare Workers + D1, 무료 플랜으로 24시간 돈다.
+#
+# 배포: npx wrangler deploy
+# DB  : npx wrangler d1 create velnoc-bot-logger   → 아래 database_id에 붙여 넣는다
+name = "velnoc-bot-logger"
+main = "src/index.js"
+compatibility_date = "2026-12-01"
+
+# 6시간마다: 공식 IP 피드 갱신 → 어제 날짜 마감 대사 → 92일 지난 행 정리
+[triggers]
+crons = ["0 */6 * * *"]
+
+[[d1_databases]]
+binding = "DB"                       # 코드에서 env.DB
+database_name = "velnoc-bot-logger"
+database_id = "REPLACE_WITH_D1_DATABASE_ID"
+
+# 시크릿은 여기에 쓰지 않는다(파일이 저장소에 남는다). 아래 명령으로 넣는다:
+#   npx wrangler secret put INGEST_SECRET     # 수집기와 공유하는 시크릿. 수신기가 검증해 틀리면 401
+#   npx wrangler secret put READ_API_TOKEN    # GET /v1/sites/:slug/bot-activity 조회 토큰
+#   npx wrangler secret put RATE_SALT         # (선택) 행위자 HMAC 솔트. 없으면 INGEST_SECRET에서 파생
+#
+# 공개 변수(선택):
+# [vars]
+# SITES = "example-com,velnoc-com"          # 매일 마감 대사할 사이트 슬러그
+# RATE_LIMIT_PER_DAY = "2000"               # 같은 행위자 하루 허용 요청 수
+# MAX_EVENT_AGE_SECONDS = "3600"            # 이보다 오래된 이벤트는 stale로 버린다
+# SITE_SLUG_MAP = '{"velnoc.com":"velnoc-com"}'   # host → slug 명시 매핑
+# READ_CORS_ORIGINS = ""                    # 모니터링 미니앱(단일 HTML)을 브라우저에서 열 때, 그 페이지의 출처
+#                                           # 예: "https://velnoc.com,https://내PC이름.local:8080" — 정확히 일치만, '*' 불가

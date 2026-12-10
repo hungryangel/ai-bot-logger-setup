@@ -1,0 +1,26 @@
+HTTP/2 200 
+date: Wed, 09 Dec 2026 15:23:57 GMT
+content-type: text/html; charset=UTF-8
+cf-ray: a6750396bbf2ef38-PDX
+cf-cache-status: HIT
+age: 13100
+cache-control: public,max-age=0,must-revalidate
+x-seen-by: bQAXdg/f3pWGCb3VI6q72A==,
+content-language: en
+etag: W/"4905f0cd8fa0d6f43e8fee0a3d136318"
+link: <https://static.parastorage.com/>; rel=preconnect; crossorigin, <https://static.parastorage.com/>; rel=preconnect, <https://static.wixstatic.com/>; rel=preconnect; crossorigin, <https://static.wixstatic.com/>; rel=preconnect, <https://siteassets.parastorage.com>; rel=preconnect; crossorigin
+server: cloudflare
+x-served-by: PDX
+strict-transport-security: max-age=31536000
+vary: Accept-Encoding
+server-timing: cache;desc=hit, varnish;desc=hit_hit, dc;desc=cloudflare
+x-content-type-options: nosniff
+x-wix-request-id: 1796829837.886541760836077964
+referrer-policy: no-referrer-when-downgrade
+x-meta-site-is-wix-site: 1
+set-cookie: ssr-caching=cache#desc=hit#varnish=hit_hit#dc#desc=cloudflare; Max-Age=20
+set-cookie: sec-fetch-unsupported=1; Path=/; Secure; SameSite=Lax;
+set-cookie: _wixCIDX=8acb7d2d-9262-4d4d-9401-76bdfb58fc3c; Path=/; Domain=.wix.com; Max-Age=7776000; Secure; SameSite=None
+set-cookie: _wixUIDX=null-user-id; Path=/; Domain=.wix.com; Max-Age=7776000; Secure; SameSite=None
+alt-svc: h3=":443"; ma=86400
+

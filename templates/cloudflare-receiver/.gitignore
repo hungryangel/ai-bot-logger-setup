@@ -1,0 +1,8 @@
+# 배포 도구가 만드는 것 — 저장소에 올리지 않는다
+node_modules/
+.wrangler/
+.dev.vars
+
+# 시크릿이 든 파일은 어떤 이름으로도 올리지 않는다
+.env
+.env.*

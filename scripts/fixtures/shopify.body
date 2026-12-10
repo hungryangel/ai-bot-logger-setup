@@ -1,0 +1,872 @@
+<!--
+DNAM BRANDS
+-->
+<!doctype html>
+<html class='h-full' lang='en-US'>
+  <head><script data-source-attribution="shopify.exit_interstitial">(()=>{var i=Function.prototype.bind.bind(Function.prototype.call),un=(y,d)=>{for(let m=y;m;m=Object.getPrototypeOf(m)){let R=Object.getOwnPropertyDescriptor(m,d);if(R)return R}throw new TypeError(`${d} is not defined`)},a=(y,d)=>i(un(y,d).get),et=(y,d)=>i(un(y,d).set);var dn=i(String.prototype.endsWith),Pr=i(String.prototype.slice),A=i(RegExp.prototype.exec),Fr=/^_(self|top|parent)$/i,vr=/(^|\s)noreferrer(\s|$)/i,yn=/^(no-referrer(-when-downgrade)?|same-origin|(strict-)?origin(-when-cross-origin)?|unsafe-url)$/i,Hr=/^(never|default|always|origin-when-crossorigin)$/i,hn=/^(no-referrer|same-origin|never)$/i,Ur=/\s(musical_ly|trill)_|\sBytedanceWebview\//,fn=y=>dn(y,".")?Pr(y,0,-1):y,mn=y=>{let d=fn(y),m=`.${d}`;return R=>{let k=fn(R);return k===d||dn(k,m)}},gn=(y,d,m)=>y!==void 0&&(y.protocol==="https:"||y.protocol==="http:")&&y.origin!==d&&!m(y.hostname),Vt=(y,d,m)=>y!==null&&A(vr,y)!==null?!0:d!==null&&A(yn,d)!==null?A(hn,d)!==null:m,En=(y,d)=>A(yn,y)!==null||A(Hr,y)!==null?A(hn,y)!==null:d,nt=(y,{metaKey:d,ctrlKey:m,shiftKey:R,button:k})=>y&&A(Fr,y)===null?y:d||m||R||k===1?"_blank":"",_n=y=>A(Ur,y)!==null;var wn="http://www.w3.org/1999/xhtml",Wr="http://www.w3.org/2000/svg",$r="http://www.w3.org/1999/xlink",Jt=["rel","referrerpolicy","download","ping","hreflang","type"],mt=Object.freeze({__proto__:null,metaKey:!1,ctrlKey:!1,shiftKey:!1,button:0}),Kr=Object.freeze({__proto__:null,composed:!0}),jr=/(?:^|[\s,])noreferrer(?=[\s,=]|$)\s*(?:=[\s=]*([^\s,=]*))?(?![\s\S]*[\s,]noreferrer(?:[\s,=]|$))/i,Br=/^(|yes|true|[+-]?0*[1-9].*)$/i,Qt=/<(?:(!--)|([!?]|\/(?![a-z]))|(\/?)([a-z][^\t\n\f\r />]*))/gi,Zt=/--!?>/g,te=/>/g,W=/([\t\n\f\r /]*)(?:(>)|([^\t\n\f\r />][^\t\n\f\r />=]*)[\t\n\f\r ]*(?:=[\t\n\f\r ]*(?:"([^"]*)"?|'([^']*)'?|([^\t\n\f\r >]*)))?)/y,ee=/<\/([a-z]+)[\t\n\f\r />]/gi,gt=/<(\/?)script[\t\n\f\r />]|<!--|-->/gi,Et=/&#(?:x([0-9a-f]+)|([0-9]+));?/gi,ot=/<template[\t\n\f\r />]/gi,_t=/[=][\t\n\f\r ]*["']?/g,Tn={__proto__:null,iframe:!0,noembed:!0,noframes:!0,plaintext:!0,script:!0,style:!0,textarea:!0,title:!0,xmp:!0},qr={__proto__:null,math:!0,select:!0,svg:!0},zr="shopify-exit-interstitial";function Rn(y){let d=window;if(d.top!==d)return;let m=document,R=d.navigation,k=location.origin,C=URL,wt=a(C.prototype,"href"),Sn=a(C.prototype,"origin"),bn=a(C.prototype,"protocol"),Nn=a(C.prototype,"hostname"),On=et(C.prototype,"search"),ne=FormData,oe=i(FormData.prototype.forEach),xn=URLSearchParams,$=typeof DataTransfer=="function"?DataTransfer:void 0,kn=$&&a(DataTransfer.prototype,"items"),Cn=$&&a(DataTransfer.prototype,"files"),In=$&&i(DataTransferItemList.prototype.add),Mn=$&&et(HTMLInputElement.prototype,"files"),Ln=i(URLSearchParams.prototype.toString),Dn=i(URLSearchParams.prototype.append),re=i(Event.prototype.preventDefault),se=i(Event.prototype.stopImmediatePropagation),K=i(Event.prototype.composedPath),ce=a(Event.prototype,"type"),le=a(Event.prototype,"target"),ie=typeof SubmitEvent=="function"?a(SubmitEvent.prototype,"submitter"):void 0,An=typeof File=="function"?a(File.prototype,"name"):void 0,ae=a(HTMLButtonElement.prototype,"form"),pe=a(HTMLInputElement.prototype,"form"),Pn=a(Event.prototype,"cancelable"),rt=a(Event.prototype,"defaultPrevented"),Fn=a(Event.prototype,"cancelBubble"),vn=a(MouseEvent.prototype,"button"),Hn=a(MouseEvent.prototype,"metaKey"),Un=a(MouseEvent.prototype,"ctrlKey"),Wn=a(MouseEvent.prototype,"shiftKey"),$n=R&&a(NavigateEvent.prototype,"destination"),Kn=R&&a(NavigationDestination.prototype,"url"),ue=R&&a(NavigateEvent.prototype,"navigationType"),jn=R&&a(NavigateEvent.prototype,"formData"),fe=R&&"sourceElement"in NavigateEvent.prototype?a(NavigateEvent.prototype,"sourceElement"):void 0,T=i(Element.prototype.getAttribute),Bn=i(Element.prototype.getAttributeNS),I=i(Element.prototype.setAttribute),qn=i(Element.prototype.remove),Tt=i(Node.prototype.appendChild),Rt=a(Element.prototype,"localName"),Y=a(Element.prototype,"namespaceURI"),zn=i(Document.prototype.querySelector),Yn=i(Document.prototype.querySelectorAll),Gn=a(NodeList.prototype,"length"),Xn=i(NodeList.prototype.item),st=a(Node.prototype,"baseURI"),Vn=a(Document.prototype,"URL"),Jn=a(Document.prototype,"documentElement"),ct=a(Node.prototype,"isConnected"),lt=a(Node.prototype,"ownerDocument"),M=a(Node.prototype,"parentNode"),it=i(Node.prototype.getRootNode),Qn=a(ShadowRoot.prototype,"host"),Zn=a(Element.prototype,"assignedSlot"),to=a(Text.prototype,"assignedSlot"),eo=a(HTMLInputElement.prototype,"type"),no=a(HTMLButtonElement.prototype,"type"),oo=i(Element.prototype.querySelector),ro=i(Element.prototype.matches),so=a(Event.prototype,"bubbles"),co=a(Event.prototype,"composed"),lo=i(EventTarget.prototype.dispatchEvent),G=i(Document.prototype.createElement),de=i(HTMLElement.prototype.click),ye=i(HTMLFormElement.prototype.submit),io=et(HTMLTextAreaElement.prototype,"value"),ao=i(Element.prototype.closest),he=typeof HTMLDialogElement=="function"&&typeof HTMLDialogElement.prototype.close=="function"?i(HTMLDialogElement.prototype.close):void 0,me=i(d.open),po=i(location.assign),uo=i(location.replace),fo=encodeURIComponent,yo=i(String.prototype.startsWith),w=i(RegExp.prototype.exec),ge=i(String.prototype.charCodeAt),j=i(String.prototype.slice),P=i(String.prototype.toLowerCase),ho=String.fromCharCode,Ee=Number.parseInt,_e=i(d.setTimeout),O=i(EventTarget.prototype.addEventListener),St=i(EventTarget.prototype.removeEventListener),B=i(d.addEventListener),mo=Object.defineProperties,we=Reflect.defineProperty,x=Reflect.apply,at=(t,e)=>we(t,t.length,{__proto__:null,value:e,writable:!0,enumerable:!0,configurable:!0}),bt=t=>{let e=[],n=[HTMLElement.prototype,SVGElement.prototype,Document.prototype,d];for(let o=0;o<n.length;o+=1)try{e[e.length]={get:a(n[o],t),set:et(n[o],t)}}catch{}return e},go={click:bt("onclick"),auxclick:bt("onauxclick"),submit:bt("onsubmit")},F=WeakMap,Nt=WeakSet,v=i(WeakMap.prototype.get),X=i(WeakMap.prototype.set),Te=i(WeakMap.prototype.delete),Ot=i(WeakSet.prototype.add),pt=i(WeakSet.prototype.has),Eo=mn(y.site),xt=_n(navigator.userAgent),Re=wt(new C(y.exitPath,k)),_o=`${Re}?`,H=(t,e)=>{try{let n=new C(t,e);return{href:wt(n),origin:Sn(n),protocol:bn(n),hostname:Nn(n)}}catch{return}},wo=(t,e,n)=>{let o=n?"&noreferrer=1":"";return`${Re}?q=${fo(t.href)}&trigger=${e}${o}`},ut=()=>{let t=Yn(m,'meta[name="referrer" i][content]'),e=!1;for(let n=0;n<Gn(t);n+=1)e=En(T(Xn(t,n),"content"),e);return e},V=(t,e,{target:n,noReferrer:o,replaces:r})=>{let s=wo(t,e,o);if(n){me(d,s,n,"noopener");return}(r?uo:po)(location,s)},L=t=>gn(t,k,Eo),ft=0,kt,Ct=!1,It=t=>{if(ft>0){kt=t;return}t()},To=t=>{if(ft-=1,t&&(Ct=!0),ft>0)return;let e=Ct?void 0:kt;kt=void 0,Ct=!1,e&&e()},Ro=t=>t!==void 0&&yo(t.href,_o),N=t=>{try{return Rt(t)}catch{return}},Se=t=>Vt(T(t,"rel"),T(t,"referrerpolicy"),ut()),So=t=>{let e=fe?fe(t):null,n=e===null?void 0:N(e);return n==="a"||n==="area"?Se(e):ut()},bo=t=>{let e=H(Kn($n(t)));if(Ro(e)){se(t);return}if(!Pn(t)||ue(t)==="traverse"||!L(e)||jn(t)!==null)return;re(t);let n={target:"",noReferrer:So(t),replaces:ue(t)==="replace"};It(()=>V(e,"navigate",n))},be=t=>{let e=T(t,"href");return e===null&&Y(t)===Wr?Bn(t,$r,"href"):e},No=t=>{let e=K(t);for(let n=0;n<e.length;n+=1){let o=e[n],r=N(o);if(r==="a"||r==="area"){let s=be(o);if(s!==null)return{node:o,href:s}}}},Ne=()=>{let t=zn(m,"base[target]");return t?T(t,"target"):""},Oe=t=>T(t,"target")??Ne(),Mt=t=>{try{return{metaKey:Hn(t),ctrlKey:Un(t),shiftKey:Wn(t),button:vn(t)}}catch{return}},xe=new Nt,Oo=t=>{let e=!1,n=()=>{e=!0},o=()=>e||pt(xe,t);return mo(t,{__proto__:null,preventDefault:{__proto__:null,configurable:!0,value:n},defaultPrevented:{__proto__:null,configurable:!0,get:o},returnValue:{__proto__:null,configurable:!0,get:()=>!o(),set:r=>{r||n()}}}),o},xo={click:new F,auxclick:new F,submit:new F},ko=(t,e)=>{let n=go[t],o=xo[t],r=[],s=c=>{for(let p=0;p<r.length;p+=1)if(r[p]===c)return!0;return!1},l=(c,p,E)=>{let h=i(E);function S(g){let b=h(this,g);return b===!1&&typeof g=="object"&&g!==null&&Ot(xe,g),b}return{target:c,accessor:p,handler:E,wrapper:S,inFlight:0}},u=()=>{for(let c=0;c<e.length;c+=1)for(let p=0;p<n.length;p+=1){let E;try{E=n[p].get(e[c])}catch{continue}if(typeof E=="function"){let h=v(o,e[c]);(!h||h.wrapper!==E)&&(h=l(e[c],n[p],E),n[p].set(e[c],h.wrapper),X(o,e[c],h)),s(h)||(h.inFlight+=1,at(r,h))}break}};return u(),{wrap:u,unwrap:()=>{for(let c=0;c<r.length;c+=1){let p=r[c];p.inFlight-=1,!(p.inFlight>0)&&(v(o,p.target)===p&&Te(o,p.target),p.accessor.get(p.target)===p.wrapper&&p.accessor.set(p.target,p.handler))}}}},J={__proto__:null,go:()=>!1},Co=(t,e)=>T(t,"download")!==null&&(e.origin===k||e.protocol==="blob:"||e.protocol==="data:"),Io=(t,e,n)=>{let o=nt(Oe(t),n),r=[];for(let l=0;l<Jt.length;l+=1){let u=T(t,Jt[l]);u!==null&&at(r,[Jt[l],u])}let s=Co(t,e);return{__proto__:null,go:()=>{let l=G(m,"a");I(l,"href",e.href),I(l,"target",o||"_self");for(let u=0;u<r.length;u+=1)I(l,r[u][0],r[u][1]);return de(l),o===""&&!s}}},ke=t=>{let e=be(t);return e===null?void 0:H(e,st(m))},Ce=(t,e,n)=>{let o=ke(t);if(!o)return J;if(!L(o))return Io(t,o,n);let r={target:xt?"":nt(Oe(t),n),noReferrer:Se(t),replaces:!1};return{__proto__:null,here:r.target==="",go:()=>(V(o,e,r),r.target==="")}},Mo=(t,e,n)=>({__proto__:null,plan:()=>Ce(t,e,n)}),Ie=(t,e,n,o,r)=>{ft+=1;let s=K(t),l=s.length-1,u,f,c=h=>{h===t&&!f&&u&&!u()&&(f=n.plan())};o&&(o.plan=()=>c(t));let p=[],E=h=>{let S=ko(e,h),g=h.length-1,b=_=>{_===t&&(S.wrap(),Fn(t)&&c(_))};for(let _=0;_<g;_+=1)O(h[_],e,b,!0),O(h[_],e,b,!1);at(p,()=>{S.unwrap();for(let _=0;_<g;_+=1)St(h[_],e,b,!0),St(h[_],e,b,!1)})};E(s),r&&X(r,t,()=>E(K(t))),rt(t)||(re(t),u=Oo(t)),O(s[l],e,c,!1),_e(d,()=>{let h=!1;try{for(let S=0;S<p.length;S+=1)p[S]();St(s[l],e,c,!1),u&&!u()&&(f||(f=n.plan()),h=f.go())}finally{To(h)}},0)},Lt=new F,Me=new F,Le=(t,e)=>{let n=v(Lt,t);if(!n){let r={__proto__:null,details:e,plan:void 0,done:!1};n=r,X(Lt,t,r),_e(d,()=>{let{plan:s}=r;r.done=!0,r.plan=void 0,Te(Lt,t),s?.()},0)}let o=K(t);for(let r=0;r<o.length;r+=1){let s=o[r],l=N(s);if(l==="button"||l==="input"){X(Me,s,n);return}}},Dt=(t,e)=>{if(e&&rt(t))return;let n=ce(t),o=Mt(t);if(!o||n==="auxclick"&&o.button!==1)return;n==="click"&&Le(t,o);let r=No(t);!r||!L(H(r.href,st(m)))||Ie(t,n,Mo(r.node,n,o))},Q=(t,e,n,o)=>(e?T(e,n):null)??T(t,o),De=(t,e)=>P(Q(t,e,"formmethod","method")??""),Lo=(t,e,n)=>nt(Q(t,e,"formtarget","target")??Ne(),n),Ae=(t,e)=>{let n=Q(t,e,"formaction","action");return n?H(n,st(m)):H(Vn(m))},At=(t,e)=>{let n=De(t,e);if(n==="post"||n==="dialog")return;let o=Ae(t,e);return o&&(o.protocol==="https:"||o.protocol==="http:")?o:void 0},Pe=(t,e)=>{if((e&&(N(e)==="button"?ae:pe)(e))===t)try{return new ne(t,e)}catch{}return new ne(t)},Pt=t=>{let e="",n=0;for(let o=0;o<t.length;o+=1){let r=ge(t,o);(r===13||r===10)&&(e+=`${j(t,n,o)}\r
+`,r===13&&ge(t,o+1)===10&&(o+=1),n=o+1)}return n===0?t:e+j(t,n)},Do=t=>{try{return Pt(An(t))}catch{return""}},Ao=(t,e,n)=>{let o;try{o=Pe(t,e)}catch{return}try{let r=new C(n.href),s=new xn;return oe(o,(l,u)=>{Dn(s,Pt(u),typeof l=="string"?Pt(l):Do(l))}),On(r,`?${Ln(s)}`),H(wt(r))??n}catch{return n}},Po=(t,e)=>{let n=[],o=!0;try{oe(Pe(t,e),(r,s)=>{typeof r!="string"&&!$&&(o=!1),at(n,[s,r])})}catch{return}return o?n:void 0},Fo=(t,e)=>{let n;if(typeof e!="string"){n=G(m,"input");let o=new $;In(kn(o),e),I(n,"type","file"),Mn(n,Cn(o))}else e!=="UTF-8"&&P(t)==="_charset_"?(n=G(m,"textarea"),io(n,e)):(n=G(m,"input"),I(n,"type","hidden"),I(n,"value",e));return I(n,"name",t),n},Ft=null,vo=(t,e)=>{let n=G(m,"form");for(let o=0;o<t.length;o+=2)t[o+1]!==null&&I(n,t[o],t[o+1]);for(let o=0;o<e.length;o+=1)Tt(n,Fo(e[o][0],e[o][1]));Ft=n;try{Tt(Jn(m),n),ye(n)}finally{Ft=null,qn(n)}},Ho=t=>{if(!(!t||N(t)==="input"&&P(T(t,"type")??"")==="image"))return T(t,"value")??void 0},Uo=t=>{le(t)===Ft&&se(t)},Fe=(t,e,n)=>{if(!ct(t))return J;if(De(t,e)==="dialog"){let c=he&&ao(t,"dialog"),p=Ho(e);return{__proto__:null,go:()=>(c&&he(c,p),!1)}}let r=At(t,e),s=Lo(t,e,n);if(L(r)){let c={target:xt?"":s,noReferrer:Vt(T(t,"rel"),null,ut()),replaces:!1},p=Ao(t,e,r);return p&&ct(t)?{__proto__:null,here:c.target==="",go:()=>(V(p,"submit",c),c.target==="")}:J}let l=Ae(t,e);if(!l)return J;let u=["action",l.href,"method",Q(t,e,"formmethod","method"),"enctype",Q(t,e,"formenctype","enctype"),"target",s||"_self","accept-charset",T(t,"accept-charset"),"rel",T(t,"rel")],f=Po(t,e);return f&&ct(t)?{__proto__:null,go:()=>(vo(u,f),s==="")}:J},Wo=(t,e,n)=>({__proto__:null,plan:()=>Fe(t,e,n)}),ve=new F,vt=t=>{if(!t.isTrusted)return;let e=v(ve,t);if(e){e();return}let n=le(t);if(N(n)!=="form"||lt(n)!==m)return;let o=ie?ie(t):null;if(!L(At(n,o)))return;let r=o?v(Me,o):void 0,s=r&&!r.done?r:void 0;Ie(t,"submit",Wo(n,o,s?.details??mt),s,ve)},q=t=>{try{return Qn(t)}catch{return null}},$o=t=>{try{return Zn(t)}catch{try{return to(t)}catch{return null}}},Ko=(t,e,n)=>{let o=$o(t);if(o)return o;let r=M(t);return r===null&&(n||t!==e)?q(t):r},Ht=t=>{try{return N(t)!=="fieldset"&&ro(t,":disabled")}catch{return!1}},jo=t=>{try{let e=N(t);if(e==="summary"){let o=M(t);return N(o)==="details"&&oo(o,":scope > summary")===t}if(e==="button"){let o=no(t);return(o==="submit"||o==="reset")&&ae(t)!==null&&!Ht(t)}let n=e==="input"?eo(t):"";return n==="submit"||n==="image"||n==="reset"?pe(t)!==null&&!Ht(t):n==="checkbox"||n==="radio"||n==="file"||n==="color"}catch{return!1}},Bo=(t,e,n)=>{let o,r;try{o=lt(t),r=it(t)}catch{return}if(!(o!==m||(n?it(t,Kr):r)===m))for(let s=t;s!==null;){let l=N(s);if(l==="a"||l==="area")return l==="a"||ct(s)?s:void 0;if(!e||jo(s))return;s=Ko(s,r,n)}},He=t=>{t.here?It(t.go):t.go()},Ue=(t,e,n,o)=>{let r=Bo(t,e,n);return!r||!L(ke(r))?!1:(He(Ce(r,"click",o)),!0)},qo=t=>{if(rt(t))return;let e=Mt(t);e&&Le(t,e)},We=t=>{q(t)!==null&&(O(t,"submit",vt,!0),O(t,"click",qo,!0))},Ut=t=>{try{for(let e=it(t);q(e)!==null;e=it(q(e)))We(e)}catch{}},zo=t=>{try{return M(t)===null}catch{return!1}},dt=t=>{let e=K(t);for(let n=0;n<e.length;n+=1)zo(e[n])&&We(e[n])},Yo=t=>{try{return lt(K(t)[0])===m}catch{return!1}},$e=t=>{Yo(t)&&(dt(t),Dt(t,!0))},Ke=HTMLFormElement.prototype.requestSubmit;typeof Ke=="function"&&(HTMLFormElement.prototype.requestSubmit={requestSubmit(...t){return Ut(this),x(Ke,this,t)}}.requestSubmit);let Go=t=>{try{return ce(t)}catch{return}};HTMLElement.prototype.click={click(){Ut(this),(Ht(this)||!Ue(this,!0,!0,mt))&&de(this)}}.click,EventTarget.prototype.dispatchEvent={dispatchEvent(t){if(Go(t)==="click"&&(Ut(this),!rt(t))){let e=Mt(t);if(e&&Ue(this,so(t),co(t),e))return!0}return lo(this,t)}}.dispatchEvent,HTMLFormElement.prototype.submit={submit(){let t=N(this)==="form"&&lt(this)===m&&L(At(this,null))?Fe(this,null,mt):void 0;if(t){He(t);return}ye(this)}}.submit;let Xo=t=>{let e=w(jr,t);return e!==null&&w(Br,e[1]??"")!==null};y.windowOpen==="enforce"&&(d.open={open(t,e,n){let o=t===void 0?"":`${t}`,r=e===void 0?"_blank":`${e}`,s=n===void 0?"":`${n}`,l=H(o,st(m));if(!L(l))return me(d,o,r,s);let u={target:xt?"":nt(r||"_blank",mt),noReferrer:Xo(s)||ut(),replaces:!1};return u.target===""?It(()=>V(l,"navigate",u)):V(l,"navigate",u),null}}.open);let Vo=i(Element.prototype.attachShadow),Jo=a(ShadowRoot.prototype,"mode"),Z=(t,e)=>{let n=Object.getOwnPropertyDescriptor(t,e);return n?.get?i(n.get):void 0},Wt=Z(ShadowRoot.prototype,"clonable"),je=Z(ShadowRoot.prototype,"delegatesFocus"),Be=Z(ShadowRoot.prototype,"serializable"),qe=Z(ShadowRoot.prototype,"slotAssignment"),ze=Z(ShadowRoot.prototype,"customElementRegistry"),Qo=d.customElements,Zo=Boolean,tr=Node.prototype.cloneNode,er=Document.prototype.importNode,Ye=HTMLElement.prototype.attachInternals,z=a(Node.prototype,"firstChild"),nr=a(Node.prototype,"lastChild"),yt=a(Node.prototype,"nextSibling"),or=i(Node.prototype.contains),Ge=a(Node.prototype,"nodeName"),rr=a(Element.prototype,"shadowRoot"),Xe=a(HTMLTemplateElement.prototype,"content"),sr=i(Element.prototype.matches),$t=t=>{try{return rr(t)}catch{return null}},Ve=t=>N(t)==="template"&&Y(t)===wn,cr=t=>{try{return!sr(t,":defined")}catch{return!1}},lr=t=>{let e={__proto__:null,mode:"closed",clonable:!0};if(je&&(e.delegatesFocus=je(t)),Be&&(e.serializable=Be(t)),qe&&(e.slotAssignment=qe(t)),ze){let n=ze(t);n!==Qo&&(e.customElementRegistry=n)}return e},Kt=new F,Je=new Nt,jt=!1,U,Bt=new Nt,Qe=(t,e)=>{let n=e,o=!1;if(Wt&&e!==null&&(typeof e=="object"||typeof e=="function")){let s=`${e.mode}`,l=Zo(e.clonable);o=l&&s==="closed",n={__proto__:e,mode:s,clonable:l&&!o}}let r=Vo(t,n);return O(r,"submit",vt,!0),Jo(r)==="closed"&&(O(r,"click",$e,!0),O(r,"auxclick",$e,!0),O(r,"focusin",dt,!0)),o&&(X(Kt,t,r),Ot(Je,r),jt=!0),r},Ze=(t,e,n)=>{let o;try{o=Qe(e,lr(t))}catch{return}for(let r=z(t);r;r=yt(r))Tt(o,n(r))},tn=(t,e,n,o=z(t))=>{for(let r=o,s=z(e);r&&s;)n(r,s),r=yt(r),s=yt(s)},ir=(t,e,n)=>{let o={__proto__:null},r=0;for(let l=t,u=M(l)||q(l);u;l=u,u=M(l)||q(l))o[r]=l,r+=1;let s=e;for(;s&&r>0;){r-=1;let l=o[r],u=M(l),f=null;u?n(s,u,(c,p)=>{p===l&&(f=c)}):f=$t(s),s=f}return s},en=t=>{if(!U||!cr(t)||pt(Bt,t))return;let e=ir(t,U.source,U.pairs),n=e&&v(Kt,e);n&&N(t)===Rt(e)&&Y(t)===Y(e)&&(Ot(Bt,t),Ze(n,t,U.cloneChild))},ar={attachShadow(t){return en(this),Qe(this,t)}}.attachShadow;if(Element.prototype.attachShadow=ar,Ye&&(HTMLElement.prototype.attachInternals={attachInternals(...t){return en(this),x(Ye,this,t)}}.attachInternals),Wt){let{configurable:t,enumerable:e}=Object.getOwnPropertyDescriptor(ShadowRoot.prototype,"clonable");we(ShadowRoot.prototype,"clonable",{__proto__:null,configurable:t,enumerable:e,get:Object.getOwnPropertyDescriptor({get clonable(){return pt(Je,this)||Wt(this)}},"clonable").get})}let pr=(t,e,n,o,r)=>{let s={__proto__:null},l=0,u=(f,c)=>{s[l]=f,s[l+1]=c,l+=2};for(r?u(t,e):o(t,e,u);l>0;){l-=2;let f=s[l],c=s[l+1];if(Ge(f)===Ge(c)){let p=v(Kt,f);p&&!pt(Bt,c)&&Ze(p,c,n),o(f,c,u),Ve(f)&&Ve(c)&&u(Xe(f),Xe(c));let E=$t(f),h=$t(c);E&&h&&u(E,h)}}},qt=(t,e,n,o,r,s=tn,l=!0)=>{if(!jt)return x(t,e,n);let u=U;U={__proto__:null,source:o,cloneChild:r,pairs:s};let f;try{f=x(t,e,n)}finally{U=u}return pr(o,f,r,s,l),f},zt={cloneNode(...t){return qt(tr,this,t,this,e=>x(zt,e,[!0]))}}.cloneNode;Node.prototype.cloneNode=zt;let nn={importNode(...t){return qt(er,this,t,t[0],e=>x(nn,this,[e,!0]))}}.importNode;Document.prototype.importNode=nn;let ur=a(Range.prototype,"startContainer"),fr=a(Range.prototype,"startOffset"),dr=a(Range.prototype,"endContainer"),yr=a(Range.prototype,"commonAncestorContainer"),hr=Range.prototype.cloneContents,mr=Range.prototype.extractContents,on=(t,e)=>{if(t===e||!or(t,e))return null;let n=e;for(;M(n)!==t;)n=M(n);return n},gr=(t,e)=>{let n=z(t);for(let o=e;n&&o>0;o-=1)n=yt(n);return n},rn=(t,e,n,o)=>{if(!jt)return x(t,e,n);let r=ur(e),s=fr(e),l=dr(e),u=(f,c,p)=>{let E=on(f,r),h=on(f,l);if(o&&(E||h||f===r||f===l)){let S=z(c),g=nr(c);E&&S&&p(E,S),h&&g&&p(h,g);return}tn(f,c,p,f===r?gr(f,s):E??z(f))};return qt(t,e,n,yr(e),f=>x(zt,f,[!0]),u,!1)};Range.prototype.cloneContents={cloneContents(...t){return rn(hr,this,t,!1)}}.cloneContents,Range.prototype.extractContents={extractContents(...t){return rn(mr,this,t,!0)}}.extractContents;let Er=typeof TrustedHTML=="function"?i(TrustedHTML.prototype.toString):void 0,_r=d.trustedTypes,wr=typeof TrustedTypePolicyFactory=="function"?i(TrustedTypePolicyFactory.prototype.createPolicy):void 0,Tr=typeof TrustedTypePolicy=="function"?i(TrustedTypePolicy.prototype.createHTML):void 0,tt,Yt,Rr=t=>{if(tt===void 0)try{tt=wr(_r,zr,{__proto__:null,createHTML:e=>{if(e!==Yt)throw new TypeError("The exit interstitial policy makes only the markup that the guard opened.");return e}})}catch{tt=null}if(tt){Yt=t;try{return Tr(tt,t)}catch{return}finally{Yt=void 0}}},sn=(t,e)=>qr[t]===!0||e&&t==="noscript",Sr=t=>{let e="",n=0;Et.lastIndex=0;for(let o=w(Et,t);o;o=w(Et,t)){let r=o[1]?Ee(o[1],16):Ee(o[2],10);e+=`${j(t,n,o.index)}${r<128?ho(r):"\uFFFD"}`,n=Et.lastIndex}return P(e+j(t,n))==="closed"},br=(t,e,n)=>{if(n==="script"){let o=0;gt.lastIndex=e;for(let r=w(gt,t);r;r=w(gt,t))if(r[1]==="/"){if(o<2)return r.index;o=1}else r[1]===""?o=o===1?2:o:r[0]==="-->"?o=0:(o=o||1,gt.lastIndex=r.index+2)}else if(n!=="plaintext"){ee.lastIndex=e;for(let o=w(ee,t);o;o=w(ee,t))if(P(o[1])===n)return o.index}return-1},Nr=(t,e,n)=>{let o=!0,r;try{r=Er(t)}catch{o=!1,r=`${t}`}let s={__proto__:null},l=!1,u=(g,b)=>{let _=!b;W.lastIndex=g;for(let D=w(W,r);D;D=w(W,r)){if(D[2])return W.lastIndex;if(!_&&P(D[3])==="shadowrootmode"){_=!0;let Xt=D[4]??D[5]??D[6];if(Xt!==void 0&&Sr(Xt)){let an=r[W.lastIndex-1],pn=D[6]===void 0&&(an==='"'||an==="'")?W.lastIndex-1:W.lastIndex;s[pn-Xt.length]=pn,l=!0}}}return-1},f=sn(e,n)?0:-1,c=f===0||Tn[e]?-1:0,p;for(;c>=0;){p&&(c=br(r,c,p),p=void 0),Qt.lastIndex=c;let g=c<0?null:w(Qt,r);if(!g)break;if(c=Qt.lastIndex,g[1])r[c]===">"?c+=1:r[c]==="-"&&r[c+1]===">"?c+=2:(Zt.lastIndex=c,c=w(Zt,r)?Zt.lastIndex:-1);else if(g[2])te.lastIndex=c,c=w(te,r)?te.lastIndex:-1;else{let b=P(g[4]),_=g[3]==="";if(c=u(c,_&&b==="template"),_&&sn(b,n)){f=c;break}p=_&&Tn[b]?b:void 0}}if(f>=0){ot.lastIndex=f;for(let g=w(ot,r);g;g=w(ot,r))u(ot.lastIndex-1,!0),ot.lastIndex=g.index+1}if(!l)return o?t:r;let E="",h=0;for(_t.lastIndex=0;w(_t,r);){let g=s[_t.lastIndex];g!==void 0&&(E+=`${j(r,h,_t.lastIndex)}open`,h=g)}let S=E+j(r,h);return o?Rr(S)??t:S},Or=t=>{try{return Y(t)===wn?Rt(t):"svg"}catch{return}},xr=[[Element.prototype,"setHTMLUnsafe",!0],[ShadowRoot.prototype,"setHTMLUnsafe",!0],[Document,"parseHTMLUnsafe",!1],[Element.prototype,"setHTML",!0],[ShadowRoot.prototype,"setHTML",!0],[Document,"parseHTML",!1]];for(let[t,e,n]of xr){let o=t[e];typeof o=="function"&&(t[e]={[e](...r){return r.length>0&&(r[0]=Nr(r[0],Or(this),n)),x(o,this,r)}}[e])}let Gt=()=>{R&&O(R,"navigate",bo,!0),B(d,"click",Dt,!0),B(d,"auxclick",Dt,!0),B(d,"submit",vt,!0),B(d,"formdata",Uo,!0),B(d,"click",dt,!0),B(d,"focusin",dt,!0)};Gt();let ht=Reflect.apply,kr=Document.prototype.open,cn=Document.prototype.write,Cr=Document.prototype.writeln,Ir=d.trustedTypes?.emptyHTML??"",Mr=m.implementation.createDocument(null,null,null),Lr=a(DOMException.prototype,"name"),Dr=t=>{try{return Lr(t)==="InvalidStateError"}catch{return!1}},ln=(t,e,n)=>{try{ht(e,Mr,n)}catch(o){if(!Dr(o))throw o}try{ht(cn,t,[Ir])}finally{Gt()}return ht(e,t,n)},Ar={open(...t){try{return ht(kr,this,t)}finally{Gt()}},write(...t){return ln(this,cn,t)},writeln(...t){return ln(this,Cr,t)}};for(let t of["open","write","writeln"])Object.defineProperty(Document.prototype,t,{...Object.getOwnPropertyDescriptor(Document.prototype,t),value:Ar[t]})}Rn({"site":"allbirds.com","exitPath":"\/url"});})();
+//# sourceURL=exit-interstitial.js
+</script>
+
+    <meta charset='utf-8'>
+    <meta http-equiv='X-UA-Compatible' content='IE=edge'>
+    <meta name='viewport' content='width=device-width,initial-scale=1'>
+    <meta name='theme-color' content='#ece9e2'>
+    <meta name="google-site-verification" content="ZNR0Rl2hoA59yYC2Q_tdf2_eZbNlU8MbDxpucmURUTs" />
+    <link rel='canonical' href='https://www.allbirds.com/'>
+<meta name='description' content='Allbirds: The world’s most comfortable shoes, flats, and clothing made with natural materials like merino wool and eucalyptus. FREE shipping &amp; returns.'>
+<title>Allbirds: Comfortable, Sustainable Shoes &amp; Apparel</title>
+
+
+<meta property='og:site_name' content='Allbirds'>
+<meta property='og:url' content='https://www.allbirds.com/'>
+<meta property='og:title' content='The World’s Most Comfortable Shoes'>
+<meta property='og:type' content='website'>
+<meta property='og:description' content='The world’s most comfortable shoes, made with natural materials like merino wool, eucalyptus tree fiber, and sugar cane, Allbirds has created the comfiest shoes on the planet.'><meta property='og:image' content='http://www.allbirds.com/cdn/shop/files/logo-seo.jpg?v=1753720776'>
+  <meta property='og:image:secure_url' content='https://www.allbirds.com/cdn/shop/files/logo-seo.jpg?v=1753720776'>
+  <meta property='og:image:width' content='1200'>
+  <meta property='og:image:height' content='630'><meta name='twitter:card' content='summary_large_image'>
+<meta name='twitter:title' content='The World’s Most Comfortable Shoes'>
+<meta name='twitter:description' content='The world’s most comfortable shoes, made with natural materials like merino wool, eucalyptus tree fiber, and sugar cane, Allbirds has created the comfiest shoes on the planet.'>
+<link rel='shortcut icon' href='//www.allbirds.com/cdn/shop/files/favicon.png?v=1719584207' type='image/png'>
+<link rel='alternate' hreflang='en-US' href='https://www.allbirds.com/'>
+<link rel='alternate' hreflang='x-default' href='https://www.allbirds.com/'>
+
+<link rel='alternate' hreflang='en-NZ' href='https://www.allbirds.co.nz/'>
+<link rel='alternate' hreflang='en-AU' href='https://www.allbirds.com.au/'>
+<link rel='alternate' hreflang='en-GB' href='https://www.allbirds.co.uk/'>
+<link
+  rel='alternate'
+  hreflang='ja'
+  href='https://www.goldwin.co.jp/store/brand/allbirds//'
+>
+<link rel='alternate' hreflang='ko-KR' href='https://www.allbirds.co.kr/'>
+
+<link rel='alternate' hreflang='en-kw' href='https://www.allbirds.com.kw/'>
+<link rel='alternate' hreflang='en-AE' href='https://www.allbirds.ae/'>
+<link rel='alternate' hreflang='en-SA' href='https://www.allbirds.sa/'>
+<link rel='alternate' hreflang='en-PH' href='https://allbirds.com.ph/'>
+<link rel='alternate' hreflang='en-MY' href='https://allbirds.com.my/'>
+<link rel='alternate' hreflang='en-SG' href='https://allbirds.com.sg/'>
+
+<link rel='alternate' hreflang='nl-BE' href='https://www.allbirds.be/'>
+<link rel='alternate' hreflang='fr-LU' href='https://www.allbirds.lu/'>
+<link rel='alternate' hreflang='nl' href='https://www.allbirdsbenelux.nl/'>
+<link rel='alternate' hreflang='en-IE' href='https://www.allbirds.ie/'>
+
+<link rel='alternate' hreflang='de-CH' href='https://allbirds.ch/'>
+<link rel='alternate' hreflang='fr-CH' href='https://allbirds.ch/fr/'>
+<link rel='alternate' hreflang='de-LI' href='https://allbirds.li/'>
+<link rel='alternate' hreflang='fr-LI' href='https://allbirds.li/fr/'>
+
+<link rel='alternate' hreflang='de-DE' href='https://allbirds.de/'>
+<link rel='alternate' hreflang='fr-DE' href='https://allbirds.de/fr/'>
+<link rel='alternate' hreflang='en-DE' href='https://allbirds.de/en/'>
+<link rel='alternate' hreflang='it-DE' href='https://allbirds.de/it/'>
+<link rel='alternate' hreflang='pl-DE' href='https://allbirds.de/pl/'>
+<link rel='alternate' hreflang='sk-DE' href='https://allbirds.de/sk/'>
+<link rel='alternate' hreflang='cs-DE' href='https://allbirds.de/cs/'>
+
+<link rel='alternate' hreflang='de-AT' href='https://allbirds.at/'>
+<link rel='alternate' hreflang='fr-AT' href='https://allbirds.at/fr/'>
+<link rel='alternate' hreflang='en-AT' href='https://allbirds.at/en/'>
+<link rel='alternate' hreflang='it-AT' href='https://allbirds.at/it/'>
+<link rel='alternate' hreflang='pl-AT' href='https://allbirds.at/pl/'>
+<link rel='alternate' hreflang='sk-AT' href='https://allbirds.at/sk/'>
+<link rel='alternate' hreflang='cs-AT' href='https://allbirds.at/cs/'>
+
+<link rel='alternate' hreflang='fr-FR' href='https://allbirds.fr/'>
+<link rel='alternate' hreflang='de-FR' href='https://allbirds.fr/de/'>
+<link rel='alternate' hreflang='en-FR' href='https://allbirds.fr/en/'>
+<link rel='alternate' hreflang='it-FR' href='https://allbirds.fr/it/'>
+<link rel='alternate' hreflang='pl-FR' href='https://allbirds.fr/pl/'>
+<link rel='alternate' hreflang='sk-FR' href='https://allbirds.fr/sk/'>
+<link rel='alternate' hreflang='cs-FR' href='https://allbirds.fr/cs/'>
+
+<link rel='alternate' hreflang='it-IT' href='https://allbirds.it/'>
+<link rel='alternate' hreflang='de-IT' href='https://allbirds.it/de/'>
+<link rel='alternate' hreflang='en-IT' href='https://allbirds.it/en/'>
+<link rel='alternate' hreflang='fr-IT' href='https://allbirds.it/fr/'>
+<link rel='alternate' hreflang='pl-IT' href='https://allbirds.it/pl/'>
+<link rel='alternate' hreflang='sk-IT' href='https://allbirds.it/sk/'>
+<link rel='alternate' hreflang='cs-IT' href='https://allbirds.it/cs/'>
+
+<link rel='alternate' hreflang='it-SM' href='https://allbirds.sm/'>
+<link rel='alternate' hreflang='de-SM' href='https://allbirds.sm/de/'>
+<link rel='alternate' hreflang='en-SM' href='https://allbirds.sm/en/'>
+<link rel='alternate' hreflang='fr-SM' href='https://allbirds.sm/fr/'>
+<link rel='alternate' hreflang='pl-SM' href='https://allbirds.sm/pl/'>
+<link rel='alternate' hreflang='sk-SM' href='https://allbirds.sm/sk/'>
+<link rel='alternate' hreflang='cs-SM' href='https://allbirds.sm/cs/'>
+
+<link rel='alternate' hreflang='mt-MT' href='https://allbirds.mt/'>
+<link rel='alternate' hreflang='de-MT' href='https://allbirds.mt/de/'>
+<link rel='alternate' hreflang='fr-MT' href='https://allbirds.mt/fr/'>
+<link rel='alternate' hreflang='it-MT' href='https://allbirds.mt/it/'>
+<link rel='alternate' hreflang='pl-MT' href='https://allbirds.mt/pl/'>
+<link rel='alternate' hreflang='sk-MT' href='https://allbirds.mt/sk/'>
+<link rel='alternate' hreflang='cs-MT' href='https://allbirds.mt/cs/'>
+
+<link rel='alternate' hreflang='pl-PL' href='https://allbirds.com.pl/'>
+<link rel='alternate' hreflang='de-PL' href='https://allbirds.com.pl/de/'>
+<link rel='alternate' hreflang='en-PL' href='https://allbirds.com.pl/en/'>
+<link rel='alternate' hreflang='fr-PL' href='https://allbirds.com.pl/fr/'>
+<link rel='alternate' hreflang='it-PL' href='https://allbirds.com.pl/it/'>
+<link rel='alternate' hreflang='sk-PL' href='https://allbirds.com.pl/sk/'>
+<link rel='alternate' hreflang='cs-PL' href='https://allbirds.com.pl/cs/'>
+
+<link rel='alternate' hreflang='cs-CZ' href='https://allbirds.cz/'>
+<link rel='alternate' hreflang='de-CZ' href='https://allbirds.cz/de/'>
+<link rel='alternate' hreflang='en-CZ' href='https://allbirds.cz/en/'>
+<link rel='alternate' hreflang='fr-CZ' href='https://allbirds.cz/fr/'>
+<link rel='alternate' hreflang='it-CZ' href='https://allbirds.cz/it/'>
+<link rel='alternate' hreflang='pl-CZ' href='https://allbirds.cz/pl/'>
+<link rel='alternate' hreflang='sk-CZ' href='https://allbirds.cz/sk/'>
+
+<link rel='alternate' hreflang='sk-SK' href='https://allbirdsslovakia.sk/'>
+<link rel='alternate' hreflang='de-SK' href='https://allbirdsslovakia.sk/de/'>
+<link rel='alternate' hreflang='en-SK' href='https://allbirdsslovakia.sk/en/'>
+<link rel='alternate' hreflang='fr-SK' href='https://allbirdsslovakia.sk/fr/'>
+<link rel='alternate' hreflang='it-SK' href='https://allbirdsslovakia.sk/it/'>
+<link rel='alternate' hreflang='pl-SK' href='https://allbirdsslovakia.sk/pl/'>
+<link rel='alternate' hreflang='cs-SK' href='https://allbirdsslovakia.sk/cs/'>
+
+<link rel='alternate' hreflang='en-CA' href='https://www.allbirds.ca/'>
+<link rel='alternate' hreflang='fr-CA' href='https://www.allbirds.ca/fr/'>
+<!-- Start: Scripts config -->
+<script
+  type='text/javascript'
+>
+  /**
+   * @JsDoc {AllbirdsGlobal}
+   */
+  window.ALLBIRDS = window.ALLBIRDS || {};
+  window.ALLBIRDS.environment = {
+    env: 'production',
+    types: {
+      DEVELOPMENT: 'development',
+      STAGING: 'staging',
+      PRODUCTION: 'production',
+    },
+    shopId: 'US',
+    isProductionStore: 'production' === 'production',
+    isUsStore: 'US' === 'US',
+    isUkStore: 'US' === 'UK',
+    defaultLocale: 'en-US',
+  };
+  window.ALLBIRDS.page = {
+    templateFullName: 'index',
+    template: 'index',
+    productDetailsPage: {
+      product: 
+{},
+    },
+    collectionPage: {
+      collection: {},},
+    isProductTemplate: 'index' === 'product',
+    isCollectionTemplate: 'index' === 'collection',
+    isHomeTemplate: 'index' === 'index',
+    isSearchTemplate: 'index' === 'search',
+    isPageTemplate: 'index' === 'page',
+    isArticleTemplate: 'index' === 'article',
+  };
+  window.ALLBIRDS.settings = {
+    wunderkind: {
+      enabled: false,
+      environment: 'production',
+      logPayloadEnabled: false,
+      apiEnabled: false,
+    },
+    datadog: {
+      enabled: false,
+      prodToken: "pub75727705086793f9de48d47553dd0fe9",
+      stagingToken: "pubc6ad3e51ca841e98ee216de1da17b49c",
+      devToken: "pubc6ad3e51ca841e98ee216de1da17b49c",
+    },
+    rudderstack: {
+      enabled: false,
+      facebookCAPIEnabled: false,
+      logLevel: 'ERROR',
+      appKeyUsProd: '1wsEr0lioiZzgx5iZd40tVWiUJI',
+      appKeyUkProd: '1wsEvk2JSySDpu4GkRrODFa3wfu',
+      appKeyUsStaging: '1rPF2XhPLMKZS39MROI5nrujMIY',
+      appKeyUkStaging: '1rPF2XhPLMKZS39MROI5nrujMIY',
+      appKeyDevelopment: '1xEmwnbSXytFtBkBAc7P0e79vg1',
+    },
+    currency: 'USD',amplitude: {
+      apiKey: 'ae590735d7ef6a7650efad9ec16ba3a4',
+      sessionReplayEnabled: false,
+      sessionReplaySampleRate: '0.3'
+    },
+    amplitudeExperiment: {
+      enabled: false,
+      deploymentKey: 'client-Ocq7DMhW9wu4u95jyp0KNldCrkouzyu1'
+    },
+    loopReturnsOnstore: {
+      enabled: false,
+    },
+    loopReturnsOnstoreMoveBannerToTop: {
+      enabled: false,
+    },
+    gtm: {
+      enabled: true
+    },
+    iterable: {
+      enabled: false
+    },
+    returnsInsurance:{
+        enabled: false,
+        tiers: {},
+        minReturnableOrderValue: null,
+        maxReturnableOrderValue: null
+      },gladly: {
+      enabled: false,
+    },
+    features: {
+      postAtcModal: false,
+    }
+  };
+</script>
+<!-- End: Scripts config -->
+
+
+
+  <link href="//www.allbirds.com/cdn/shop/t/4159/assets/theme.css" rel="stylesheet" type="text/css" media="all" />
+
+
+
+
+  <script src="//www.allbirds.com/cdn/shop/t/4159/assets/theme2.js" type="module" crossorigin="anonymous"></script>
+  <link rel="modulepreload" href="//www.allbirds.com/cdn/shop/t/4159/assets/ScrollTrigger.js" crossorigin="anonymous">
+  <link rel="modulepreload" href="//www.allbirds.com/cdn/shop/t/4159/assets/iterable.js" crossorigin="anonymous">
+  <link rel="modulepreload" href="//www.allbirds.com/cdn/shop/t/4159/assets/analytics-data.js" crossorigin="anonymous">
+  <link rel="modulepreload" href="//www.allbirds.com/cdn/shop/t/4159/assets/wunderkind-api.js" crossorigin="anonymous">
+  <link rel="modulepreload" href="//www.allbirds.com/cdn/shop/t/4159/assets/use-amplitude-experiment.js" crossorigin="anonymous">
+  <link rel="modulepreload" href="//www.allbirds.com/cdn/shop/t/4159/assets/validator.js" crossorigin="anonymous">
+  <link rel="modulepreload" href="//www.allbirds.com/cdn/shop/t/4159/assets/vue.esm-bundler.js" crossorigin="anonymous">
+  <link rel="modulepreload" href="//www.allbirds.com/cdn/shop/t/4159/assets/use-product-section-visibility.js" crossorigin="anonymous">
+  <link rel="modulepreload" href="//www.allbirds.com/cdn/shop/t/4159/assets/use-recently-viewed.js" crossorigin="anonymous">
+  <link rel="modulepreload" href="//www.allbirds.com/cdn/shop/t/4159/assets/cookies.js" crossorigin="anonymous">
+  <link rel="modulepreload" href="//www.allbirds.com/cdn/shop/t/4159/assets/_commonjsHelpers.js" crossorigin="anonymous">
+
+
+
+<script
+  type='text/javascript'
+>
+  window.ALLBIRDS = window.ALLBIRDS || {};
+  window.ALLBIRDS.Cookies = {
+    /**
+     * Get the value of a cookie from the document.cookie string
+     * Same logic as Custom Pixel https://github.com/allbirds/checkout-ext-custom-pixels/blob/main/src/service/cookies.js
+     *
+     * @param {string} name - The name of the cookie to get the value of
+     * @returns {string|null} The value of the cookie, or null if the cookie name is not found
+     */
+    getCookie: (name) => {
+      if (!name) {
+        console.error('[Allbirds pixel] - Cookies - getCookie - name is required');
+
+        return null;
+      }
+
+      try {
+        const cookieRegexResult = RegExp(`${name}=[^;]+`).exec(document.cookie);
+
+        // Return everything after the equal sign, or an empty string if the cookie name not found
+        return decodeURIComponent(
+          cookieRegexResult ? cookieRegexResult.toString().replace(/^[^=]+./, '') : '',
+        );
+      } catch (error) {
+        console.error('[Allbirds pixel] - Cookies - getCookie - error', { error });
+
+        return null;
+      }
+    },
+  };
+</script>
+
+
+
+
+
+  
+
+  <script
+    type='text/javascript'
+  >
+    /**
+     * Expose Allbirds OneTrust API with utilities to check if OneTrust is active and the user consent status.
+     * This coulbe accessed by other pixel scripts or Vue App components to check if the user gave consent to specific categories.
+     *
+     * @JsDoc {AllbirdsGlobal}
+     */
+    window.ALLBIRDS = window.ALLBIRDS || {};
+    window.ALLBIRDS.OneTrust = {
+      /** Flag to indicate if OneTrust is active ( true | false ) */
+      isOneTrustActive: false,
+
+      /** Get the consent status for a specific OneTrust code */
+      getOneTrustConsentByCode: (oneTrustCode) => {
+        try {
+          // If window.OnetrustActiveGroups is available, use it to check if the user has the consent
+          if (window.ALLBIRDS.OneTrust.isOneTrustActiveGroupsReady()) {
+            const hasOneTrustCode = window.OnetrustActiveGroups.includes(oneTrustCode);
+
+            return hasOneTrustCode;
+          }
+
+          // If window.OnetrustActiveGroups is not available, use the cookie to check if the user has the consent
+          const oneTrustCookieName = 'OptanonConsent';
+          let oneTrustCookieValue = null;
+
+          if (window.ALLBIRDS.Cookies) {
+            oneTrustCookieValue = window.ALLBIRDS.Cookies.getCookie(oneTrustCookieName);
+          } else {
+            console.warn(
+              '[Allbirds pixel] - OneTrust - getOneTrustConsentByCode - window.ALLBIRDS.Cookies is not available',
+            );
+
+            throw new Error(
+              'window.ALLBIRDS.Cookies is not available, check if the script is loaded',
+            );
+          }
+
+          // If the cookie was not set already, ie banner was not confirmed, return false
+          if (!oneTrustCookieValue) {
+            console.warn(
+              '[Allbirds pixel] - OneTrust - getOneTrustConsentByCode - OptanonConsent cookie not found',
+            );
+
+            return false;
+          }
+
+          // OneTrust cookie is in query string params format
+          const oneTrustCookieParsed = new URLSearchParams(oneTrustCookieValue);
+
+          // Get the groups from the OneTrust cookie is in query string params ie: groups=C0001:1,C0002:1,C0003:1,C0004:1,C0005:1
+          const oneTrustCookieGroups = oneTrustCookieParsed.get('groups');
+
+          // Check if the OneTrust code is in the cookie groups with value 1 meaning active
+          const hasOneTrustCode =
+            oneTrustCookieGroups && oneTrustCookieGroups.includes(`${oneTrustCode}:1`);
+
+          console.warn(
+            '[Allbirds pixel] - OneTrust - getOneTrustConsentByCode - obtained from OptanonConsent cookie',
+            {
+              oneTrustCode,
+              hasOneTrustCode,
+            },
+          );
+
+          return hasOneTrustCode;
+        } catch (error) {
+          console.error('[Allbirds pixel] - OneTrust - getOneTrustConsentByCode - error', {
+            error,
+          });
+
+          return false;
+        }
+      },
+
+      /** Flag to indicate if window.OneTrustActiveGroups is ready ( true | false ) */
+      isOneTrustActiveGroupsReady: () => {
+        if (
+          !(
+            window.OnetrustActiveGroups &&
+            window.OnetrustActiveGroups.includes &&
+            typeof window.OnetrustActiveGroups.includes === 'function'
+          )
+        ) {
+          console.warn(
+            '[Allbirds pixel] - OneTrust - isOneTrustActiveGroupsReady - window.OnetrustActiveGroups is not available, check OneTrust Shopify App',
+          );
+
+          return false;
+        }
+
+        return (
+          window.OnetrustActiveGroups &&
+          window.OnetrustActiveGroups.includes &&
+          typeof window.OnetrustActiveGroups.includes === 'function'
+        );
+      },
+
+      /** Flag to indicate if user accepted strictly necessary consent, code: C0001 */
+      hasStrictlyNecessaryConsent: () => window.ALLBIRDS.OneTrust.getOneTrustConsentByCode('C0001'),
+
+      /** Flag to indicate if user accepted performance consent, code: C0002*/
+      hasPerformanceConsent: () => window.ALLBIRDS.OneTrust.getOneTrustConsentByCode('C0002'),
+
+      /** Flag to indicate if user accepted functional consent, code: C0003 */
+      hasFunctionalConsent: () => window.ALLBIRDS.OneTrust.getOneTrustConsentByCode('C0003'),
+
+      /** Flag to indicate if user accepted targeting consent, code: C0004 */
+      hasTargetingConsent: () => window.ALLBIRDS.OneTrust.getOneTrustConsentByCode('C0004'),
+
+      /** Flag to indicate if user accepted social media consent, code: C0005 */
+      hasSocialMediaConsent: () => window.ALLBIRDS.OneTrust.getOneTrustConsentByCode('C0005'),
+
+      /**
+       * Collect callback function to be triggered when OneTrust call OptanonWrapper()
+       * Built in 'window.OneTrust.OnConsentChanged' is not working as expected because of a race condition issue,
+       *  instead using 'OptanonWrapper()' function to trigger the callback functions
+       */
+      onConsentChange: (onConsentChangeFn) => {
+        // Validate if is a function
+        if (typeof onConsentChangeFn !== 'function') {
+          console.error(
+            '[Allbirds pixel] - OneTrust - onConsentChange - callback is not a function',
+            { onConsentChangeFn },
+          );
+
+          return;
+        }
+
+        // Create a pool of callback functions to be triggered once OneTrust is ready,
+        //  use 'OptanonWrapper()' function to know when OneTrust is ready
+        window.ALLBIRDS.OneTrust.OnConsentChangedPool =
+          window.ALLBIRDS.OneTrust.OnConsentChangedPool || [];
+        window.ALLBIRDS.OneTrust.OnConsentChangedPool.push(() => {
+          console.info('[Allbirds pixel] - OneTrust - onConsentChange - callback triggered');
+
+          onConsentChangeFn();
+        });
+
+        console.info('[Allbirds pixel] - OneTrust - onConsentChange - new callback added to pool', {
+          pool: window.ALLBIRDS.OneTrust.OnConsentChangedPool,
+        });
+      },
+    };
+
+    /**
+     * This is the OptanonWrapper callback function that is called by OneTrust when:
+     *  - OneTrust is ready
+     *  - When User interact with the popup and close it.
+     */
+    function OptanonWrapper() {
+      console.info('[Allbirds pixel] - OneTrust - OptanonWrapper - OneTrust is ready!');
+
+      // Set the OneTrust active status
+      window.ALLBIRDS.OneTrust.isOneTrustActive = true;
+
+      // Trigger all callback functions on OnConsentChangedPool once OneTrust is ready and if user has performance consent
+      if (window.ALLBIRDS.OneTrust.hasPerformanceConsent()) {
+        if (
+          window.ALLBIRDS.OneTrust &&
+          window.ALLBIRDS.OneTrust.OnConsentChangedPool &&
+          Array.isArray(window.ALLBIRDS.OneTrust.OnConsentChangedPool) &&
+          window.ALLBIRDS.OneTrust.OnConsentChangedPool.length > 0
+        ) {
+          // Trigger all callback functions on OnConsentChangedPool
+          for (const callbackFn of window.ALLBIRDS.OneTrust.OnConsentChangedPool) {
+            callbackFn();
+          }
+
+          // Clear the pool after triggering all callback functions
+          window.ALLBIRDS.OneTrust.OnConsentChangedPool = [];
+        }
+      }
+
+      // Notify consent change to Rudderstack
+      // Use 'window.OneTrust.OnConsentChanged' after OptanonWrapper() is called to make sure OneTrust is ready
+      // Use 'window.OneTrust.OnConsentChanged' to make sure 'window.OnetrustActiveGroups' is available to pull the consent status
+      // Use 'window.OneTrust.OnConsentChanged' to hook future OneTrust consent changes
+      window.OneTrust.OnConsentChanged(() => {
+        console.info('[Allbirds pixel] - OneTrust - windowOnetrustActiveGroups', {
+          windowOnetrustActiveGroups: window.OnetrustActiveGroups,
+          Rudderstack: window.ALLBIRDS.Rudderstack,
+        });
+
+        if (window.ALLBIRDS.Rudderstack) {
+          window.ALLBIRDS.Rudderstack.notifyConsentChange(
+            window.ALLBIRDS.OneTrust.hasPerformanceConsent(),
+          );
+        } else {
+          console.warn(
+            '[Allbirds pixel] - OneTrust - OptanonWrapper - could not notify consent change to Rudderstack, check if the SDK is loaded',
+            {
+              windowAllbirdsRudderstack: window.ALLBIRDS.Rudderstack,
+            },
+          );
+        }
+      });
+    }
+  </script>
+
+
+<script
+  type='text/javascript'
+  async
+  src='https://cdn.shopify.com/s/files/1/1104/4168/files/jsEncrypt.js?v=1756910700'
+></script>
+
+<script
+    type='text/javascript'
+  >
+    window.dataLayer = window.dataLayer || [];
+  </script>
+
+  <!-- Google Tag Manager -->
+  <script
+    type='text/javascript'
+  >
+    (function(w,d,s,l,i){w[l]=w[l]||[];w[l].push({'gtm.start':
+    new Date().getTime(),event:'gtm.js'});var f=d.getElementsByTagName(s)[0],
+    j=d.createElement(s),dl=l!='dataLayer'?'&l='+l:'';j.async=true;j.src=
+    'https://www.googletagmanager.com/gtm.js?id='+i+dl;f.parentNode.insertBefore(j,f);
+    })(window,document,'script','dataLayer',"GTM-TH8KRSBJ");
+  </script>
+  <!-- End Google Tag Manager -->
+
+
+
+
+
+
+  <!-- Digioh SDK --><script type='text/javascript'>
+      console.warn(
+        '[Allbirds pixel] - Digioh - SDK is disabled on this environment, check theme settings',
+        {
+          digiohSdkLoadEnabled: 'false',
+          digiohSdkEnvironmentLoad: 'production',
+          digiohSdkType: 'low_impact',
+          currentEnvironment: 'production',
+        },
+      );
+    </script>
+<script>
+    console.warn(
+      '[Allbirds pixel] - Yotpo - Disabled!, only available on PDP, check theme settings and environment',
+      {
+        yotpoEnabled: 'false',
+        yotpoAppKeyPrefix: '585GJuHRuz',
+        templateName: 'index',
+        environment: 'production',
+      },
+    );
+  </script><script>
+    window.dataLayer = window.dataLayer || [];window.dataLayer.push({cartItemCount: 0});</script>
+
+  <script type='text/javascript'>
+    console.warn('[Allbirds pixel] - Gladly - is not enabled, check theme settings');
+  </script>
+  <script type='text/javascript'>
+    console.warn(
+      '[Allbirds pixel] - Amplitude Web Experiment - is not enabled, check theme settings',
+    );
+  </script><link href="//www.allbirds.com/cdn/shop/t/4159/assets/ab-quick-add.css?v=180974683392366469711792778636" rel="stylesheet" type="text/css" media="all" />
+<script src='//www.allbirds.com/cdn/shop/t/4159/assets/ab-carousel-wheel.js?v=150288950629158605871792547992' defer></script><script>window.performance && window.performance.mark && window.performance.mark('shopify.content_for_header.start');</script><meta name="google-site-verification" content="IodPVyDkZkebGb9wtFqpDrKX-cx8ajU4XJcNaEpF-8k">
+<meta id="shopify-digital-wallet" name="shopify-digital-wallet" content="/11044168/digital_wallets/dialog">
+<meta id="in-context-paypal-metadata" data-shop-id="11044168" data-venmo-supported="false" data-environment="production" data-locale="en_US" data-paypal-v4="true" data-currency="USD">
+<link rel="ucp" href="/.well-known/ucp" version="2026-08-25"><script async="async" src="/checkouts/internal/preloads.js?locale=en-US&default_configuration_id=2737373264"></script>
+<link rel="preconnect" href="https://shop.app" crossorigin="anonymous">
+<script async="async" src="https://shop.app/checkouts/internal/preloads.js?locale=en-US&default_configuration_id=2737373264&shop_id=11044168" crossorigin="anonymous"></script>
+<script id="apple-pay-shop-capabilities" type="application/json">{"shopId":11044168,"countryCode":"US","currencyCode":"USD","merchantCapabilities":["supports3DS"],"merchantId":"gid:\/\/shopify\/Shop\/11044168","merchantName":"Allbirds","requiredBillingContactFields":["postalAddress","email"],"requiredShippingContactFields":["postalAddress","email"],"shippingType":"shipping","supportedNetworks":["visa","masterCard","amex","discover","elo","jcb"],"total":{"type":"pending","label":"Allbirds","amount":"1.00"},"shopifyPaymentsEnabled":true,"supportsSubscriptions":true}</script>
+<script id="shopify-features" type="application/json">{"accessToken":"1bd27af8770b91f6f7cab7cc85cba04d","betas":["rich-media-storefront-analytics"],"domain":"www.allbirds.com","predictiveSearch":true,"shopId":11044168,"locale":"en"}</script>
+<script>var Shopify = Shopify || {};
+Shopify.shop = "weareallbirds.myshopify.com";
+Shopify.locale = "en-US";
+Shopify.currency = {"active":"USD","rate":"1.0"};
+Shopify.country = "US";
+Shopify.theme = {"name":"[DNAM Theme July 2026]","id":130450260048,"schema_name":"allbirds-theme","schema_version":"1.231.12","theme_store_id":null,"role":"main"};
+Shopify.theme.handle = "null";
+Shopify.theme.style = {"id":null,"handle":null};
+Shopify.cdnHost = "www.allbirds.com/cdn";
+Shopify.routes = Shopify.routes || {};
+Shopify.routes.root = "/";
+Shopify.shopJsCdnBaseUrl = "https://cdn.shopify.com/shopifycloud/shop-js";
+Shopify.SignInWithShop = Shopify.SignInWithShop || {};
+Shopify.SignInWithShop.User = Shopify.SignInWithShop.User || {};
+Shopify.SignInWithShop.User.recognized = false;</script>
+<script type="module">!function(o){(o.Shopify=o.Shopify||{}).modules=!0}(window);</script>
+<script>!function(o){function n(){var o=[];function n(){o.push(Array.prototype.slice.apply(arguments))}return n.q=o,n}var t=o.Shopify=o.Shopify||{};t.loadFeatures=n(),t.autoloadFeatures=n()}(window);</script>
+<script>
+  window.ShopifyPay = window.ShopifyPay || {};
+  window.ShopifyPay.apiHost = "shop.app\/pay";
+  window.ShopifyPay.redirectState = null;
+</script>
+<script>
+  window.Shopify = window.Shopify || {};
+  window.Shopify.SignInWithShop = window.Shopify.SignInWithShop || {};
+  window.Shopify.SignInWithShop.assetMetrics = { sampleRate: 0.25 };
+  window.Shopify.SignInWithShop.eligible = true;
+</script>
+<script id="shop-js-analytics" type="application/json">{"pageType":"index"}</script>
+<script defer="defer" async type="module" src="https://cdn.shopify.com/shopifycloud/shop-js/modules/v2/loader.init-shop-cart-sync.en.esm.js"></script>
+<script type="module">
+  await import("https://cdn.shopify.com/shopifycloud/shop-js/modules/v2/loader.init-shop-cart-sync.en.esm.js");
+
+  window.Shopify.SignInWithShop?.initShopCartSync?.({"fedCMEnabled":true,"windoidEnabled":true,"backendHost":"d3d3LmFsbGJpcmRzLmNvbQ=="});
+
+</script>
+<script>
+  window.Shopify = window.Shopify || {};
+  if (!window.Shopify.featureAssets) window.Shopify.featureAssets = {};
+  window.Shopify.featureAssets['shop-js'] = {"avatar":["modules/v2/loader.avatar.en.esm.js"],"checkout-modal":["modules/v2/loader.checkout-modal.en.esm.js"],"init-customer-accounts-sign-up":["modules/v2/loader.init-customer-accounts-sign-up.en.esm.js"],"init-customer-accounts":["modules/v2/loader.init-customer-accounts.en.esm.js"],"init-fed-cm":["modules/v2/loader.init-fed-cm.en.esm.js"],"init-shop-cart-sync":["modules/v2/loader.init-shop-cart-sync.en.esm.js"],"init-shop-email-lookup-coordinator":["modules/v2/loader.init-shop-email-lookup-coordinator.en.esm.js"],"init-shop-user-recognition":["modules/v2/loader.init-shop-user-recognition.en.esm.js"],"init-windoid":["modules/v2/loader.init-windoid.en.esm.js"],"lead-capture":["modules/v2/loader.lead-capture.en.esm.js"],"listener":["modules/v2/loader.listener.en.esm.js"],"pay-button":["modules/v2/loader.pay-button.en.esm.js"],"payment-terms":["modules/v2/loader.payment-terms.en.esm.js"],"shop-button":["modules/v2/loader.shop-button.en.esm.js"],"shop-cart-sync":["modules/v2/loader.shop-cart-sync.en.esm.js"],"shop-cash-offers":["modules/v2/loader.shop-cash-offers.en.esm.js"],"shop-follow-button":["modules/v2/loader.shop-follow-button.en.esm.js"],"shop-login-button":["modules/v2/loader.shop-login-button.en.esm.js"],"shop-login":["modules/v2/loader.shop-login.en.esm.js"],"shop-toast-manager":["modules/v2/loader.shop-toast-manager.en.esm.js"],"shop-user-recognition":["modules/v2/loader.shop-user-recognition.en.esm.js"]};
+</script>
+<script>(function() {
+  var isLoaded = false;
+  function asyncLoad() {
+    if (isLoaded) return;
+    isLoaded = true;
+    var urls = ["https:\/\/id-shop.govx.com\/app\/weareallbirds.myshopify.com\/govx.js?shop=weareallbirds.myshopify.com","https:\/\/cdn.attn.tv\/allbirds\/dtag.js?shop=weareallbirds.myshopify.com"];
+    for (var i = 0; i < urls.length; i++) {
+      var s = document.createElement('script');
+      s.type = 'text/javascript';
+      s.async = true;
+      s.src = urls[i];
+      var x = document.getElementsByTagName('script')[0];
+      x.parentNode.insertBefore(s, x);
+    }
+  };
+  if(window.attachEvent) {
+    window.attachEvent('onload', asyncLoad);
+  } else {
+    window.addEventListener('load', asyncLoad, false);
+  }
+})();</script>
+<script id="__st">var __st={"a":11044168,"offset":-28800,"reqid":"4d06419d-e777-4b4c-bb33-6251dd397ddd-1796829837","pageurl":"www.allbirds.com\/","u":"a59016a8646b","p":"home"};</script>
+<script>window.ShopifyPaypalV4VisibilityTracking = true;</script>
+<script id="captcha-bootstrap">!function(){'use strict';const t='contact',e='account',n='new_comment',o=[[t,t],['blogs',n],['comments',n],[t,'customer']],c=[[e,'customer_login'],[e,'guest_login'],[e,'recover_customer_password'],[e,'create_customer']],r=t=>t.map((([t,e])=>`form[action*='/${t}']:not([data-nocaptcha='true']) input[name='form_type'][value='${e}']`)).join(','),a=t=>()=>t?[...document.querySelectorAll(t)].map((t=>t.form)):[];function s(){const t=[...o],e=r(t);return a(e)}const i='password',u='form_key',d=['recaptcha-v3-token','g-recaptcha-response','h-captcha-response',i],f=()=>{try{return window.sessionStorage}catch{return}},m='__shopify_v',_=t=>t.elements[u];function p(t,e,n=!1){try{const o=window.sessionStorage,c=JSON.parse(o.getItem(e)),{data:r}=function(t){const{data:e,action:n}=t;return t[m]||n?{data:e,action:n}:{data:t,action:n}}(c);for(const[e,n]of Object.entries(r))t.elements[e]&&(t.elements[e].value=n);n&&o.removeItem(e)}catch(o){console.error('form repopulation failed',{error:o})}}const l='form_type',E='cptcha';function T(t){t.dataset[E]=!0}const w=window,h=w.document,L='Shopify',v='ce_forms',y='captcha';let A=!1;((t,e)=>{const n=(g='f06e6c50-85a8-45c8-87d0-21a2b65856fe',I='https://cdn.shopify.com/shopifycloud/storefront-forms-hcaptcha/ce_storefront_forms_captcha_hcaptcha.v1.5.3.iife.js',D={infoText:'Protected by hCaptcha',privacyText:'Privacy',termsText:'Terms'},(t,e,n)=>{const o=w[L][v],c=o.bindForm;if(c)return c(t,g,e,D).then(n);var r;o.q.push([[t,g,e,D],n]),r=I,A||(h.body.append(Object.assign(h.createElement('script'),{id:'captcha-provider',async:!0,src:r})),A=!0)});var g,I,D;w[L]=w[L]||{},w[L][v]=w[L][v]||{},w[L][v].q=[],w[L][y]=w[L][y]||{},w[L][y].protect=function(t,e){n(t,void 0,e),T(t)},Object.freeze(w[L][y]),function(t,e,n,w,h,L){const[v,y,A,g]=function(t,e,n){const i=e?o:[],u=t?c:[],d=[...i,...u],f=r(d),m=r(i),_=r(d.filter((([t,e])=>n.includes(e))));return[a(f),a(m),a(_),s()]}(w,h,L),I=t=>{const e=t.target;return e instanceof HTMLFormElement?e:e&&e.form},D=t=>v().includes(t);t.addEventListener('submit',(t=>{const e=I(t);if(!e)return;const n=D(e)&&!e.dataset.hcaptchaBound&&!e.dataset.recaptchaBound,o=_(e),c=g().includes(e)&&(!o||!o.value);(n||c)&&t.preventDefault(),c&&!n&&(function(t){try{if(!f())return;!function(t){const e=f();if(!e)return;const n=_(t);if(!n)return;const o=n.value;o&&e.removeItem(o)}(t);const e=Array.from(Array(32),(()=>Math.random().toString(36)[2])).join('');!function(t,e){_(t)||t.append(Object.assign(document.createElement('input'),{type:'hidden',name:u})),t.elements[u].value=e}(t,e),function(t,e){const n=f();if(!n)return;const o=[...t.querySelectorAll(`input[type='${i}']`)].map((({name:t})=>t)),c=[...d,...o],r={};for(const[a,s]of new FormData(t).entries())c.includes(a)||(r[a]=s);n.setItem(e,JSON.stringify({[m]:1,action:t.action,data:r}))}(t,e)}catch(e){console.error('failed to persist form',e)}}(e),e.submit())}));const S=(t,e)=>{t&&!t.dataset[E]&&(n(t,e.some((e=>e===t))),T(t))};for(const o of['focusin','change'])t.addEventListener(o,(t=>{const e=I(t);D(e)&&S(e,y())}));const B=e.get('form_key'),M=e.get(l),P=B&&M;t.addEventListener('DOMContentLoaded',(()=>{const t=y();if(P)for(const e of t)e.elements[l].value===M&&p(e,B);[...new Set([...A(),...v().filter((t=>'true'===t.dataset.shopifyCaptcha))])].forEach((e=>S(e,t)))}))}(h,new URLSearchParams(w.location.search),n,t,e,['guest_login'])})(!0,!1)}();</script>
+<script integrity="sha256-FYHzja/5XSmzkjz6zHj7s4rACJGFuVoYZdumgoO2Ecs=" data-source-attribution="shopify.loadfeatures" defer="defer" src="//www.allbirds.com/cdn/shopifycloud/storefront/assets/storefront/load_feature-ed94c51f.js" crossorigin="anonymous"></script>
+<script>(function () {var userAgent = navigator.userAgent;var platform = navigator.platform;var maxTouchPoints = navigator.maxTouchPoints || 0;var isIOS = /iPad|iPhone|iPod/.test(platform) || (platform === 'MacIntel' && maxTouchPoints > 1);var isMacSafari = platform.indexOf('Mac') === 0 && /Safari/.test(userAgent) && !/Chrome|Chromium|CriOS|FxiOS|Edg|OPR|Android/.test(userAgent);var isAppleSafari = isIOS || isMacSafari;if (isAppleSafari) {fetch('/sf_private_access_tokens' + location.search).catch(function () {});}function browserMajorVersion(pattern) {var match = userAgent.match(pattern);return match ? parseInt(match[1], 10) : null;}function shouldLoadAutosizesPolyfill() {if (!window.PerformanceObserver?.supportedEntryTypes?.includes('paint')) {return false;}var chromeVersion = browserMajorVersion(/Chrome\/(\d+)/);if (chromeVersion !== null) {return chromeVersion < 126;}var firefoxVersion = browserMajorVersion(/Firefox\/(\d+)/);if (firefoxVersion !== null) {return firefoxVersion < 150;}var safariVersion = isAppleSafari ? browserMajorVersion(/Version\/(\d+).*Safari\//) : null;if (safariVersion !== null) {return safariVersion < 27;}return true;}if (shouldLoadAutosizesPolyfill()) {var autosizesScript = document.createElement('script');autosizesScript.async = true;autosizesScript.crossOrigin = 'anonymous';autosizesScript.src = "//www.allbirds.com/cdn/shopifycloud/storefront/assets/storefront/autosizes-84416378.js";(document.head || document.documentElement).appendChild(autosizesScript);}window.ShopifyAnalytics = window.ShopifyAnalytics || {};window.ShopifyAnalytics.performance = window.ShopifyAnalytics.performance || {};(function () {var LONG_FRAME_THRESHOLD = 50;var longAnimationFrames = [];var activeRafId = null;function collectLongFrames() {var previousTime = null;function rafMonitor(now) {if (activeRafId === null) {return;}var delta = now - previousTime;if (delta > LONG_FRAME_THRESHOLD) {longAnimationFrames.push({startTime: previousTime,endTime: now,});}previousTime = now;activeRafId = requestAnimationFrame(rafMonitor);}previousTime = performance.now();activeRafId = requestAnimationFrame(rafMonitor);}if (!window.PerformanceObserver?.supportedEntryTypes?.includes('long-animation-frame')) {collectLongFrames();var timeoutId = setTimeout(function () {cancelAnimationFrame(activeRafId);}, 10000);window.ShopifyAnalytics.performance.getLongAnimationFrames = function (stopCollection) {if (stopCollection === undefined) {stopCollection = false;}if (stopCollection) {clearTimeout(timeoutId);cancelAnimationFrame(activeRafId);}return longAnimationFrames;};}})();})();</script><script crossorigin="anonymous" defer="defer" src="//www.allbirds.com/cdn/shopifycloud/storefront/assets/shopify_pay/storefront-ca187c03.js?v=20250812"></script>
+<script id="shopify-origin-trials" async="async" integrity="sha256-hfGAxKJ6MFnGQCYgUfqgtJBsk7WSUo2LPuoHgEkokSg=" src="//cdn.shopify.com/shopifycloud/storefront/assets/storefront/origin_trials-6af5f5e9.js" crossorigin="anonymous" onload="window.__shopifyOriginTrialsDone = true" onerror="window.__shopifyOriginTrialsDone = true"></script>
+<script>window.Shopify=window.Shopify||{};window.Shopify.webmcp={pageVariant:true};</script>
+<script>(()=>{var d="shopify:webmcp_adapter_loaded",n=Symbol.for("shopify.webmcp_adapter_loading");function s(c,a,{win:r=window,doc:o=document}={}){function p(){try{return r.localStorage.getItem(d)==="true"}catch{return!1}}function l(){try{r.localStorage.setItem(d,"true")}catch{}}function u(){return typeof(o.modelContext||r.navigator?.modelContext)?.registerTool=="function"}function f(){if(r[n]||!u())return;let t=o.head||o.getElementsByTagName("head")[0];if(!t)return;let e=o.createElement("script");e.type="module",e.crossOrigin="anonymous",a&&(e.integrity=a),e.src=c,e.addEventListener("load",l,{once:!0}),e.addEventListener("error",()=>{r[n]=!1},{once:!0}),t.appendChild(e),r[n]=!0}function _(t){let e=o.getElementById("shopify-origin-trials");if(!e||r.__shopifyOriginTrialsDone){t();return}e.addEventListener("load",t,{once:!0}),e.addEventListener("error",t,{once:!0})}function i(){_(()=>r.setTimeout(f,0))}function m(){o.addEventListener("DOMContentLoaded",i,{once:!0})}p()?i():m()}s("\/\/www.allbirds.com\/cdn\/shopifycloud\/storefront\/assets\/storefront\/webmcp-698053e7.js","sha256-QOnxhCn+KjaBuHrXv9XAWx7LUE4SXLOWSmggU2OVuGg=");})();
+</script>
+<script data-source-attribution="shopify.dynamic_checkout.dynamic.init">var Shopify=Shopify||{};Shopify.PaymentButton=Shopify.PaymentButton||{isStorefrontPortableWallets:!0,init:function(){window.Shopify.PaymentButton.init=function(){};var t=document.createElement("script");t.src="https://www.allbirds.com/cdn/shopifycloud/portable-wallets/latest/portable-wallets.en.js",t.type="module",document.head.appendChild(t)}};
+</script>
+<script data-source-attribution="shopify.dynamic_checkout.buyer_consent">
+  function portableWalletsFindBuyerConsent(e){if(!e)return[document.getElementById("shopify-buyer-consent"),document.getElementById("shopify-subscription-policy-button")];let t=e.parentNode?.firstElementChild;for(;t&&"shopify-buyer-consent"!==t.id;)t=t.nextElementSibling;return[t,t?.querySelector("#shopify-subscription-policy-button")]}function portableWalletsOpenPolicy(e){let t=(e.target.closest?.("#shopify-subscription-policy-button")?.closest("#shopify-buyer-consent:not(.hidden)"))?.parentNode?.firstElementChild;for(;t&&!t.portableWalletsPolicyCallback;)t=t.nextElementSibling;t?.portableWalletsPolicyCallback(e)}function portableWalletsSetPolicyCallback(e,t){t?.isConnected&&e&&(t.portableWalletsPolicyCallback=e,(e=t.getRootNode()).removeEventListener("click",e.portableWalletsPolicyListener,!0),e.portableWalletsPolicyListener=portableWalletsOpenPolicy,e.addEventListener("click",portableWalletsOpenPolicy,!0))}function portableWalletsHideBuyerConsent(e,t){var[l,o]=portableWalletsFindBuyerConsent(t);portableWalletsSetPolicyCallback(e,t),l&&o&&(l.classList.add("hidden"),l.setAttribute("aria-hidden","true"),o.removeEventListener("click",e))}function portableWalletsShowBuyerConsent(e,t){var[l,o]=portableWalletsFindBuyerConsent(t);portableWalletsSetPolicyCallback(e,t),l&&o&&(l.classList.remove("hidden"),l.removeAttribute("aria-hidden"),t||o.addEventListener("click",e))}window.Shopify?.PaymentButton&&(window.Shopify.PaymentButton.hideBuyerConsent=portableWalletsHideBuyerConsent,window.Shopify.PaymentButton.showBuyerConsent=portableWalletsShowBuyerConsent);
+</script>
+<script data-source-attribution="shopify.dynamic_checkout.cart.bootstrap">document.addEventListener("DOMContentLoaded",(function(){function t(){return document.querySelector("shopify-accelerated-checkout-cart, shopify-accelerated-checkout")}if(t())Shopify.PaymentButton.init();else{new MutationObserver((function(e,n){t()&&(Shopify.PaymentButton.init(),n.disconnect())})).observe(document.body,{childList:!0,subtree:!0})}}));
+</script>
+<script id='scb4127' type='text/javascript' async='' src='https://www.allbirds.com/cdn/shopifycloud/privacy-banner/privacy-banner.js'></script><script integrity="sha256-/LA1C2Bx6899fYCos0FS9qLj2opaGFm7AXrTUvBEb4s=" data-source-attribution="shopify.remote_product_tracking" data-shopify-remote-tracking="{&quot;publisher_shop_id&quot;:11044168,&quot;theme_id&quot;:130450260048,&quot;theme_published&quot;:true,&quot;theme_store_id&quot;:0,&quot;placement&quot;:&quot;collection&quot;,&quot;event_data&quot;:{&quot;handle&quot;:&quot;&quot;,&quot;page_type&quot;:&quot;home&quot;},&quot;recommendations_tracking_enabled&quot;:true}" defer="defer" src="//www.allbirds.com/cdn/shopifycloud/storefront/assets/storefront/remote_product_tracking-91d95044.js" crossorigin="anonymous"></script>
+<link id="shopify-accelerated-checkout-styles" rel="stylesheet" media="screen" href="https://www.allbirds.com/cdn/shopifycloud/portable-wallets/latest/accelerated-checkout-backwards-compat.css" crossorigin="anonymous">
+<style id="shopify-accelerated-checkout-cart">
+        #shopify-buyer-consent {
+  margin-top: 1em;
+  display: inline-block;
+  width: 100%;
+}
+
+#shopify-buyer-consent.hidden {
+  display: none;
+}
+
+#shopify-subscription-policy-button {
+  background: none;
+  border: none;
+  padding: 0;
+  text-decoration: underline;
+  font-size: inherit;
+  cursor: pointer;
+}
+
+#shopify-subscription-policy-button::before {
+  box-shadow: none;
+}
+
+      </style>
+
+<script id="shopify-cfh-end">window.performance && window.performance.mark && window.performance.mark('shopify.content_for_header.end');</script>
+  <!-- BEGIN app block: shopify://apps/microsoft-clarity/blocks/clarity_js/31c3d126-8116-4b4a-8ba1-baeda7c4aeea -->
+<script type="text/javascript">
+  (function (c, l, a, r, i, t, y) {
+    c[a] = c[a] || function () { (c[a].q = c[a].q || []).push(arguments); };
+    t = l.createElement(r); t.async = 1; t.src = "https://www.clarity.ms/tag/" + i + "?ref=shopify";
+    y = l.getElementsByTagName(r)[0]; y.parentNode.insertBefore(t, y);
+
+    c.Shopify.loadFeatures([{ name: "consent-tracking-api", version: "1.0" }], error => {
+      if (error) {
+        console.error("Error loading Shopify features:", error);
+        return;
+      }
+
+      c[a]('consentv2', {
+        ad_Storage: c.Shopify.customerPrivacy.marketingAllowed() ? "granted" : "denied",
+        analytics_Storage: c.Shopify.customerPrivacy.analyticsProcessingAllowed() ? "granted" : "denied",
+        source: 101,
+      });
+    });
+
+    l.addEventListener("visitorConsentCollected", function (e) {
+      c[a]('consentv2', {
+        ad_Storage: e.detail.marketingAllowed ? "granted" : "denied",
+        analytics_Storage: e.detail.analyticsAllowed ? "granted" : "denied",
+        source: 101,
+      });
+    });
+  })(window, document, "clarity", "script", "yrlg0i3snv");
+</script>
+
+
+
+<!-- END app block --><!-- BEGIN app block: shopify://apps/microsoft-clarity/blocks/brandAgents_js/31c3d126-8116-4b4a-8ba1-baeda7c4aeea -->
+
+
+
+<script type="text/javascript">
+  (function(d){
+      var s = d.createElement('script');
+      s.async = true;
+      s.src = "https://adsagentclientafd-b7hqhjdrf3fpeqh2.b01.azurefd.net/frontendInjection.js";
+      var firstScript = d.getElementsByTagName('script')[0];
+      firstScript.parentNode.insertBefore(s, firstScript);
+  })(document);
+</script>
+
+
+
+<!-- END app block --><!-- BEGIN app block: shopify://apps/triplewhale/blocks/triple_pixel_snippet/483d496b-3f1a-4609-aea7-8eee3b6b7a2a -->
+<link rel='preconnect dns-prefetch' href='https://api.config-security.com/' crossorigin />
+<link rel='preconnect dns-prefetch' href='https://conf.config-security.com/' crossorigin />
+<script>
+/* >> TriplePixel :: start*/
+window.TriplePixelData={TripleName:"weareallbirds.myshopify.com",ver:"2.16",plat:"SHOPIFY",isHeadless:false,src:'SHOPIFY_EXT',product:{id:"",name:"",price:"",variant:"",av:{  }},search:"",collection:"",cart:"",template:"index",curr:"USD" || "USD", market:"1434976336"},function(W,H,A,L,E,B,N){function O(U,T,H,R,S){void 0===R&&(R=!1),H=new XMLHttpRequest,H.open("GET",U,!0),H.send(),H.onreadystatechange=function(){4===H.readyState&&200===H.status?(R=H.responseText,U.includes("/first")||U==="/apps/load/v1/r"?(S=document.createElement("script"),S.text=R,document.head.appendChild(S)):N[B]=R):(299<H.status||H.status<200)&&T&&!R&&(R=!0,O(U,T-1))}}if(N=window,!N[H+"sn"]){N[H+"sn"]=1,L=function(){return Date.now().toString(36)+"_"+Math.random().toString(36)};try{A.setItem(H,1+(0|A.getItem(H)||0)),(E=JSON.parse(A.getItem(H+"U")||"[]")).push({u:location.href,r:document.referrer,t:Date.now(),id:L()}),A.setItem(H+"U",JSON.stringify(E))}catch(e){}A.getItem('"!nC`')||(A=N,A[H]||(E=A[H]=function(t,e,i){return void 0===i&&(i=[]),"State"==t?E.s:(W=L(),(E._q=E._q||[]).push([W,t,e].concat(i)),W)},E.s="Installed",E._q=[],E.ch=W,B="configSecurityConfModel",N[B]=1,O("/apps/load/v1/m",5),O("/apps/load/v1/r",5)))}}("","TriplePixel",localStorage);
+/* << TriplePixel :: end*/
+</script>
+
+
+<!-- END app block --><!-- BEGIN app block: shopify://apps/attentive/blocks/attn-tag/8df62c72-8fe4-407e-a5b3-72132be30a0d --><script type="text/javascript" src="https://khmms.allbirds.com/allbirds/load" onerror=" var fallbackScript = document.createElement('script'); fallbackScript.src = 'https://cdn.attn.tv/allbirds/dtag.js'; document.head.appendChild(fallbackScript);" data-source="loaded?source=app-embed" defer="defer"></script>
+
+
+<!-- END app block --><!-- BEGIN app block: shopify://apps/elevar-conversion-tracking/blocks/dataLayerEmbed/bc30ab68-b15c-4311-811f-8ef485877ad6 --><!-- BEGIN app snippet: elevar-cart-data --><script type="application/json" id="elevar-cart-data" dynamic>{
+  "isOnCartPage":false,
+  "marketId": "1434976336",
+  "localeCountryCode":"US",
+  "attributes":{},
+  "cartTotal": "0.0",
+  "currencyCode":"USD",
+  "items": []
+}
+</script>
+<!-- END app snippet --><!-- BEGIN app snippet: elevar-user --><script type="application/json" id="elevar-user" dynamic>
+{
+  "cartTotal": "0.0",
+  "currencyCode":"USD",
+  "customer": {"id": null,"email": null,"firstName": null,"lastName": null,"phone": null,"city": null,"zip": null,"address1": null,"address2": null,"country": null,"countryCode": null,"province": null,"provinceCode": null,"tags": null}
+}
+</script>
+<!-- END app snippet --><!-- BEGIN app snippet: elevar-collection-view --><script type="application/json" id="elevar-collection-view" dynamic>null</script>
+<!-- END app snippet --><!-- BEGIN app snippet: elevar-search-results-view --><script type="application/json" id="elevar-search-results-view" dynamic>null</script>
+<!-- END app snippet --><!-- BEGIN app snippet: elevar-product-view --><script type="application/json" id="elevar-product-view" dynamic>null</script>
+<!-- END app snippet -->
+
+<script type="module" dynamic>
+  const configUrl = "/a/elevar/static/configs/f36f1dd17dff728b044638bc4ad9f1579fa7cda1/config.js";
+  const config = (await import(configUrl)).default;
+  const scriptUrl = config.script_src_app_theme_embed;
+
+  if (scriptUrl) {
+    const { handler } = await import(scriptUrl);
+
+    const readDomLiquidSnippet = id => {
+      const element = document.querySelector(`#${id}`);
+      return JSON.parse(element?.textContent ?? "null");
+    };
+
+    const stripNullProperties = object => {
+      return Object.fromEntries(
+        Object.entries(object).filter(([_k, v]) => v !== null)
+      );
+    };
+
+    const getLiquidSnippetsFromDom = () => {
+      const cartData = readDomLiquidSnippet("elevar-cart-data");
+      const user = readDomLiquidSnippet("elevar-user");
+        
+      return {
+        cartData,
+        user: { ...user, customer: stripNullProperties(user.customer) },
+        isOnCartPage: cartData.isOnCartPage,
+        collectionView: readDomLiquidSnippet("elevar-collection-view"),
+        searchResultsView: readDomLiquidSnippet("elevar-search-results-view"),
+        productView: readDomLiquidSnippet("elevar-product-view")
+      };
+    };
+
+    await handler(config, getLiquidSnippetsFromDom());
+  }
+</script>
+
+
+<!-- END app block --><!-- BEGIN app block: shopify://apps/redo/blocks/redo_app_embed/c613644b-6df4-4d11-b336-43a5c06745a1 --><!-- BEGIN app snippet: env -->
+
+<script>
+  if (typeof process === "undefined") {
+    process = {};
+  }
+  process.env ??= {};
+  process.env.AMPLITUDE_API_KEY = "b5eacb35b49c693d959231826b35f7ca";
+  process.env.REDO_API_URL = "https://shopify-cdn.getredo.com";
+  process.env.REDO_CHAT_WIDGET_URL = "https://chat-widget.getredo.com";
+  process.env.REDO_RETURN_APP_URL = "https://returns.getredo.com";
+  process.env.REDO_SHOPIFY_SERVER_URL = "https://shopify-server.getredo.com";
+
+  if (typeof window.redoStorefront === "undefined") {
+    window.redoStorefront = {
+      type: "shopify"
+    };
+  }
+  window.redoStorefront.env ??= {};
+  window.redoStorefront.env.AMPLITUDE_API_KEY = "b5eacb35b49c693d959231826b35f7ca";
+  window.redoStorefront.env.REDO_API_URL = "https://shopify-cdn.getredo.com";
+  window.redoStorefront.env.REDO_CHAT_WIDGET_URL = "https://chat-widget.getredo.com";
+  window.redoStorefront.env.REDO_RETURN_APP_URL = "https://returns.getredo.com";
+  window.redoStorefront.env.REDO_SHOPIFY_SERVER_URL = "https://shopify-server.getredo.com";
+
+  // Shopper's active language/country, from Shopify's Liquid localization
+  // object. Read via getStorefrontLocale(); blanks mean unavailable.
+  window.redoStorefront.locale = {
+    language: "en-US",
+    country: "US"
+  };
+
+  // Where this build's entry scripts live: an immutable /v/<version>/ folder
+  // on the CDN when deployed, the CDN root for local development.
+  window.redoStorefront.extensionUrl = "https://shopify-extension.getredo.com/v/2.314885";
+  window.redoStorefront.extensionVersion = "2.314885";
+
+  // Set from the admin "Storefront consent mode" setting via an app-installation
+  // metafield, so it is known before any Redo script stores an identifier.
+  // Renders null when the metafield is absent, which leaves consent mode off.
+  window.redoStorefront.consentMode = null;
+</script>
+<script>
+try {
+  if (typeof window.redoStorefrontStaging === "undefined") {
+    window.redoStorefrontStaging = {
+      type: "shopify",
+      storeUrl: "weareallbirds.myshopify.com",
+      shopify: {
+        customDomain: "www.allbirds.com",
+        permanentDomain: "weareallbirds.myshopify.com"
+      }
+    };
+  }
+} catch {}
+</script><!-- END app snippet -->
+
+<!-- BEGIN app snippet: extension-script -->
+<link rel="preconnect" href="https://shopify-extension.getredo.com">
+
+<!-- END app snippet -->
+<script>
+  (function() {
+    const parts = navigator.userAgent.split(" ").map(part => btoa(part)).join("").replace(/=/g, "").toLowerCase();
+    if (!parts.includes("2hyb21lluxpz2h0ag91c2") && !parts.includes("w90bwzwcg93zxikdiwmjipk")) {
+      const script = document.createElement("script");
+      script.async = true;
+      script.src = window.redoStorefront.extensionUrl + "/main.js";
+      document.head.appendChild(script);
+    }
+  })();
+</script>
+
+<!-- END app block --><link href="https://monorail-edge.shopifysvc.com" rel="dns-prefetch">
+<script>
+  window.__TREKKIE_SHIM_QUEUE = window.__TREKKIE_SHIM_QUEUE || [];
+</script>
+<script>(function(){var wpmLoader=function(){"use strict";var e=/Googlebot|Storebot-Google|bingbot|Baiduspider|YandexBot|DuckDuckBot|Slurp|facebookexternalhit|Twitterbot|LinkedInBot|Applebot|AdsBot-Google|Mediapartners-Google|APIs-Google|PetalBot|SemrushBot|AhrefsBot|MJ12bot|DotBot|Acunetix|PerplexityBot|Perplexity-User/i,t=/bytedance/i;function i(){try{var e=document.cookie;if(!e||"string"!=typeof e)return;for(var t=0,i=e.split(";");t<i.length;t++){var n=i[t],r=n.indexOf("=");if(-1!==r){var o=n.slice(0,r).trim();if(o){var a=void 0;try{a=decodeURIComponent(o)}catch(e){a=o}if("_shopify_s"===a){var d=n.slice(r+1).trim();try{return decodeURIComponent(d)}catch(e){return d}}}}}return}catch(e){return}}function n(e){try{"undefined"!=typeof console&&"function"==typeof console.warn&&console.warn(e)}catch(e){}}function r(e,t){return"string"==typeof e&&e.length>0&&e.length<=t?e:void 0}function o(e){var t;switch(null==(t=null==e?void 0:e.navigation)?void 0:t.type){case 0:return"navigate";case 1:return"reload";case 2:return"back_forward";default:return}}function a(){var e,t,i;try{var n=null==(i=null==(t=null==(e=self.ShopifyAnalytics)?void 0:e.lib)?void 0:t.trekkie)?void 0:i.state;return"awaiting-consent"===n||"initialized"===n?n:void 0}catch(e){return}}return function(d,s,u,l){var c=arguments.length>4&&void 0!==arguments[4]?arguments[4]:{};try{var p=c.trekkieShim;!0!==p&&"true"!==p||null!=window.__TREKKIE_SHIM_QUEUE||(window.__TREKKIE_SHIM_QUEUE=[])}catch(e){}var f,v,h,y,g=(v=(f={modern:/Edge?\/(1{2}[4-9]|1[2-9]\d|[2-9]\d{2}|\d{4,})\.\d+(\.\d+|)|Firefox\/(1{2}[4-9]|1[2-9]\d|[2-9]\d{2}|\d{4,})\.\d+(\.\d+|)|Chrom(ium|e)\/(9{2}|\d{3,})\.\d+(\.\d+|)|(Maci|X1{2}).+ Version\/(15\.\d+|(1[6-9]|[2-9]\d|\d{3,})\.\d+)([,.]\d+|)( \(\w+\)|)( Mobile\/\w+|) Safari\/|Chrome.+OPR\/(9{2}|\d{3,})\.\d+\.\d+|(CPU[ +]OS|iPhone[ +]OS|CPU[ +]iPhone|CPU IPhone OS|CPU iPad OS)[ +]+(15[._]\d+|(1[6-9]|[2-9]\d|\d{3,})[._]\d+)([._]\d+|)|Android:?[ /-](14[89]|1[5-9]\d|[2-9]\d{2}|\d{4,})(\.\d+|)(\.\d+|)|Android.+Firefox\/(15\d|1[6-9]\d|[2-9]\d{2}|\d{4,})\.\d+(\.\d+|)|Android.+Chrom(ium|e)\/(14[89]|1[5-9]\d|[2-9]\d{2}|\d{4,})\.\d+(\.\d+|)|SamsungBrowser\/([2-9]\d|\d{3,})\.\d+/,legacy:/Edge?\/(1[6-9]|[2-9]\d|\d{3,})\.\d+(\.\d+|)|Firefox\/(5[4-9]|[6-9]\d|\d{3,})\.\d+(\.\d+|)|Chrom(ium|e)\/(5[1-9]|[6-9]\d|\d{3,})\.\d+(\.\d+|)([\d.]+$|.*Safari\/(?![\d.]+ Edge\/[\d.]+$))|(Maci|X1{2}).+ Version\/(10\.\d+|(1[1-9]|[2-9]\d|\d{3,})\.\d+)([,.]\d+|)( \(\w+\)|)( Mobile\/\w+|) Safari\/|Chrome.+OPR\/(3[89]|[4-9]\d|\d{3,})\.\d+\.\d+|(CPU[ +]OS|iPhone[ +]OS|CPU[ +]iPhone|CPU IPhone OS|CPU iPad OS)[ +]+(10[._]\d+|(1[1-9]|[2-9]\d|\d{3,})[._]\d+)([._]\d+|)|Android:?[ /-](14[89]|1[5-9]\d|[2-9]\d{2}|\d{4,})(\.\d+|)(\.\d+|)|Mobile Safari.+OPR\/([89]\d|\d{3,})\.\d+\.\d+|Android.+Firefox\/(15\d|1[6-9]\d|[2-9]\d{2}|\d{4,})\.\d+(\.\d+|)|Android.+Chrom(ium|e)\/(14[89]|1[5-9]\d|[2-9]\d{2}|\d{4,})\.\d+(\.\d+|)|Android.+(UC? ?Browser|UCWEB|U3)[ /]?(15\.([5-9]|\d{2,})|(1[6-9]|[2-9]\d|\d{3,})\.\d+)\.\d+|SamsungBrowser\/(5\.\d+|([6-9]|\d{2,})\.\d+)|Android.+MQ{2}Browser\/(14(\.(9|\d{2,})|)|(1[5-9]|[2-9]\d|\d{3,})(\.\d+|))(\.\d+|)|K[Aa][Ii]OS\/(3\.\d+|([4-9]|\d{2,})\.\d+)(\.\d+|)/}).modern,h=f.legacy,(y=navigator.userAgent).match(e)?"bot":y.match(v)?"modern":y.match(h)?"legacy":y.match(t)?"bot":"unknown"),m=function(e){var t,i,n=r(e,128);try{var a=window.performance,d=null==(t=null==a?void 0:a.getEntriesByType)?void 0:t.call(a,"navigation")[0];if(!d)return{requestId:n,navigationType:o(a)};var s="type"in d?r(d.type,64):void 0,u="serverTiming"in d&&Array.isArray(d.serverTiming)?d.serverTiming:[];return{requestId:null!=n?n:r(null==(i=u.find(function(e){return"requestID"===e.name}))?void 0:i.description,128),navigationType:s}}catch(e){return{requestId:n}}}(c.requestId),w=function(e){var t=e.version,r=e.browserTarget,o=e.surface,a=e.shopId,d=e.monorailEndpoint,s=window.location.href;return{emit:function(e){var u=e.status,l=e.errorMsg,c=e.failureReason,p=e.useKeepaliveFallback,f=void 0!==p&&p,v=e.navigationType,h=e.pagehidePersisted,y=e.requestId,g=e.trekkieState;if(d){var m,w;try{var b=(new Date).getTime();m=JSON.stringify({metadata:{event_sent_at_ms:b},events:[{schema_id:"web_pixels_manager_load/3.3",payload:{version:t,bundle_target:r,page_url:s,status:u,surface:o,error_msg:l,failure_reason:c,navigation_type:v,pagehide_persisted:h,request_id:y,trekkie_state:g,shop_id:a,visit_token:i()},metadata:{event_created_at_ms:b}}]})}catch(e){return}try{if("function"==typeof window.navigator.sendBeacon&&-1===(w=window.navigator.userAgent).indexOf("iPhone; CPU iPhone OS 12_")&&-1===w.indexOf("iPad; CPU OS 12_")&&-1===w.indexOf("iPod touch; CPU iPhone OS 12_")&&window.navigator.sendBeacon.bind(window.navigator)(d,m))return}catch(e){}if(f)try{"function"==typeof window.fetch&&window.fetch(d,{method:"POST",headers:{"Content-Type":"text/plain"},body:m,keepalive:!0}).catch(function(){})}catch(e){}else try{var _=new XMLHttpRequest;_.open("POST",d,!0),_.setRequestHeader("Content-Type","text/plain"),_.send(m)}catch(e){n("[Web Pixels Manager] Got an unhandled error while logging to Monorail.")}}else n("[Web Pixels Manager] No Monorail endpoint provided, skipping logging.")}}}({version:u,browserTarget:g,surface:d.surface,shopId:d.shopId,monorailEndpoint:d.monorailEndpoint});if(Boolean(null==(_=null==(b=window.Shopify)?void 0:b.analytics)?void 0:_.replayQueue))w.emit({status:"setup-skipped",errorMsg:"replay queue already initialized."});else{var b,_;w.emit({status:"setup-started"}),window.Shopify=window.Shopify||{};var S=window.Shopify;S.analytics=S.analytics||{};var P=S.analytics;P.replayQueue=[],P.publi

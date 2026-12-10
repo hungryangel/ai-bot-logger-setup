@@ -1,0 +1,3 @@
+{"path":"/","status":200,"ua":"OAI-SearchBot/1.0"}
+{"path":"/about","status":403,"ua":"Yeti/1.1"}
+{"path":"/unlisted","status":200,"ua":"GPTBot/1.2"}

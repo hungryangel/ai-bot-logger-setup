@@ -1,0 +1,4 @@
+User-agent: *
+Disallow: /shop
+Allow: /shop/free
+Disallow: /*.pdf$

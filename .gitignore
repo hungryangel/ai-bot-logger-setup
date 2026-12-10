@@ -1,0 +1,12 @@
+# 저장소에 올리지 않는 것
+node_modules/
+.wrangler/
+.dev.vars
+.env
+.env.*
+
+# 로컬 산출물
+*.log
+.DS_Store
+baseline.local.json
+*-bot-monitor.local.html

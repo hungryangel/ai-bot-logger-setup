@@ -1,0 +1,44 @@
+<!doctype html>
+<!--
+  오프라인 판별 시험용 본문 표지 (2026-12-09 실제 Vercel 응답에서 구조 표지만 남기고 축약·익명화).
+  실제 사이트의 문구·JSON-LD·연락처·사업자 정보·개인 이름은 모두 제거했다.
+  판별기가 보는 것은 헤더(server: Vercel, x-vercel-id)와 아래 구조 표지뿐이다.
+-->
+<html lang="ko">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Example Site</title>
+  <link rel="preload" as="image" href="/brand/example-wordmark.png"/>
+</head>
+<body>
+  <div id="root" data-prerendered="/">
+    <div class="brand-site">
+      <header class="b-header">
+        <a class="b-header-logo" href="/" aria-label="Example home">
+          <span class="b-wordmark"><img src="/brand/example-wordmark.png" width="600" height="208" alt=""/></span>
+        </a>
+        <nav class="b-desktop-nav" aria-label="Main menu">
+          <a href="/#about">About</a>
+          <a href="/#services">Services</a>
+          <a href="/research">Research</a>
+        </nav>
+        <button class="b-menu-toggle" type="button" aria-label="Open menu" aria-expanded="false">
+          <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" class="lucide lucide-menu" aria-hidden="true"><path d="M4 5h16"></path><path d="M4 12h16"></path><path d="M4 19h16"></path></svg>
+        </button>
+      </header>
+      <main id="main-content">
+        <section class="b-hero">
+          <h1>Example headline</h1>
+          <p class="b-hero-intro">Example summary used only as a body marker for offline stack detection.</p>
+          <a class="b-link b-link--solid" href="#services"><span>View services</span></a>
+        </section>
+        <section id="about" class="b-about">
+          <h2>Example section</h2>
+          <p>This fixture keeps the DOM markers (React root, preload links, lucide icons) and drops everything else.</p>
+        </section>
+      </main>
+    </div>
+  </div>
+</body>
+</html>

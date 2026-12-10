@@ -1,0 +1,1299 @@
+<!doctype html>
+<html lang="ko" data-wide>
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="light dark">
+<meta name="robots" content="noindex, nofollow">
+<title>{{SITE_NAME}} · AI 봇 모니터</title>
+<!--
+  AI 봇 모니터 — 수신기(Cloudflare Worker + D1) 읽기 API 한 장짜리 화면.
+  외부 CDN·폰트·이미지 0건. 요청은 설정된 API 주소 하나로만 나간다.
+  치환 자리: {{SITE_NAME}} · {{SITE_SLUG}} · {{API_BASE_URL}}
+  규칙: 숫자는 수신기 응답에서만 온다. 연결 전에는 '샘플' 배지를 떼지 않는다.
+        innerHTML·eval을 쓰지 않고 textContent로만 값을 넣는다(XSS).
+-->
+<style>
+/* ── 관측 초소: 계기판처럼. 종이 바탕 + 모눈 + 모노 숫자 ───────────────── */
+:root{
+  --paper:#f2f0ea;
+  --card:#fffefb;
+  --sunk:#e9e6de;
+  --ink:#14181a;
+  --ink-2:#3f474a;
+  --ink-3:#5f686b;
+  --ink-4:#79817f;
+  --line:#d9d5cb;
+  --line-2:#e7e3da;
+  --cite:#0f766e;      /* AI 인용용 — 유일한 강조색 */
+  --cite-wash:rgba(15,118,110,.10);
+  --train:#946225;     /* 학습용 */
+  --train-wash:rgba(148,98,37,.10);
+  --search:#5b6470;
+  --bad:#b0303a;
+  --bad-wash:rgba(176,48,58,.10);
+  --warn:#8a5b00;
+  --warn-wash:rgba(138,91,0,.12);
+  --ok:#0b6b4f;
+  --ok-wash:rgba(11,107,79,.10);
+  --grid:rgba(20,24,26,.045);
+  --sans:"Pretendard","Noto Sans KR","Apple SD Gothic Neo","Malgun Gothic",-apple-system,BlinkMacSystemFont,"Segoe UI",system-ui,sans-serif;
+  --mono:"JetBrains Mono","SF Mono","Noto Sans Mono CJK KR",Menlo,Consolas,ui-monospace,monospace;
+  --r:10px;
+  --shadow:0 1px 0 rgba(20,24,26,.04),0 10px 26px -22px rgba(20,24,26,.5);
+}
+@media (prefers-color-scheme: dark){
+  :root{
+    --paper:#0b0e0f;
+    --card:#121718;
+    --sunk:#0e1314;
+    --ink:#e9eeec;
+    --ink-2:#c2cac7;
+    --ink-3:#98a19e;
+    --ink-4:#7e8785;
+    --line:#242c2d;
+    --line-2:#1b2223;
+    --cite:#4fd1c0;
+    --cite-wash:rgba(79,209,192,.12);
+    --train:#dda45c;
+    --train-wash:rgba(221,164,92,.12);
+    --search:#9aa6b2;
+    --bad:#f0787f;
+    --bad-wash:rgba(240,120,127,.12);
+    --warn:#e0ac54;
+    --warn-wash:rgba(224,172,84,.13);
+    --ok:#54d3a8;
+    --ok-wash:rgba(84,211,168,.12);
+    --grid:rgba(233,238,236,.045);
+    --shadow:0 1px 0 rgba(255,255,255,.03),0 18px 40px -32px rgba(0,0,0,.9);
+  }
+}
+*{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%;background:var(--paper)}
+body{
+  margin:0;background:
+    linear-gradient(var(--grid) 1px,transparent 1px) 0 0/24px 24px,
+    linear-gradient(90deg,var(--grid) 1px,transparent 1px) 0 0/24px 24px,
+    var(--paper);
+  color:var(--ink);font-family:var(--sans);font-size:14px;line-height:1.5;
+  letter-spacing:-.011em;word-break:keep-all;overflow-wrap:break-word;
+  -webkit-font-smoothing:antialiased;
+}
+h1,h2,h3,p,ul,ol,li{margin:0}
+ul,ol{list-style:none;padding:0}
+button{font:inherit;color:inherit;background:none;border:0;padding:0;cursor:pointer;letter-spacing:inherit}
+input{font:inherit;color:inherit}
+[hidden]{display:none!important}
+:focus-visible{outline:2px solid var(--cite);outline-offset:2px;border-radius:4px}
+
+.wrap{max-width:920px;margin:0 auto;padding:0 14px calc(28px + env(safe-area-inset-bottom))}
+.mono{font-family:var(--mono);font-variant-numeric:tabular-nums;letter-spacing:-.02em}
+.micro{font-family:var(--mono);font-size:9.5px;font-weight:700;letter-spacing:.14em;text-transform:uppercase;color:var(--ink-4)}
+
+/* ── 머리 ─────────────────────────────────────────────── */
+.top{display:flex;align-items:flex-start;gap:12px;padding:calc(env(safe-area-inset-top) + 16px) 0 10px;flex-wrap:wrap}
+.brand{display:flex;gap:10px;align-items:flex-start;min-width:0;flex:1 1 200px}
+.mark{width:36px;height:36px;flex:0 0 36px;border:1px solid var(--line);border-radius:9px;background:var(--card);display:grid;place-items:center}
+.mark svg{display:block}
+.eyebrow{font-family:var(--mono);font-size:9.5px;letter-spacing:.16em;text-transform:uppercase;color:var(--ink-4)}
+h1{font-size:22px;font-weight:800;letter-spacing:-.04em;line-height:1.2;margin-top:2px;overflow-wrap:anywhere}
+.sub{font-size:11.5px;color:var(--ink-3);margin-top:3px}
+.top-actions{display:flex;align-items:center;gap:6px;flex:0 0 auto;margin-left:auto}
+.badge{
+  display:inline-flex;align-items:center;gap:5px;font-family:var(--mono);font-size:10px;font-weight:700;
+  padding:5px 8px;border-radius:6px;border:1px solid var(--line);background:var(--card);color:var(--ink-2);white-space:nowrap
+}
+.badge .led{width:6px;height:6px;border-radius:50%;background:currentColor;flex:0 0 6px}
+.badge.live{color:var(--ok);border-color:color-mix(in srgb,var(--ok) 34%,var(--line));background:var(--ok-wash)}
+.badge.sample{color:var(--warn);border-color:color-mix(in srgb,var(--warn) 34%,var(--line));background:var(--warn-wash)}
+.badge.error{color:var(--bad);border-color:color-mix(in srgb,var(--bad) 34%,var(--line));background:var(--bad-wash)}
+.badge.setup{color:var(--ink-3);border-style:dashed}
+.ghost{
+  min-height:36px;padding:0 11px;border:1px solid var(--line);border-radius:7px;background:var(--card);
+  font-size:12px;font-weight:650;color:var(--ink-2);white-space:nowrap
+}
+.ghost:hover{border-color:var(--ink-4)}
+.ghost:disabled{opacity:.5;cursor:progress}
+.ghost.pri{background:var(--cite);border-color:var(--cite);color:#fff}
+@media (prefers-color-scheme: dark){.ghost.pri{color:#06201c}}
+
+.banner{
+  display:flex;gap:9px;align-items:flex-start;padding:11px 12px;border-radius:var(--r);
+  border:1px solid var(--line);background:var(--card);font-size:12px;line-height:1.5;color:var(--ink-2);margin-bottom:12px
+}
+.banner .tag{font-family:var(--mono);font-size:9.5px;font-weight:700;letter-spacing:.1em;text-transform:uppercase;padding:2px 5px;border-radius:4px;flex:0 0 auto;margin-top:1px}
+.banner.sample{border-color:color-mix(in srgb,var(--warn) 34%,var(--line));background:var(--warn-wash)}
+.banner.sample .tag{background:var(--warn);color:var(--card)}
+.banner.error{border-color:color-mix(in srgb,var(--bad) 34%,var(--line));background:var(--bad-wash)}
+.banner.error .tag{background:var(--bad);color:#fff}
+.banner.setup{border-color:var(--line);background:var(--sunk)}
+.banner.setup .tag{background:var(--ink-2);color:var(--card)}
+
+/* ── 카드 ─────────────────────────────────────────────── */
+section{margin-top:14px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:var(--r);box-shadow:var(--shadow)}
+.sec-head{display:flex;align-items:baseline;justify-content:space-between;gap:8px;margin:0 2px 6px;flex-wrap:wrap}
+.sec-head h2{font-size:13px;font-weight:780;letter-spacing:-.02em}
+.sec-head .hint{font-size:10.5px;color:var(--ink-4);font-weight:600}
+.flag{
+  display:inline-flex;align-items:center;font-family:var(--mono);font-size:9px;font-weight:700;letter-spacing:.08em;
+  text-transform:uppercase;color:var(--warn);background:var(--warn-wash);border:1px solid color-mix(in srgb,var(--warn) 36%,var(--line));
+  padding:2px 5px;border-radius:4px;white-space:nowrap;margin-left:6px
+}
+
+/* ── 히어로 ───────────────────────────────────────────── */
+.hero{padding:14px;display:grid;gap:14px;background:
+  radial-gradient(120% 140% at 0% 0%,var(--cite-wash),transparent 60%),var(--card)}
+@media (min-width:720px){.hero{grid-template-columns:minmax(0,1fr) 258px;align-items:start;column-gap:20px}}
+.hero .kicker{font-family:var(--mono);font-size:10px;font-weight:700;letter-spacing:.14em;text-transform:uppercase;color:var(--cite)}
+.big{display:flex;align-items:baseline;gap:6px;margin-top:4px}
+.big b{font-family:var(--mono);font-size:46px;line-height:1;font-weight:700;letter-spacing:-.05em}
+.big small{font-size:12px;font-weight:650;color:var(--ink-3)}
+.hero-sub{font-size:12px;color:var(--ink-3);margin-top:6px;line-height:1.5;max-width:46ch}
+.vergrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px 10px;margin-top:12px;padding-top:11px;border-top:1px dashed var(--line)}
+.vergrid div{min-width:0}
+.vergrid .k{font-family:var(--mono);font-size:9px;letter-spacing:.1em;text-transform:uppercase;color:var(--ink-4)}
+.vergrid .v{font-family:var(--mono);font-size:16px;font-weight:700;margin-top:1px}
+.vergrid .v.zero{color:var(--ink-4)}
+.hero-side{border:1px solid var(--line-2);border-radius:8px;background:var(--sunk);padding:10px 11px;min-width:0}
+.hero-side .rowline{display:flex;justify-content:space-between;gap:10px;align-items:baseline;padding:5px 0;border-bottom:1px solid var(--line-2);font-size:11.5px;color:var(--ink-2)}
+.hero-side .rowline:last-child{border-bottom:0}
+.hero-side .rowline b{font-family:var(--mono);font-size:13px;font-weight:700}
+.hero-side .rowline .lbl{display:flex;align-items:center;gap:5px;min-width:0}
+.hero-side .rowline .lbl i{width:7px;height:7px;border-radius:2px;flex:0 0 7px;background:var(--search)}
+.hero-side .rowline.cite .lbl i{background:var(--cite)}
+.hero-side .rowline.train .lbl i{background:var(--train)}
+.note{font-size:10.5px;color:var(--ink-4);line-height:1.5;margin-top:10px;padding-top:9px;border-top:1px dashed var(--line)}
+
+/* ── 목적별 표 ────────────────────────────────────────── */
+.gtable{display:block}
+.grow{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px 10px;padding:10px 12px;border-bottom:1px solid var(--line-2)}
+.grow:last-child{border-bottom:0}
+.grow .name{display:flex;align-items:center;gap:6px;font-size:12.5px;font-weight:700;min-width:0}
+.grow .name i{width:8px;height:8px;border-radius:2px;flex:0 0 8px;background:var(--search)}
+.grow.cite .name i{background:var(--cite)}
+.grow.train .name i{background:var(--train)}
+.grow .num{font-family:var(--mono);font-size:16px;font-weight:700;text-align:right;white-space:nowrap}
+.grow .num small{font-size:10px;font-weight:600;color:var(--ink-4);margin-left:3px}
+.grow .meta{grid-column:1/-1;display:flex;flex-wrap:wrap;gap:4px;margin-top:5px}
+.chip{display:inline-flex;align-items:center;gap:3px;font-family:var(--mono);font-size:9.5px;font-weight:600;padding:2px 5px;border-radius:4px;border:1px solid var(--line-2);background:var(--sunk);color:var(--ink-3);white-space:nowrap}
+.chip b{font-weight:700;color:var(--ink-2)}
+.chip.on{color:var(--ok);border-color:color-mix(in srgb,var(--ok) 26%,var(--line));background:var(--ok-wash)}
+.chip.off{color:var(--warn);border-color:color-mix(in srgb,var(--warn) 26%,var(--line));background:var(--warn-wash)}
+.chip.dash{border-style:dashed}
+
+/* ── 봇 목록 ──────────────────────────────────────────── */
+.blist{display:block}
+.brow{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:3px 10px;padding:9px 12px;border-bottom:1px solid var(--line-2);align-items:center}
+.brow:last-child{border-bottom:0}
+.brow .bname{font-family:var(--mono);font-size:12.5px;font-weight:700;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.brow .bmeta{font-size:10.5px;color:var(--ink-4);margin-top:1px;display:flex;gap:5px;align-items:center;flex-wrap:wrap}
+.gtag{font-family:var(--mono);font-size:9px;font-weight:700;letter-spacing:.04em;padding:1px 4px;border-radius:3px;border:1px solid var(--line-2);color:var(--ink-3);background:var(--sunk);white-space:nowrap}
+.gtag.cite{color:var(--cite);border-color:color-mix(in srgb,var(--cite) 26%,var(--line));background:var(--cite-wash)}
+.gtag.train{color:var(--train);border-color:color-mix(in srgb,var(--train) 26%,var(--line));background:var(--train-wash)}
+.brow .bnum{font-family:var(--mono);font-size:15px;font-weight:700;text-align:right;white-space:nowrap}
+.brow .bnum small{font-size:10px;font-weight:600;color:var(--ink-4);margin-left:2px}
+.brow .bar{grid-column:1/-1;height:3px;background:var(--line-2);border-radius:2px;overflow:hidden;margin-top:4px}
+.brow .bar i{display:block;height:100%;background:var(--cite);border-radius:2px}
+.brow.train .bar i{background:var(--train)}
+.brow.search .bar i{background:var(--search)}
+.brow.faint .bar i{background:var(--ink-4)}
+.emptyline{padding:14px 12px;font-size:12px;color:var(--ink-3);line-height:1.55}
+
+/* ── 7일 막대 ─────────────────────────────────────────── */
+.chart{padding:12px 12px 10px}
+.legend{display:flex;gap:10px;flex-wrap:wrap;margin-bottom:8px}
+.legend span{display:inline-flex;align-items:center;gap:4px;font-size:10.5px;font-weight:600;color:var(--ink-3)}
+.legend i{width:8px;height:8px;border-radius:2px;flex:0 0 8px;background:var(--cite)}
+.legend i.train{background:var(--train)}
+.plot{display:flex;align-items:flex-end;gap:8px;height:118px;padding-top:14px;border-bottom:1px solid var(--line);position:relative}
+.day{flex:1 1 0;min-width:0;display:flex;flex-direction:column;justify-content:flex-end;gap:2px;height:100%;position:relative}
+.day .pair{display:flex;align-items:flex-end;gap:2px;height:100%;justify-content:center}
+.day .pair i{width:7px;border-radius:2px 2px 0 0;min-height:1px;display:block;background:var(--cite)}
+.day .pair i.train{background:var(--train)}
+.day .pair i.void{background:var(--line)}
+.day .dt{position:absolute;bottom:-17px;left:0;right:0;text-align:center;font-family:var(--mono);font-size:9px;color:var(--ink-4);white-space:nowrap;overflow:hidden}
+.xaxis{height:16px}
+.chart .cnote{font-size:10.5px;color:var(--ink-4);line-height:1.5;margin-top:20px;padding-top:8px;border-top:1px dashed var(--line)}
+
+/* ── 영수증 ───────────────────────────────────────────── */
+.receipt{
+  background:#fffdf6;color:#15181a;border:1px solid #ded9c8;border-radius:6px;padding:16px 16px 14px;
+  font-family:var(--mono);font-size:11.5px;line-height:1.65;letter-spacing:-.01em;
+  box-shadow:0 12px 26px -22px rgba(0,0,0,.55);position:relative;overflow:hidden
+}
+.receipt::before,.receipt::after{
+  content:"";position:absolute;left:0;right:0;height:7px;
+  background:repeating-linear-gradient(-45deg,transparent 0 5px,#ded9c8 5px 6px,transparent 6px 11px)
+}
+.receipt::before{top:0}.receipt::after{bottom:0}
+.receipt h3{font-family:var(--sans);font-size:13px;font-weight:800;letter-spacing:-.02em;margin-bottom:2px}
+.receipt .rsub{font-size:10px;color:#5b605f;margin-bottom:10px}
+.receipt .rline{display:flex;justify-content:space-between;gap:12px;padding:2px 0}
+.receipt .rline span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.receipt .rline b{font-weight:700;text-align:right}
+.receipt hr{border:0;border-top:1px dashed #c9c3b0;margin:9px 0}
+.receipt .rhead{font-size:10px;letter-spacing:.1em;text-transform:uppercase;color:#5b605f;margin-bottom:3px}
+.receipt .total{display:flex;justify-content:space-between;font-size:13px;font-weight:700;padding:3px 0}
+.receipt .fine{font-size:10px;color:#5b605f;line-height:1.6;margin-top:10px;padding-top:8px;border-top:1px dashed #c9c3b0}
+.receipt textarea{
+  width:100%;min-height:220px;margin-top:10px;border:1px solid #ded9c8;border-radius:5px;background:#fff;
+  color:#15181a;font-family:var(--mono);font-size:11px;line-height:1.6;padding:9px;resize:vertical
+}
+.receipt-actions{display:flex;gap:6px;flex-wrap:wrap;margin-top:9px}
+.receipt-actions .ghost{background:var(--card)}
+.receipt-actions .msg{font-size:11px;color:var(--ok);align-self:center;font-weight:650}
+
+/* ── 설정·오류 ────────────────────────────────────────── */
+.setup-panel{padding:14px;display:grid;gap:10px}
+.setup-panel h2{font-size:14px;font-weight:780;letter-spacing:-.02em}
+.setup-panel p{font-size:12px;color:var(--ink-2);line-height:1.6}
+.setup-panel ol{padding-left:18px;list-style:decimal;font-size:12px;color:var(--ink-2);line-height:1.7}
+.setup-panel code{font-family:var(--mono);font-size:11px;background:var(--sunk);border:1px solid var(--line-2);border-radius:4px;padding:1px 4px;overflow-wrap:anywhere}
+.tokenrow{display:flex;gap:6px;flex-wrap:wrap;align-items:center}
+.tokenrow input{
+  flex:1 1 200px;min-width:0;min-height:38px;padding:0 10px;border:1px solid var(--line);border-radius:7px;
+  background:var(--paper);font-family:var(--mono);font-size:12px
+}
+.setup-panel .hintline{font-size:10.5px;color:var(--ink-4);line-height:1.5}
+.errbox{padding:12px;display:grid;gap:6px}
+.errbox .code{font-family:var(--mono);font-size:10px;color:var(--ink-4);letter-spacing:.06em;text-transform:uppercase}
+.errbox h2{font-size:13.5px;font-weight:780}
+.errbox p{font-size:12px;color:var(--ink-2);line-height:1.6}
+
+footer{margin-top:18px;padding-top:12px;border-top:1px solid var(--line);font-size:10.5px;color:var(--ink-4);line-height:1.6}
+footer b{color:var(--ink-3)}
+@media print{
+  body{background:#fff}
+  .top-actions,.receipt-actions,footer,.banner,.setup-panel{display:none!important}
+  .card{box-shadow:none;border-color:#ccc}
+  .receipt{box-shadow:none}
+}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header class="top">
+    <div class="brand">
+      <div class="mark" aria-hidden="true">
+        <svg width="20" height="20" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round">
+          <circle cx="10" cy="10" r="7.2" opacity=".35"></circle>
+          <circle cx="10" cy="10" r="4" opacity=".55"></circle>
+          <path d="M10 10 L15.8 5.6" opacity=".9"></path>
+          <circle cx="10" cy="10" r="1.2" fill="currentColor" stroke="none"></circle>
+        </svg>
+      </div>
+      <div style="min-width:0">
+        <p class="eyebrow">AI 봇 출입 기록</p>
+        <h1 id="siteName">{{SITE_NAME}}</h1>
+        <p class="sub" id="siteSub">수신기 집계 · 목적별 분리</p>
+      </div>
+    </div>
+    <div class="top-actions">
+      <span class="badge setup" id="stateBadge" role="status" aria-live="polite"><i class="led"></i><span id="stateBadgeText">확인 중</span></span>
+      <button class="ghost" id="refreshBtn" type="button">새로고침</button>
+    </div>
+  </header>
+
+  <div class="banner setup" id="banner" hidden>
+    <span class="tag" id="bannerTag">안내</span>
+    <span id="bannerText"></span>
+  </div>
+
+  <section class="card setup-panel" id="setupPanel" hidden>
+    <h2 id="setupTitle">수신기와 연결되지 않았습니다</h2>
+    <p id="setupLead">아래 값이 채워지고 조회 토큰을 넣으면 이 화면이 실제 수신 기록으로 바뀝니다. 그 전까지 보이는 숫자는 모두 <b>샘플</b>입니다.</p>
+    <ol id="setupSteps"></ol>
+    <div class="tokenrow">
+      <input id="tokenInput" type="password" autocomplete="off" spellcheck="false" aria-label="수신기 조회 토큰(READ_API_TOKEN)" placeholder="조회 토큰(READ_API_TOKEN) 붙여넣기">
+      <button class="ghost pri" id="tokenSave" type="button">저장하고 연결</button>
+      <button class="ghost" id="tokenClear" type="button" hidden>토큰 지우기</button>
+    </div>
+    <p class="hintline">토큰은 이 기기의 브라우저 저장소에만 남고, 요청은 설정한 수신기 주소 한 곳으로만 나갑니다. 화면·영수증·공유본에는 토큰이 찍히지 않습니다.</p>
+    <div class="tokenrow">
+      <button class="ghost" id="sampleBtn" type="button">샘플 화면으로 보기</button>
+    </div>
+  </section>
+
+  <section class="card errbox" id="errorPanel" hidden>
+    <span class="code" id="errorCode">error</span>
+    <h2 id="errorTitle">수신기에 연결하지 못했습니다</h2>
+    <p id="errorText"></p>
+    <div class="tokenrow">
+      <button class="ghost pri" id="errorRetry" type="button">다시 시도</button>
+      <button class="ghost" id="errorSample" type="button">샘플 화면으로 보기</button>
+    </div>
+  </section>
+
+  <section class="card hero" id="heroPanel" hidden>
+    <div>
+      <span class="kicker">AI 인용용 <span class="flag" id="heroFlag" hidden>샘플</span></span>
+      <div class="big"><b id="heroVisits">0</b><small>건<span id="heroBots"></span></small></div>
+      <p class="hero-sub" id="heroSub"></p>
+      <div class="vergrid" id="verGrid"></div>
+    </div>
+    <div class="hero-side" id="heroSide"></div>
+  </section>
+
+  <section id="groupSection" hidden>
+    <div class="sec-head">
+      <h2>목적별 요약 <span class="flag" id="groupFlag" hidden>샘플</span></h2>
+      <span class="hint">합산하지 않습니다</span>
+    </div>
+    <div class="card gtable" id="groupTable"></div>
+  </section>
+
+  <section id="botSection" hidden>
+    <div class="sec-head">
+      <h2>봇별 방문 <span class="flag" id="botFlag" hidden>샘플</span></h2>
+      <span class="hint" id="botHint"></span>
+    </div>
+    <div class="card blist" id="botList"></div>
+  </section>
+
+  <section id="trendSection" hidden>
+    <div class="sec-head">
+      <h2>최근 7일 <span class="flag" id="trendFlag" hidden>샘플</span></h2>
+      <span class="hint">인용용·학습용 따로</span>
+    </div>
+    <div class="card chart" id="trendCard"></div>
+  </section>
+
+  <section id="receiptSection" hidden>
+    <div class="sec-head">
+      <h2>작업 증명 영수증 <span class="flag" id="receiptFlag" hidden>샘플</span></h2>
+      <span class="hint">복사·저장해서 그대로 보내세요</span>
+    </div>
+    <div class="receipt" id="receiptCard"></div>
+    <div class="receipt-actions" id="receiptActions"></div>
+  </section>
+
+  <footer>
+    <p><b>이 수신기가 저장하지 않는 것</b> — IP 원문·UA 원문·방문 경로·쿼리 문자열. 남는 것은 사이트·날짜·봇·목적·검증상태별 <b>건수</b>뿐입니다. 그래서 이 화면에는 페이지별 순위와 403/429 차단 건수가 없습니다.</p>
+    <p style="margin-top:6px"><b>읽는 법</b> — '검증됨'은 신고한 봇의 공식 IP 대역 안에 있다는 뜻이고, '대역 밖'(미검증)은 봇을 자처했지만 대역이 다르다는 뜻입니다. 0건은 '아직 안 왔음'이고 차단과 다릅니다.</p>
+    <p style="margin-top:6px"><b>표시하지 않는 것</b> — 적대적 접근(<b class="mono">/.env</b>·<b class="mono">/wp-admin</b> 스캔)과 403/429 차단은 이 수신기가 따로 세지 않습니다. 원문 경로를 저장하지 않는 선택의 비용이고, 그 둘은 <b class="mono">check_access.sh --seen</b>과 WAF 로그가 답합니다.</p>
+  </footer>
+</div>
+
+<noscript>
+  <p style="padding:16px">이 화면은 JavaScript가 있어야 수신기 기록을 읽습니다. 스크립트를 켜고 다시 열어 주세요.</p>
+</noscript>
+
+<!-- ① 설정 — 생성하는 에이전트가 이 세 값을 치환한다. 치환하지 않으면 화면은 '미연결·샘플'로 남는다. -->
+<script id="bot-monitor-config" type="application/json">
+{
+  "site_name": "{{SITE_NAME}}",
+  "site_slug": "{{SITE_SLUG}}",
+  "api_base_url": "{{API_BASE_URL}}",
+  "window_days": 7
+}
+</script>
+
+<!-- ② 모델 — DOM을 만지지 않는 순수 계산. 시험은 이 블록만 떼어 Node에서 돌린다. -->
+<script id="bot-monitor-model">
+var BotMonitorModel = (function () {
+  'use strict';
+
+  var SCHEMA_VERSION = '1.0';
+  var WINDOW_OPTIONS = [1, 7, 30];
+  var MAX_TREND_DAYS = 7;
+
+  // 목적 5그룹 — 수신기(PURPOSE_LABELS)와 같은 순서·같은 이름. 합산 금지.
+  var GROUPS = [
+    { id: 'ai_citation', label: 'AI 인용용', short: '인용', tone: 'cite', note: 'AI 답변이 지금 페이지를 읽으러 온 방문입니다.' },
+    { id: 'training', label: '학습용', short: '학습', tone: 'train', note: '모델 학습 데이터 수집. 오늘의 인용과 직접 연결되지 않습니다.' },
+    { id: 'search_engine', label: '전통 검색', short: '검색', tone: 'search', note: '구글·빙·애플 인덱스. AI 봇으로 세지 않습니다.' },
+    { id: 'excluded', label: '집계 제외', short: '제외', tone: 'faint', note: '광고 수집·링크 미리보기.' },
+    { id: 'unknown', label: '미등록', short: '미등록', tone: 'faint', note: '정본 18종에 없는 UA.' }
+  ];
+  var GROUP_INDEX = {};
+  GROUPS.forEach(function (g) { GROUP_INDEX[g.id] = g; });
+
+  var VERIFICATIONS = [
+    { id: 'verified_bot', label: '검증됨', tone: 'on' },
+    { id: 'unverified', label: '대역 밖', tone: 'off' },
+    { id: 'not_checked', label: '검증 못 함', tone: 'dash' },
+    { id: 'not_verifiable', label: '검증 수단 없음', tone: 'dash' }
+  ];
+
+  // 수신기 src/bots.mjs와 같은 20종(정본 18 + 참고 2). 여기 없는 id는 id를 이름으로 쓴다.
+  var BOTS = {
+    gptbot: { name: 'GPTBot', vendor: 'OpenAI' },
+    oai_searchbot: { name: 'OAI-SearchBot', vendor: 'OpenAI' },
+    chatgpt_user: { name: 'ChatGPT-User', vendor: 'OpenAI' },
+    claude_bot: { name: 'ClaudeBot', vendor: 'Anthropic' },
+    claude_searchbot: { name: 'Claude-SearchBot', vendor: 'Anthropic' },
+    claude_user: { name: 'Claude-User', vendor: 'Anthropic' },
+    perplexitybot: { name: 'PerplexityBot', vendor: 'Perplexity' },
+    perplexity_user: { name: 'Perplexity-User', vendor: 'Perplexity' },
+    mistralai_user: { name: 'MistralAI-User', vendor: 'Mistral' },
+    naver_yeti: { name: 'Yeti', vendor: '네이버' },
+    googlebot: { name: 'Googlebot', vendor: 'Google' },
+    bingbot: { name: 'bingbot', vendor: 'Microsoft' },
+    applebot: { name: 'Applebot', vendor: 'Apple' },
+    meta_external_agent: { name: 'Meta-ExternalAgent', vendor: 'Meta' },
+    cohere_ai: { name: 'cohere-ai', vendor: 'Cohere' },
+    ai2bot: { name: 'AI2Bot', vendor: 'AI2' },
+    unknown: { name: '미등록 UA', vendor: '식별 불가' },
+    ads_naver: { name: 'Ads-Naver', vendor: '네이버' },
+    blueno: { name: 'Blueno', vendor: '네이버' },
+    ccbot: { name: 'CCBot', vendor: 'Common Crawl' },
+    bytespider: { name: 'Bytespider', vendor: 'ByteDance' }
+  };
+
+  var CODES = {
+    offline: { title: '수신기에 닿지 않았습니다', text: '주소가 맞는지, 네트워크가 있는지 확인한 뒤 다시 시도해 주세요. 브라우저가 막는 경우(CORS)라면 수신기에 이 화면의 주소를 허용해야 합니다.' },
+    unauthorized: { title: '조회 토큰이 없습니다', text: '수신기의 READ_API_TOKEN을 넣어야 기록을 읽을 수 있습니다. 토큰은 화면에 찍히지 않습니다.' },
+    forbidden: { title: '조회 토큰이 맞지 않습니다', text: '토큰을 지우고 다시 넣어 주세요. 수신기에서 READ_API_TOKEN을 바꿨다면 지금 화면의 토큰도 바뀐 값이어야 합니다.' },
+    not_found: { title: '그 주소에 수신기가 없습니다', text: 'API 주소 또는 사이트 slug가 틀렸습니다. 수신기의 GET /health로 주소를 먼저 확인해 주세요.' },
+    server: { title: '수신기가 응답하지 못했습니다', text: '수신기 로그(Workers 대시보드)를 확인해 주세요. D1 바인딩이나 시크릿이 빠지면 503이 납니다.' },
+    schema: { title: '응답 형식이 이 화면과 다릅니다', text: '이 화면은 수신기 schema_version 1.0 응답을 읽습니다. 수신기를 먼저 확인해 주세요.' }
+  };
+
+  /* ── 값 다루기 ───────────────────────────────────────── */
+  function str(v) { return typeof v === 'string' ? v : ''; }
+  function num(v) { var n = Number(v); return Number.isFinite(n) && n > 0 ? Math.round(n) : 0; }
+  function hasPlaceholder(v) { return str(v).indexOf('{{') !== -1; }
+
+  function sameOrigin(u) {
+    if (typeof URL !== 'function') return null;
+    try { var p = new URL(u); return p.protocol === 'https:' || p.protocol === 'http:' ? p : null; } catch (e) { return null; }
+  }
+
+  /** 설정 JSON(문자열 또는 객체) → {configured, problems, siteName, siteSlug, apiBaseUrl, windowDays} */
+  function readConfig(raw) {
+    var data = raw;
+    if (typeof raw === 'string') {
+      try { data = JSON.parse(raw); } catch (e) { data = {}; }
+    }
+    if (!data || typeof data !== 'object') data = {};
+    var siteName = str(data.site_name).trim();
+    var siteSlug = str(data.site_slug).trim();
+    var apiBaseUrl = str(data.api_base_url).trim().replace(/\/+$/, '');
+    var windowDays = WINDOW_OPTIONS.indexOf(Number(data.window_days)) === -1 ? 7 : Number(data.window_days);
+    var problems = [];
+    if (!siteName || hasPlaceholder(siteName)) problems.push('site_name');
+    if (!/^[a-z0-9][a-z0-9-]{0,63}$/.test(siteSlug) || hasPlaceholder(siteSlug)) problems.push('site_slug');
+    if (hasPlaceholder(apiBaseUrl) || !sameOrigin(apiBaseUrl)) problems.push('api_base_url');
+    return {
+      siteName: hasPlaceholder(siteName) ? '' : siteName,
+      siteSlug: problems.indexOf('site_slug') === -1 ? siteSlug : '',
+      apiBaseUrl: problems.indexOf('api_base_url') === -1 ? apiBaseUrl : '',
+      windowDays: windowDays,
+      problems: problems,
+      configured: problems.length === 0
+    };
+  }
+
+  function activityUrl(config, days, date) {
+    if (!config || !config.apiBaseUrl || !config.siteSlug) return '';
+    var url = config.apiBaseUrl + '/v1/sites/' + encodeURIComponent(config.siteSlug) + '/bot-activity?days=' + num(days || 1);
+    if (date) url += '&date=' + encodeURIComponent(date);
+    return url;
+  }
+
+  /** 응답 본문 검사 — schema_version 1.0과 summary 5그룹이 있어야 읽는다. */
+  function validateResponse(body) {
+    if (!body || typeof body !== 'object' || Array.isArray(body)) return { ok: false, code: 'schema', detail: 'not_an_object' };
+    if (body.schema_version !== SCHEMA_VERSION) return { ok: false, code: 'schema', detail: 'schema_version=' + str(body.schema_version) };
+    if (!body.summary || typeof body.summary !== 'object' || Array.isArray(body.summary)) return { ok: false, code: 'schema', detail: 'summary' };
+    if (!body.summary.ai_citation || typeof body.summary.ai_citation !== 'object') return { ok: false, code: 'schema', detail: 'summary.ai_citation' };
+    if (!body.window || !body.window.end) return { ok: false, code: 'schema', detail: 'window' };
+    return { ok: true };
+  }
+
+  function httpCode(status) {
+    if (status === 401) return 'unauthorized';
+    if (status === 403) return 'forbidden';
+    if (status === 404) return 'not_found';
+    if (status === 0) return 'offline';
+    return 'server';
+  }
+
+  function codeInfo(code) {
+    return CODES[code] || CODES.server;
+  }
+
+  /* ── 응답 → 모델 ─────────────────────────────────────── */
+  function groupRow(id, raw) {
+    var g = GROUP_INDEX[id] || { id: id, label: id, short: id, tone: 'faint', note: '' };
+    var src = raw && typeof raw === 'object' ? raw : {};
+    var counts = {};
+    VERIFICATIONS.forEach(function (v) { counts[v.id] = num(src[v.id]); });
+    var byBot = src.by_bot && typeof src.by_bot === 'object' ? src.by_bot : {};
+    var bots = Object.keys(byBot).map(function (key) {
+      return { id: key, visits: num(byBot[key]), group: id };
+    }).filter(function (b) { return b.visits > 0; }).sort(function (a, b) { return b.visits - a.visits; });
+    var total = num(src.total);
+    var counted = 0;
+    VERIFICATIONS.forEach(function (v) { counted += counts[v.id]; });
+    return {
+      id: id, label: g.label, short: g.short, tone: g.tone, note: g.note,
+      total: total > 0 ? total : counted,
+      counts: counts,
+      bots: bots,
+      botCount: bots.length
+    };
+  }
+
+  function dayStats(response) {
+    var out = { ai_citation: 0, training: 0, search_engine: 0 };
+    if (!response || !response.summary) return out;
+    Object.keys(out).forEach(function (k) {
+      var g = response.summary[k];
+      out[k] = g ? num(g.total) : 0;
+    });
+    return out;
+  }
+
+  function lastDates(endYmd, n) {
+    var out = [];
+    var m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(str(endYmd));
+    if (!m) return out;
+    var base = Date.UTC(Number(m[1]), Number(m[2]) - 1, Number(m[3]));
+    for (var i = n - 1; i >= 0; i--) {
+      var d = new Date(base - i * 86400000);
+      var iso = d.toISOString().slice(0, 10);
+      out.push(iso);
+    }
+    return out;
+  }
+
+  function botLabel(id) {
+    var b = BOTS[id];
+    return b ? b.name : str(id) || 'unknown';
+  }
+  function botVendor(id) {
+    var b = BOTS[id];
+    return b ? b.vendor : '미등록';
+  }
+
+  /**
+   * 응답 + 일별 응답들 → 화면 모델.
+   * dailies: [{date:'2026-12-10', body:{...}|null}]
+   */
+  function buildModel(input) {
+    var config = input.config || {};
+    var body = input.response || {};
+    var dailies = Array.isArray(input.dailies) ? input.dailies : [];
+    var now = input.now instanceof Date ? input.now : new Date();
+
+    var groups = GROUPS.map(function (g) { return groupRow(g.id, body.summary ? body.summary[g.id] : null); });
+    var cite = groups[0];
+    var totalAll = groups.reduce(function (sum, g) { return sum + g.total; }, 0);
+
+    var bots = [];
+    groups.forEach(function (g) {
+      g.bots.forEach(function (b) {
+        bots.push({
+          id: b.id, name: botLabel(b.id), vendor: botVendor(b.id),
+          group: g.id, groupLabel: g.label, tone: g.tone,
+          visits: b.visits,
+          share: g.total > 0 ? b.visits / g.total : 0
+        });
+      });
+    });
+    bots.sort(function (a, b) { return b.visits - a.visits || a.name.localeCompare(b.name); });
+
+    var end = str(body.window && body.window.end);
+    var dates = lastDates(end, MAX_TREND_DAYS);
+    var byDate = {};
+    dailies.forEach(function (d) { if (d && d.date) byDate[d.date] = d.body || null; });
+    var trend = dates.map(function (date) {
+      var stats = byDate[date] ? dayStats(byDate[date]) : null;
+      return {
+        date: date,
+        label: date.slice(5).replace('-', '/'),
+        ai_citation: stats ? stats.ai_citation : null,
+        training: stats ? stats.training : null,
+        search_engine: stats ? stats.search_engine : null,
+        missing: !stats
+      };
+    });
+    var trendMax = 0;
+    trend.forEach(function (d) {
+      if (d.ai_citation != null) trendMax = Math.max(trendMax, d.ai_citation);
+      if (d.training != null) trendMax = Math.max(trendMax, d.training);
+    });
+
+    var feeds = Array.isArray(body.feeds) ? body.feeds : [];
+    var feedStatus = str(body.feed_status) || 'unknown';
+    var staleFeeds = feeds.filter(function (f) { return f && f.state && f.state !== 'fresh'; }).length;
+    var reconcile = Array.isArray(body.reconcile) ? body.reconcile : [];
+
+    return {
+      state: totalAll > 0 ? 'live' : 'live_empty',
+      config: config,
+      now: now,
+      generatedAt: str(body.generated_at),
+      site: str(body.site) || config.siteSlug || '',
+      window: {
+        days: num(body.window && body.window.days) || num(config.windowDays) || 7,
+        start: str(body.window && body.window.start),
+        end: end,
+        timezone: str(body.window && body.window.timezone) || 'Asia/Seoul'
+      },
+      groups: groups,
+      headline: {
+        visits: cite.total,
+        bots: cite.botCount,
+        counts: cite.counts,
+        verified: cite.counts.verified_bot
+      },
+      others: groups.slice(1),
+      bots: bots,
+      trend: trend,
+      trendMax: trendMax,
+      feed: { status: feedStatus, stale: staleFeeds, total: feeds.length },
+      reconcile: {
+        status: str(body.reconcile_status) || 'unknown',
+        partial: reconcile.filter(function (r) { return r && r.status && r.status !== 'complete'; }).length
+      },
+      staleRejected: num(body.stale_rejected_attempt_lines),
+      purposeNote: str(body.purpose_separation && body.purpose_separation.rule),
+      checksum: ''
+    };
+  }
+
+  /* ── 영수증 문장 ────────────────────────────────────── */
+  function pad2(n) { return (n < 10 ? '0' : '') + n; }
+  function kstStamp(date) {
+    // 수신기는 KST로 집계한다. 표시도 KST로 맞춘다(기기 시간대와 무관).
+    var t = new Date(date.getTime() + 9 * 3600000);
+    return t.getUTCFullYear() + '-' + pad2(t.getUTCMonth() + 1) + '-' + pad2(t.getUTCDate()) + ' ' +
+      pad2(t.getUTCHours()) + ':' + pad2(t.getUTCMinutes()) + ' KST';
+  }
+  function verLine(counts) {
+    var parts = [];
+    VERIFICATIONS.forEach(function (v) {
+      if (num(counts[v.id]) > 0) parts.push(v.label + ' ' + num(counts[v.id]));
+    });
+    return parts.length ? parts.join(' · ') : '0';
+  }
+
+  /** 복사·공유용 한눈 요약. 숫자는 모델에서만 오고, 목적별 합계를 만들지 않는다. */
+  function receiptText(model) {
+    var lines = [];
+    var win = model.window || {};
+    var groups = model.groups || [];
+    lines.push('AI 봇 작업 증명 — ' + (model.site || ''));
+    lines.push('기간 ' + (win.start || '?') + ' ~ ' + (win.end || '?') + ' (' + (win.days || 7) + '일 · ' + (win.timezone || 'Asia/Seoul') + ')');
+    lines.push('수신기 생성 시각 ' + (model.generatedAt || '—'));
+    lines.push('');
+    var printed = 0;
+    groups.forEach(function (g) {
+      if (!g.total) return; // 0건 그룹은 영수증에 늘어놓지 않는다
+      printed++;
+      var head = g.label + ' ' + g.botCount + '종 · ' + g.total + '건';
+      if (g.id === 'ai_citation') head = '[' + g.label + '] ' + g.botCount + '종 · ' + g.total + '건';
+      lines.push(head);
+      lines.push('  ' + verLine(g.counts));
+      if (g.bots.length) {
+        lines.push('  ' + g.bots.slice(0, 4).map(function (b) { return botLabel(b.id) + ' ' + b.visits; }).join(' · '));
+      }
+    });
+    if (!printed) lines.push('이 기간에 기록된 봇 방문이 없습니다 (0건은 "아직 안 옴"이고 차단과 다릅니다).');
+    lines.push('');
+    lines.push('합계를 내지 않는 이유: 인용용·학습용·전통검색은 서로 다른 사건입니다.');
+    lines.push('IP 피드 ' + (model.feed && model.feed.status === 'fresh' ? '8종 최신(검증 가능)' : '갱신 지연(일부 검증 못 함)'));
+    if (model.staleRejected > 0) lines.push('늦게 도착해 집계에서 뺀 줄 ' + model.staleRejected + '건');
+    if (model.config && model.config.apiBaseUrl) {
+      lines.push('기록 출처 ' + model.config.apiBaseUrl + '/v1/sites/' + model.config.siteSlug + '/bot-activity?days=' + (win.days || 7));
+    }
+    if (model.checksum) lines.push('응답 지문 sha256:' + model.checksum);
+    lines.push('발행 ' + kstStamp(model.now instanceof Date ? model.now : new Date()));
+    lines.push('');
+    lines.push('※ 저장 항목: 사이트·날짜·봇·목적·검증상태별 건수. IP 원문·UA 원문·경로는 저장하지 않습니다.');
+    if (model.state === 'sample') lines.push('※ 샘플 화면입니다. 실제 수신 기록이 아닙니다.');
+    return lines.join('\n');
+  }
+
+  /* ── 샘플 (연결 전 모양 설명용, 배지 필수) ──────────── */
+  function sampleModel(config, now) {
+    var date = now instanceof Date ? now : new Date();
+    var endYmd = kstStamp(date).slice(0, 10);
+    var summary = {
+      ai_citation: { total: 4, verified_bot: 3, unverified: 1, not_checked: 0, not_verifiable: 0, by_bot: { oai_searchbot: 3, perplexitybot: 1 } },
+      training: { total: 9, verified_bot: 8, unverified: 1, not_checked: 0, not_verifiable: 0, by_bot: { gptbot: 7, claude_bot: 2 } },
+      search_engine: { total: 22, verified_bot: 22, unverified: 0, not_checked: 0, not_verifiable: 0, by_bot: { googlebot: 18, bingbot: 4 } },
+      excluded: { total: 1, verified_bot: 1, unverified: 0, not_checked: 0, not_verifiable: 0, by_bot: { ads_naver: 1 } },
+      unknown: { total: 3, verified_bot: 0, unverified: 0, not_checked: 3, not_verifiable: 0, by_bot: { unknown: 3 } }
+    };
+    var response = {
+      schema_version: SCHEMA_VERSION,
+      site: (config && config.siteSlug) || 'sample-site',
+      generated_at: date.toISOString(),
+      window: { days: 7, start: lastDates(endYmd, 7)[0], end: endYmd, timezone: 'Asia/Seoul' },
+      purpose_separation: { sum_across_purposes: false, headline: 'ai_citation', rule: '인용용·학습용·전통검색·제외는 서로 다른 사건이므로 합산하지 않습니다.' },
+      summary: summary,
+      feed_status: 'stale_not_checked',
+      feeds: [],
+      reconcile_status: 'partial_missing',
+      reconcile: [],
+      stale_rejected_attempt_lines: 0
+    };
+    var dailies = lastDates(endYmd, 7).map(function (d, i) {
+      return {
+        date: d,
+        body: {
+          schema_version: SCHEMA_VERSION,
+          window: { days: 1, start: d, end: d, timezone: 'Asia/Seoul' },
+          summary: {
+            ai_citation: { total: [1, 0, 1, 0, 1, 1, 0][i], by_bot: {} },
+            training: { total: [2, 1, 1, 2, 1, 1, 1][i], by_bot: {} },
+            search_engine: { total: [3, 2, 4, 3, 3, 4, 3][i], by_bot: {} }
+          }
+        }
+      };
+    });
+    var model = buildModel({ config: config || {}, response: response, dailies: dailies, now: date });
+    model.state = 'sample';
+    return model;
+  }
+
+  return {
+    SCHEMA_VERSION: SCHEMA_VERSION,
+    WINDOW_OPTIONS: WINDOW_OPTIONS,
+    GROUPS: GROUPS,
+    VERIFICATIONS: VERIFICATIONS,
+    readConfig: readConfig,
+    activityUrl: activityUrl,
+    validateResponse: validateResponse,
+    httpCode: httpCode,
+    codeInfo: codeInfo,
+    buildModel: buildModel,
+    receiptText: receiptText,
+    sampleModel: sampleModel,
+    botLabel: botLabel,
+    botVendor: botVendor,
+    lastDates: lastDates,
+    kstStamp: kstStamp,
+    num: num
+  };
+})();
+if (typeof window !== 'undefined') { window.BotMonitorModel = BotMonitorModel; }
+</script>
+
+<!-- ③ 화면 — 값은 전부 textContent로만 들어간다. innerHTML·eval 없음. -->
+<script id="bot-monitor-ui">
+(function () {
+  'use strict';
+  var M = window.BotMonitorModel;
+  if (!M) return;
+
+  var TOKEN_KEY = 'bot-monitor:read-token';
+  var TIMEOUT_MS = 12000;
+
+  var el = {
+    siteName: document.getElementById('siteName'),
+    siteSub: document.getElementById('siteSub'),
+    badge: document.getElementById('stateBadge'),
+    badgeText: document.getElementById('stateBadgeText'),
+    refresh: document.getElementById('refreshBtn'),
+    banner: document.getElementById('banner'),
+    bannerTag: document.getElementById('bannerTag'),
+    bannerText: document.getElementById('bannerText'),
+    setup: document.getElementById('setupPanel'),
+    setupTitle: document.getElementById('setupTitle'),
+    setupLead: document.getElementById('setupLead'),
+    setupSteps: document.getElementById('setupSteps'),
+    tokenInput: document.getElementById('tokenInput'),
+    tokenSave: document.getElementById('tokenSave'),
+    tokenClear: document.getElementById('tokenClear'),
+    sampleBtn: document.getElementById('sampleBtn'),
+    error: document.getElementById('errorPanel'),
+    errorCode: document.getElementById('errorCode'),
+    errorTitle: document.getElementById('errorTitle'),
+    errorText: document.getElementById('errorText'),
+    errorRetry: document.getElementById('errorRetry'),
+    errorSample: document.getElementById('errorSample'),
+    hero: document.getElementById('heroPanel'),
+    heroFlag: document.getElementById('heroFlag'),
+    heroVisits: document.getElementById('heroVisits'),
+    heroBots: document.getElementById('heroBots'),
+    heroSub: document.getElementById('heroSub'),
+    verGrid: document.getElementById('verGrid'),
+    heroSide: document.getElementById('heroSide'),
+    groupSection: document.getElementById('groupSection'),
+    groupFlag: document.getElementById('groupFlag'),
+    groupTable: document.getElementById('groupTable'),
+    botSection: document.getElementById('botSection'),
+    botFlag: document.getElementById('botFlag'),
+    botHint: document.getElementById('botHint'),
+    botList: document.getElementById('botList'),
+    trendSection: document.getElementById('trendSection'),
+    trendFlag: document.getElementById('trendFlag'),
+    trendCard: document.getElementById('trendCard'),
+    receiptSection: document.getElementById('receiptSection'),
+    receiptFlag: document.getElementById('receiptFlag'),
+    receiptCard: document.getElementById('receiptCard'),
+    receiptActions: document.getElementById('receiptActions')
+  };
+
+  var state = { config: null, token: '', days: 7, model: null, view: 'setup', busy: false };
+
+  /* ── DOM 헬퍼 (문자열 조립 없음) ───────────────────── */
+  function node(tag, opts, kids) {
+    var n = document.createElement(tag);
+    var o = opts || {};
+    if (o.cls) n.className = o.cls;
+    if (o.text != null) n.textContent = String(o.text);
+    if (o.attrs) {
+      for (var a in o.attrs) {
+        if (Object.prototype.hasOwnProperty.call(o.attrs, a)) n.setAttribute(a, String(o.attrs[a]));
+      }
+    }
+    if (o.title) n.setAttribute('title', String(o.title));
+    if (kids) {
+      for (var i = 0; i < kids.length; i++) { if (kids[i]) n.appendChild(kids[i]); }
+    }
+    return n;
+  }
+  function clear(n) {
+    if (!n) return;
+    while (n.firstChild) n.removeChild(n.firstChild);
+  }
+  function fill(n, kids) { clear(n); (kids || []).forEach(function (k) { if (k) n.appendChild(k); }); }
+  function comma(n) {
+    var s = String(M.num(n));
+    return s.replace(/\B(?=(\d{3})+(?!\d))/g, ',');
+  }
+
+  /* ── 저장소 ─────────────────────────────────────────── */
+  function readToken() {
+    try { return String(window.localStorage.getItem(TOKEN_KEY) || ''); } catch (e) { return ''; }
+  }
+  function writeToken(v) {
+    try {
+      if (v) window.localStorage.setItem(TOKEN_KEY, v);
+      else window.localStorage.removeItem(TOKEN_KEY);
+    } catch (e) { /* 저장이 막힌 환경: 이번 세션에서만 쓴다 */ }
+  }
+
+  /* ── 유일한 네트워크 출구 ───────────────────────────── */
+  async function request(url) {
+    var controller = typeof AbortController === 'function' ? new AbortController() : null;
+    var timer = controller ? setTimeout(function () { controller.abort(); }, TIMEOUT_MS) : null;
+    var res;
+    try {
+      res = await fetch(url, {
+        method: 'GET',
+        headers: { accept: 'application/json', authorization: 'Bearer ' + state.token },
+        cache: 'no-store',
+        credentials: 'omit',
+        mode: 'cors',
+        signal: controller ? controller.signal : undefined
+      });
+    } catch (e) {
+      if (timer) clearTimeout(timer);
+      return { ok: false, code: 'offline', status: 0 };
+    }
+    if (timer) clearTimeout(timer);
+    var body = null;
+    try { body = await res.json(); } catch (e) { body = null; }
+    if (!res.ok) return { ok: false, code: M.httpCode(res.status), status: res.status };
+    var check = M.validateResponse(body);
+    if (!check.ok) return { ok: false, code: 'schema', status: res.status, detail: check.detail };
+    return { ok: true, code: 'ok', status: res.status, body: body };
+  }
+
+  async function checksumOf(body) {
+    try {
+      var enc = new TextEncoder();
+      var buf = await window.crypto.subtle.digest('SHA-256', enc.encode(JSON.stringify(body)));
+      var bytes = new Uint8Array(buf);
+      var hex = '';
+      for (var i = 0; i < 6; i++) hex += ('0' + bytes[i].toString(16)).slice(-2);
+      return hex;
+    } catch (e) { return ''; }
+  }
+
+  /* ── 상태 배지·배너 ─────────────────────────────────── */
+  function setBadge(kind, text) {
+    el.badge.className = 'badge ' + kind;
+    el.badgeText.textContent = text;
+  }
+  function setBanner(kind, tag, text, extra) {
+    if (!text) { el.banner.hidden = true; return; }
+    el.banner.hidden = false;
+    el.banner.className = 'banner ' + kind;
+    el.bannerTag.textContent = tag;
+    fill(el.bannerText, [node('span', { text: text })].concat(extra || []));
+  }
+  function showSection(name, on) {
+    if (el[name]) el[name].hidden = !on;
+  }
+  function renderShell(view) {
+    state.view = view;
+    var hasModel = !!state.model && view !== 'error';
+    showSection('setup', view === 'setup');
+    showSection('error', view === 'error');
+    showSection('hero', hasModel);
+    ['groupSection', 'botSection', 'trendSection', 'receiptSection'].forEach(function (k) {
+      showSection(k, hasModel);
+    });
+    el.refresh.disabled = view !== 'model' && view !== 'error';
+  }
+
+  /* ── 설정 화면 ──────────────────────────────────────── */
+  function renderSetup() {
+    var cfg = state.config || {};
+    var missing = (cfg.problems || []);
+    el.siteName.textContent = cfg.siteName || 'AI 봇 모니터';
+    el.siteSub.textContent = cfg.siteSlug ? ('slug ' + cfg.siteSlug + ' · 수신기 집계') : '수신기 집계 · 목적별 분리';
+    setBadge('setup', '미연결');
+    setBanner('setup', '미연결',
+      missing.length
+        ? '설정 3값이 아직 치환되지 않았습니다. 지금 보이는 화면은 실제 기록이 아닙니다.'
+        : '조회 토큰을 넣으면 실측으로 바뀝니다. 그 전까지 숫자는 샘플입니다.');
+
+    var steps = [];
+    if (missing.indexOf('api_base_url') !== -1) {
+      steps.push(node('li', { text: '수신기 주소를 넣습니다 — 파일 안의 {{API_BASE_URL}} 자리에 수신기 workers.dev 주소(끝 슬래시 없이).' }));
+    }
+    if (missing.indexOf('site_slug') !== -1) {
+      steps.push(node('li', { text: '사이트 slug를 넣습니다 — 수신기가 host에서 만든 값(예: velnoc-com). {{SITE_SLUG}} 자리입니다.' }));
+    }
+    if (missing.indexOf('site_name') !== -1) {
+      steps.push(node('li', { text: '사이트 이름을 넣습니다 — {{SITE_NAME}} 자리. 화면 제목과 영수증에 쓰입니다.' }));
+    }
+    steps.push(node('li', { text: '수신기의 READ_API_TOKEN을 아래에 붙여넣고 저장합니다. 토큰은 이 기기에만 남습니다.' }));
+    if (missing.indexOf('api_base_url') !== -1) {
+      steps.push(node('li', { text: '수신기가 이 화면의 주소를 허용해야 합니다 — READ_CORS_ORIGINS에 이 페이지의 출처(예: 내 사이트 주소)를 넣습니다.' }));
+    }
+    fill(el.setupSteps, steps);
+    el.setupTitle.textContent = missing.length ? '수신기와 연결되지 않았습니다' : '조회 토큰만 넣으면 됩니다';
+    el.tokenClear.hidden = !readToken();
+    el.tokenInput.placeholder = readToken() ? '토큰이 저장되어 있습니다 — 바꿀 때만 입력' : '조회 토큰(READ_API_TOKEN) 붙여넣기';
+  }
+
+  /* ── 오류 화면 ──────────────────────────────────────── */
+  function renderError(code, detail) {
+    var info = M.codeInfo(code);
+    setBadge('error', '연결 실패');
+    el.errorCode.textContent = code + (detail ? ' · ' + detail : '');
+    el.errorTitle.textContent = info.title;
+    el.errorText.textContent = info.text;
+    setBanner('error', '연결 실패', info.title + ' — ' + info.text);
+    renderShell('error');
+  }
+
+  /* ── 모델 화면 ──────────────────────────────────────── */
+  function flagOf(model) { return model.state === 'sample'; }
+
+  function renderHero(model) {
+    var h = model.headline;
+    el.heroVisits.textContent = comma(h.visits);
+    el.heroBots.textContent = h.bots ? ' · ' + h.bots + '종' : '';
+    el.heroSub.textContent = model.state === 'sample'
+      ? '샘플 값입니다. 수신기에 연결하면 이 자리에 실제 인용용 봇 방문이 표시됩니다.'
+      : (h.visits === 0
+        ? '이 기간에 인용용 봇 방문이 기록되지 않았습니다. 0건은 "아직 안 옴"이고 차단과 다릅니다.'
+        : 'AI 답변이 페이지를 읽으러 온 방문입니다. 학습용·전통검색과 합산하지 않습니다.');
+
+    var cells = M.VERIFICATIONS.map(function (v) {
+      var n = M.num(h.counts[v.id]);
+      return node('div', null, [
+        node('div', { cls: 'k', text: v.label }),
+        node('div', { cls: 'v' + (n ? '' : ' zero'), text: comma(n) })
+      ]);
+    });
+    fill(el.verGrid, cells);
+    el.heroFlag.hidden = !flagOf(model);
+
+    var rows = model.others.map(function (g) {
+      var cls = 'rowline' + (g.id === 'training' ? ' train' : (g.id === 'search_engine' ? ' search' : ''));
+      return node('div', { cls: cls }, [
+        node('span', { cls: 'lbl' }, [node('i'), node('span', { text: g.label })]),
+        node('b', { text: g.botCount ? g.total + '건 · ' + g.botCount + '종' : g.total + '건' })
+      ]);
+    });
+    var foot = node('div', { cls: 'rowline' }, [
+      node('span', { cls: 'lbl', text: 'IP 피드' }),
+      node('b', { text: model.feed.status === 'fresh' ? '최신' : '지연' })
+    ]);
+    fill(el.heroSide, rows.concat([foot]));
+  }
+
+  function renderGroups(model) {
+    el.groupFlag.hidden = !flagOf(model);
+    var rows = model.groups.map(function (g) {
+      var cls = 'grow' + (g.id === 'ai_citation' ? ' cite' : (g.id === 'training' ? ' train' : ''));
+      var chips = M.VERIFICATIONS.filter(function (v) { return M.num(g.counts[v.id]) > 0; }).map(function (v) {
+        return node('span', { cls: 'chip ' + v.tone }, [
+          node('span', { text: v.label + ' ' }),
+          node('b', { text: comma(g.counts[v.id]) })
+        ]);
+      });
+      if (!chips.length) chips = [node('span', { cls: 'chip dash', text: g.total ? '검증 상태 없음' : '기록 없음' })];
+      return node('div', { cls: cls }, [
+        node('div', { cls: 'name' }, [node('i'), node('span', { text: g.label })]),
+        node('div', { cls: 'num' }, [
+          node('span', { text: comma(g.total) }),
+          node('small', { text: g.botCount + '종' })
+        ]),
+        node('div', { cls: 'meta' }, chips)
+      ]);
+    });
+    fill(el.groupTable, rows);
+  }
+
+  function renderBots(model) {
+    el.botFlag.hidden = !flagOf(model);
+    el.botHint.textContent = model.bots.length ? model.bots.length + '종 · 많은 순' : '';
+    if (!model.bots.length) {
+      fill(el.botList, [node('p', { cls: 'emptyline', text: '이 기간에 기록된 봇이 없습니다. 수집기가 붙어 있는지부터 확인하세요 — 0건과 수집 중단은 다릅니다.' })]);
+      return;
+    }
+    var max = model.bots[0].visits || 1;
+    var rows = model.bots.map(function (b) {
+      var cls = 'brow' + (b.tone === 'train' ? ' train' : (b.tone === 'search' ? ' search' : (b.tone === 'faint' ? ' faint' : '')));
+      var barW = Math.max(4, Math.round((b.visits / max) * 100));
+      return node('div', { cls: cls }, [
+        node('div', null, [
+          node('div', { cls: 'bname', text: b.name }),
+          node('div', { cls: 'bmeta' }, [
+            node('span', { cls: 'gtag ' + (b.tone === 'cite' ? 'cite' : (b.tone === 'train' ? 'train' : '')), text: b.groupLabel }),
+            node('span', { text: b.vendor })
+          ])
+        ]),
+        node('div', { cls: 'bnum' }, [node('span', { text: comma(b.visits) }), node('small', { text: '건' })]),
+        node('div', { cls: 'bar' }, [node('i', { attrs: { style: 'width:' + barW + '%' } })])
+      ]);
+    });
+    fill(el.botList, rows);
+  }
+
+  function renderTrend(model) {
+    el.trendFlag.hidden = !flagOf(model);
+    var missing = model.trend.filter(function (d) { return d.missing; }).length;
+    var max = Math.max(1, model.trendMax);
+    var plot = node('div', { cls: 'plot' });
+    model.trend.forEach(function (d) {
+      var ai = d.ai_citation == null ? 0 : d.ai_citation;
+      var tr = d.training == null ? 0 : d.training;
+      var pair = node('div', { cls: 'pair' });
+      pair.appendChild(node('i', {
+        cls: d.missing ? 'void' : '',
+        attrs: { style: 'height:' + (d.missing ? 2 : Math.max(2, Math.round((ai / max) * 100))) + '%' },
+        title: d.label + ' 인용용 ' + (d.missing ? '기록 없음' : ai + '건')
+      }));
+      pair.appendChild(node('i', {
+        cls: 'train' + (d.missing ? ' void' : ''),
+        attrs: { style: 'height:' + (d.missing ? 2 : Math.max(2, Math.round((tr / max) * 100))) + '%' },
+        title: d.label + ' 학습용 ' + (d.missing ? '기록 없음' : tr + '건')
+      }));
+      plot.appendChild(node('div', { cls: 'day' }, [pair, node('span', { cls: 'dt', text: d.label })]));
+    });
+    var legend = node('div', { cls: 'legend' }, [
+      node('span', null, [node('i'), node('span', { text: 'AI 인용용' })]),
+      node('span', null, [node('i', { cls: 'train' }), node('span', { text: '학습용' })])
+    ]);
+    var noteText = missing
+      ? '일별 응답 ' + missing + '일을 받지 못했습니다. 위 요약은 정상이지만 막대는 비어 있습니다(0이 아니라 미수신).'
+      : '막대 두 개는 인용용과 학습용을 따로 센 값입니다. 더한 값은 표시하지 않습니다.';
+    fill(el.trendCard, [legend, plot, node('div', { cls: 'xaxis' }), node('p', { cls: 'cnote', text: noteText })]);
+  }
+
+  function renderReceipt(model) {
+    el.receiptFlag.hidden = !flagOf(model);
+    var win = model.window;
+    var head = node('div', null, [
+      node('h3', { text: 'AI 봇 작업 증명' }),
+      node('p', { cls: 'rsub', text: (model.config.siteName || model.site) + ' · ' + win.start + ' ~ ' + win.end + ' (' + win.days + '일)' })
+    ]);
+    var lines = [];
+    var printed = 0;
+    model.groups.forEach(function (g) {
+      if (!g.total) return;
+      printed++;
+      lines.push(node('div', { cls: 'rline' }, [
+        node('span', { text: g.label + ' · ' + g.botCount + '종' }),
+        node('b', { text: g.total + '건' })
+      ]));
+      var ver = M.VERIFICATIONS.filter(function (v) { return M.num(g.counts[v.id]) > 0; }).map(function (v) {
+        return v.label + ' ' + g.counts[v.id];
+      }).join(' · ');
+      if (ver) lines.push(node('div', { cls: 'fine', text: ver }));
+    });
+    if (!printed) lines.push(node('div', { cls: 'rline' }, [
+      node('span', { text: '이 기간 기록' }),
+      node('b', { text: '방문 0건 — 아직 안 옴(차단과 다름)' })
+    ]));
+    var top = model.bots.slice(0, 5).map(function (b) {
+      return node('div', { cls: 'rline' }, [node('span', { text: b.name }), node('b', { text: b.visits + '건' })]);
+    });
+    var meta = [
+      node('div', { cls: 'rline' }, [node('span', { text: 'IP 피드' }), node('b', { text: model.feed.status === 'fresh' ? '최신' : '갱신 지연' })]),
+      node('div', { cls: 'rline' }, [node('span', { text: '수신기 생성' }), node('b', { text: model.generatedAt.slice(0, 16).replace('T', ' ') || '—' })]),
+      node('div', { cls: 'rline' }, [node('span', { text: '발행' }), node('b', { text: M.kstStamp(model.now) })])
+    ];
+    if (model.checksum) meta.push(node('div', { cls: 'rline' }, [node('span', { text: '응답 지문' }), node('b', { text: 'sha256:' + model.checksum })]));
+
+    var fine = node('p', { cls: 'fine', text: 'IP 원문·UA 원문·방문 경로는 저장하지 않아 영수증에도 없습니다. 인용용·학습용·전통검색은 합산하지 않습니다.' + (model.state === 'sample' ? ' 이 영수증은 샘플입니다.' : '') });
+
+    fill(el.receiptCard, [
+      head,
+      node('hr'),
+      node('div', { cls: 'rhead', text: '목적별' })
+    ].concat(lines, [
+      node('hr'),
+      node('div', { cls: 'rhead', text: '봇 상위' })
+    ], top.length ? top : [node('div', { cls: 'fine', text: '기록된 봇 없음' })], [
+      node('hr')
+    ], meta, [fine]));
+
+    var area = node('textarea', { attrs: { readonly: 'readonly', 'aria-label': '복사할 영수증 텍스트', rows: '9' } });
+    area.value = M.receiptText(model);
+    area.hidden = true; // 필요할 때만 펼친다 — 영수증 자체는 위 카드로 읽는다
+    var copyBtn = node('button', { cls: 'ghost pri', text: '요약 복사', attrs: { type: 'button' } });
+    var saveBtn = node('button', { cls: 'ghost', text: '.txt 저장', attrs: { type: 'button' } });
+    var textBtn = node('button', { cls: 'ghost', text: '텍스트 보기', attrs: { type: 'button', 'aria-expanded': 'false' } });
+    var msg = node('span', { cls: 'msg' });
+    copyBtn.addEventListener('click', async function () {
+      var text = area.value;
+      try {
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+          await navigator.clipboard.writeText(text);
+          msg.textContent = '복사했습니다';
+        } else {
+          area.focus(); area.select(); msg.textContent = '전체 선택 — ⌘/Ctrl+C';
+        }
+      } catch (e) {
+        area.focus(); area.select(); msg.textContent = '전체 선택 — ⌘/Ctrl+C';
+      }
+      setTimeout(function () { msg.textContent = ''; }, 2600);
+    });
+    saveBtn.addEventListener('click', function () {
+      try {
+        var blob = new Blob([area.value], { type: 'text/plain;charset=utf-8' });
+        var a = document.createElement('a');
+        a.href = URL.createObjectURL(blob);
+        a.download = 'ai-bot-receipt-' + (model.site || 'site') + '-' + (model.window.end || '') + '.txt';
+        document.body.appendChild(a);
+        a.click();
+        setTimeout(function () { URL.revokeObjectURL(a.href); a.remove(); }, 1500);
+        msg.textContent = '내려받았습니다';
+      } catch (e) {
+        msg.textContent = '저장이 막혀 있습니다 — 아래 상자에서 복사하세요';
+      }
+    });
+    textBtn.addEventListener('click', function () {
+      area.hidden = !area.hidden;
+      textBtn.textContent = area.hidden ? '텍스트 보기' : '텍스트 접기';
+      textBtn.setAttribute('aria-expanded', area.hidden ? 'false' : 'true');
+      if (!area.hidden) area.focus();
+    });
+    fill(el.receiptActions, [copyBtn, saveBtn, textBtn, msg]);
+    el.receiptCard.appendChild(area);
+  }
+
+  function renderModel(model) {
+    state.model = model;
+    var cfg = model.config || {};
+    el.siteName.textContent = cfg.siteName || model.site || 'AI 봇 모니터';
+    el.siteSub.textContent = 'slug ' + (cfg.siteSlug || model.site) + ' · ' + model.window.days + '일 · ' + (model.window.timezone || 'Asia/Seoul');
+
+    if (model.state === 'sample') {
+      setBadge('sample', '샘플 · 미연결');
+      setBanner('sample', '샘플', '수신기에 연결되지 않았습니다. 아래 숫자는 화면 설명용 샘플이고 실제 기록이 아닙니다.');
+    } else {
+      var delayed = model.feed.status !== 'fresh';
+      setBadge(delayed ? 'sample' : 'live', delayed ? '실측 · 검증 지연' : '실측 연결됨');
+      setBanner(delayed ? 'sample' : 'live', delayed ? '주의' : '실측',
+        delayed
+          ? '수신기는 답했지만 IP 피드가 24시간 안에 갱신되지 않아 일부 방문을 검증하지 못했습니다(0으로 만들지 않습니다).'
+          : '수신기 기록입니다. 마지막 응답 ' + (model.generatedAt.slice(11, 16) || '—') + 'Z');
+    }
+
+    renderHero(model);
+    renderGroups(model);
+    renderBots(model);
+    renderTrend(model);
+    renderReceipt(model);
+    // 샘플은 '미연결'이므로 토큰 입력을 계속 옆에 둔다. 실측일 때만 설정 패널을 닫는다.
+    renderShell(model.state === 'sample' ? 'setup' : 'model');
+  }
+
+  /* ── 불러오기 ───────────────────────────────────────── */
+  async function load() {
+    var cfg = state.config;
+    if (!cfg.configured) { renderSetup(); renderShell('setup'); return; }
+    if (!state.token) { renderSetup(); renderShell('setup'); return; }
+    if (state.busy) return;
+    state.busy = true;
+    el.refresh.disabled = true;
+    setBadge('setup', '읽는 중');
+
+    var main = await request(M.activityUrl(cfg, state.days));
+    if (!main.ok) {
+      state.busy = false;
+      renderError(main.code, main.detail);
+      return;
+    }
+    var end = String(main.body.window && main.body.window.end || '');
+    var dates = M.lastDates(end, 7);
+    var dailies = await Promise.all(dates.map(function (d) {
+      return request(M.activityUrl(cfg, 1, d)).then(function (r) {
+        return { date: d, body: r.ok ? r.body : null };
+      }).catch(function () { return { date: d, body: null }; });
+    }));
+
+    var model = M.buildModel({ config: cfg, response: main.body, dailies: dailies, now: new Date() });
+    model.checksum = await checksumOf(main.body);
+    state.busy = false;
+    el.refresh.disabled = false;
+    renderModel(model);
+  }
+
+  function showSample() {
+    var model = M.sampleModel(state.config, new Date());
+    model.checksum = '';
+    renderModel(model);
+  }
+
+  /* ── 이벤트 ─────────────────────────────────────────── */
+  el.refresh.addEventListener('click', function () { load(); });
+  el.errorRetry.addEventListener('click', function () { load(); });
+  el.errorSample.addEventListener('click', showSample);
+  el.sampleBtn.addEventListener('click', showSample);
+  el.tokenSave.addEventListener('click', function () {
+    var v = el.tokenInput.value.trim();
+    if (!v) { el.tokenInput.focus(); return; }
+    state.token = v;
+    writeToken(v);
+    el.tokenInput.value = '';
+    if (!state.config.configured) {
+      // 값 치환이 안 된 채 토큰만 넣은 경우: 샘플 대신 설정 안내를 다시 보여 준다.
+      renderSetup();
+      renderShell('setup');
+      return;
+    }
+    load();
+  });
+  el.tokenClear.addEventListener('click', function () {
+    state.token = '';
+    state.model = null;
+    writeToken('');
+    renderSetup();
+    renderShell('setup');
+  });
+
+  /* ── 시작 ───────────────────────────────────────────── */
+  var rawConfig = '';
+  var configNode = document.getElementById('bot-monitor-config');
+  if (configNode) rawConfig = configNode.textContent || '';
+  state.config = M.readConfig(rawConfig);
+  state.days = state.config.windowDays || 7;
+  state.token = readToken();
+
+  if (state.config.configured && state.token) {
+    load();
+  } else {
+    renderSetup();
+    showSample(); // 연결 전에도 모양은 보여 준다 — 모든 카드에 '샘플' 배지가 붙는다
+  }
+})();
+</script>
+</body>
+</html>

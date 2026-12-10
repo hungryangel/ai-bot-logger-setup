@@ -1,0 +1,59 @@
+<!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Transitional//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-transitional.dtd">
+<html xmlns="http://www.w3.org/1999/xhtml" xml:lang="ko" lang="ko">
+<head>
+<title>카페24 :: 대한민국 No.1 카페24 호스팅</title>
+<meta http-equiv="content-type" content="text/html; charset=euc-kr" />
+<meta name="robots" content="noindex" />
+<link rel="shortcut icon" type="image/x-icon" href="//img.cafe24.com/favicon/cafe24.ico" />
+<link rel="stylesheet" type="text/css" href="//img.cafe24.com/css/warn.css" />
+</head>
+
+<body id="warn">
+<div id="skipNavigation">
+    <p><a href="#content">컨텐츠 바로가기</a></p>
+</div>
+<hr class="layout" />
+
+<div id="header">
+    <h1><a href="/"><img src="//img.cafe24.com/images/common/cafe24.svg" alt="cafe24" /></a></h1>
+</div>
+<hr class="layout" />
+
+<div id="container">
+    <div id="content">
+        <div class="icoWarn icoWait"><span></span></div>
+        <div class="mWarn">
+            <div class="inner">
+                <h2><img src="//img.cafe24.com/images/common/warn/h2_warn_setting_wait.gif" alt="계정이 생성 중 입니다." /></h2>
+                <p class="txtDesc">
+                    <strong>카페24입니다.</strong><br />
+                    접속하신 도메인이 연결된 웹사이트가 없는경우에 본 페이지가 보여질 수 있습니다.
+                </p>
+                <p class="txtDesc">
+                    또한 도메인을 삭제하고 다른 계정에 다시 연결하신 경우에는 연결 후<br />
+                    30분 ~ 1시간 경과하면 정상적인 접속이 가능합니다.<br />
+                </p>
+                <p class="txtDesc">보다 자세한 사항은 <a href="http://help.cafe24.com/cs/cs_main.php" target="_blank">고객센터</a>로 문의해 주십시오.</p>
+                <p class="txtDesc">
+                    This page is basic information for Cafe24 customers. <br />
+                    If this page shows up, the service referred to on this URL does not yet exist <br />
+                    or has not yet been set up. <br />
+                    <br />
+                    If you would like to have more details, please refer to the information below. <br />
+                </p>
+                <div class="mButton">
+                    <a href="https://help.cafe24.com/cs/cs_main.php" class="btnEm" target="_blank"><span>호스팅 고객센터 바로가기</span></a>
+                    <a href="https://echosting.cafe24.com/Cs/?url=CsList" class="btnEm" target="_blank"><span>쇼핑몰 고객센터 바로가기</span></a>
+                </div>
+            </div>
+        </div>
+    </div>
+
+</div>
+<hr class="layout" />
+
+<div id="footer">
+     Copyright (c) <strong>Cafe24 Corp.</strong> All Rights Reserved.
+</div>
+</body>
+</html>

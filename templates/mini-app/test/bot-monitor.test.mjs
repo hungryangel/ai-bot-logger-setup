@@ -1,0 +1,429 @@
+// SPDX-License-Identifier: MIT
+// 모니터링 미니앱 템플릿 시험 — node --test test/bot-monitor.test.mjs
+// 외부 의존 0 (jsdom 없음), 네트워크 0. 수신기 코드로 '진짜' schema_version 1.0 응답을 만들어
+// 템플릿의 계산부(bot-monitor-model)에 그대로 먹인다 — 수신기 계약이 바뀌면 이 시험이 먼저 깨진다.
+//
+// 세 갈래로 본다.
+//   A. 정적 — 외부 요청 0건·XSS 싱크 없음·플레이스홀더·반응형
+//   B. 모델 — 실제 수신기 응답 → 요약/봇/추이/영수증 (목적 합산 금지 포함)
+//   C. 경계 — 미연결(샘플)·스키마 불일치·HTTP 코드 매핑·적대 문자열
+
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import vm from 'node:vm';
+
+import { createApp } from '../../cloudflare-receiver/src/app.mjs';
+import { createMemoryD1 } from '../../cloudflare-receiver/test/helpers/memory-d1.mjs';
+import { kstDate, addDaysYmd } from '../../cloudflare-receiver/src/time.mjs';
+
+const TEMPLATE = new URL('../bot-monitor.html', import.meta.url);
+const HTML = readFileSync(TEMPLATE, 'utf8');
+
+const SECRET = 'ingest-secret-for-tests';
+const TOKEN = 'read-token-for-tests';
+const NOW = new Date('2026-12-10T03:00:00.000Z'); // 2026-12-10 12:00 KST
+const TODAY = kstDate(NOW);
+
+/** <script id="..."> 블록의 코드만 뽑는다. */
+function scriptBlock(id) {
+  const re = new RegExp(`<script id="${id}"[^>]*>([\\s\\S]*?)<\\/script>`);
+  const m = re.exec(HTML);
+  assert.ok(m, `${id} 스크립트 블록이 있어야 한다`);
+  return m[1];
+}
+
+/** 브라우저처럼 window·URL이 있는 샌드박스에서 모델 스크립트를 실행한다. */
+function loadModel() {
+  const sandbox = { console, URL };
+  sandbox.window = sandbox;
+  vm.createContext(sandbox);
+  vm.runInContext(scriptBlock('bot-monitor-model'), sandbox, { filename: 'bot-monitor-model.js' });
+  assert.ok(sandbox.window.BotMonitorModel, 'window.BotMonitorModel이 노출되어야 한다');
+  return sandbox.window.BotMonitorModel;
+}
+
+const M = loadModel();
+
+// ─────────────────────────────────────────────────────────────
+// 수신기 픽스처 — 진짜 앱으로 이벤트를 넣고 진짜 응답을 받는다
+// ─────────────────────────────────────────────────────────────
+// 수신기 시험과 같은 오프라인 픽스처(2026-12-10에 받아 둔 실제 IP 대역 응답)
+const RECEIVER_FIXTURES = {
+  'openai.com/gptbot.json': 'openai-gptbot.json',
+  'openai.com/searchbot.json': 'openai-searchbot.json',
+  'openai.com/chatgpt-user.json': 'openai-chatgpt-user.json',
+  'perplexity.ai/perplexitybot.json': 'perplexity-perplexitybot.json',
+  'perplexity.ai/perplexity-user.json': 'perplexity-perplexity-user.json',
+  'common-crawlers.json': 'google-common-crawlers.json',
+  'bingbot.json': 'bing-bingbot.json',
+};
+
+function receiverFixtureFile(name) {
+  return readFileSync(new URL(`../../cloudflare-receiver/test/fixtures/${name}`, import.meta.url), 'utf8');
+}
+
+function fixtureFetch() {
+  return async (url) => {
+    const target = String(url);
+    for (const [needle, file] of Object.entries(RECEIVER_FIXTURES)) {
+      if (target.includes(needle)) return new Response(receiverFixtureFile(file), { status: 200 });
+    }
+    return new Response('not found', { status: 404 });
+  };
+}
+
+function makeEnv() {
+  return { DB: createMemoryD1(), INGEST_SECRET: SECRET, READ_API_TOKEN: TOKEN, RATE_SALT: 'salt-for-tests' };
+}
+
+function event(overrides = {}) {
+  return {
+    schema: 'velnoc.bot_event.v1',
+    ts: new Date(NOW.getTime() - 60_000).toISOString(),
+    host: 'velnoc.com',
+    ua: 'GPTBot/1.2',
+    ip: '20.171.206.14',
+    ...overrides,
+  };
+}
+
+async function ingest(app, env, body) {
+  return app.fetch(
+    new Request('https://logger.example.com/api/ingest', {
+      method: 'POST',
+      headers: { 'content-type': 'application/json', 'x-bot-logger-secret': SECRET },
+      body: JSON.stringify(body),
+    }),
+    env,
+  );
+}
+
+/** 실제 수신기가 만든 schema_version 1.0 응답 + 일별 응답 7개 */
+async function receiverFixture() {
+  const env = makeEnv();
+  const app = createApp({ now: () => NOW, fetchImpl: fixtureFetch() });
+  await app.scheduled({}, env); // IP 피드 적재 (검증 가능 상태)
+
+  // 인용용 3 · 학습용 2 · 전통검색 1 · 미등록 1
+  await ingest(app, env, event({ ua: 'OAI-SearchBot/1.0', ip: '104.210.140.130' }));
+  await ingest(app, env, event({ ua: 'OAI-SearchBot/1.0', ip: '104.210.140.131' }));
+  await ingest(app, env, event({ ua: 'PerplexityBot/1.0', ip: '104.18.0.1' }));
+  await ingest(app, env, event({ ua: 'GPTBot/1.2' }));
+  await ingest(app, env, event({ ua: 'ClaudeBot/1.0' }));
+  await ingest(app, env, event({ ua: 'Googlebot/2.1', ip: '66.249.66.1' }));
+  await ingest(app, env, event({ ua: 'something-else/1.0', ip: '203.0.113.9' }));
+
+  const read = async (query) => {
+    const res = await app.fetch(
+      new Request(`https://logger.example.com/v1/sites/velnoc-com/bot-activity${query}`, {
+        headers: { authorization: `Bearer ${TOKEN}` },
+      }),
+      env,
+    );
+    assert.equal(res.status, 200);
+    return res.json();
+  };
+
+  const response = await read('?days=7');
+  const dates = M.lastDates(response.window.end, 7);
+  const dailies = [];
+  for (const date of dates) dailies.push({ date, body: await read(`?days=1&date=${date}`) });
+  return { response, dailies, app, env };
+}
+
+function config(overrides = {}) {
+  return M.readConfig({
+    site_name: '벨녹',
+    site_slug: 'velnoc-com',
+    api_base_url: 'https://logger.example.workers.dev/',
+    window_days: 7,
+    ...overrides,
+  });
+}
+
+// ─────────────────────────────────────────────────────────────
+// A. 정적 — 이 파일 하나로 끝나는가
+// ─────────────────────────────────────────────────────────────
+test('정적: 한 파일이고 doctype·언어·모바일 뷰포트가 있다', () => {
+  assert.match(HTML, /^<!doctype html>/i);
+  assert.match(HTML, /<html lang="ko"/);
+  assert.match(HTML, /name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"/);
+  assert.match(HTML, /data-wide/);
+  assert.ok(HTML.length > 20000, '템플릿이 비어 있지 않아야 한다');
+});
+
+test('정적: 치환 자리 3개가 설정 블록에 정확히 한 번씩 있다', () => {
+  for (const key of ['{{SITE_NAME}}', '{{SITE_SLUG}}', '{{API_BASE_URL}}']) {
+    const n = HTML.split(key).length - 1;
+    assert.ok(n >= 1, `${key} 자리가 있어야 한다`);
+  }
+  const cfg = JSON.parse(scriptBlock('bot-monitor-config'));
+  assert.equal(cfg.site_name, '{{SITE_NAME}}');
+  assert.equal(cfg.site_slug, '{{SITE_SLUG}}');
+  assert.equal(cfg.api_base_url, '{{API_BASE_URL}}');
+});
+
+test('정적: 외부 주소가 한 줄도 없다 (CDN·폰트·이미지·링크 0건)', () => {
+  assert.equal(/https?:\/\//i.test(HTML), false, 'http(s):// 문자열이 있으면 외부 요청 경로가 생긴다');
+  assert.equal(/<link\b/i.test(HTML), false);
+  assert.equal(/<img\b/i.test(HTML), false);
+  assert.equal(/@import|url\(\s*['"]?https?:/i.test(HTML), false);
+  assert.equal(/\bsrc\s*=\s*["']/i.test(HTML), false);
+});
+
+test('정적: 네트워크 출구는 fetch 한 곳뿐이고 주소는 API_BASE_URL에서만 만든다', () => {
+  const calls = HTML.match(/\bfetch\s*\(/g) || [];
+  assert.equal(calls.length, 1, 'fetch 호출은 한 곳이어야 한다');
+  assert.equal(/XMLHttpRequest|sendBeacon|WebSocket|EventSource|importScripts/.test(HTML), false);
+  const ui = scriptBlock('bot-monitor-ui');
+  assert.match(ui, /fetch\(url,/);
+  assert.match(ui, /accept: 'application\/json'/);
+  assert.match(ui, /credentials: 'omit'/);
+});
+
+test('정적: XSS 싱크(innerHTML·eval·document.write)를 쓰지 않고 textContent로만 넣는다', () => {
+  for (const sink of [/\.innerHTML\b/, /\.outerHTML\b/, /insertAdjacentHTML/, /document\.write/, /\beval\s*\(/, /new\s+Function/, /srcdoc/, /javascript:/i]) {
+    assert.equal(sink.test(HTML), false, `${sink} 가 있으면 안 된다`);
+  }
+  const texts = HTML.match(/textContent/g) || [];
+  assert.ok(texts.length >= 20, `textContent 사용이 ${texts.length}회뿐이다`);
+  assert.match(scriptBlock('bot-monitor-ui'), /n\.textContent\s*=\s*String\(o\.text\)/);
+});
+
+test('정적: 목적 5그룹과 검증 4상태의 이름이 수신기와 같다', () => {
+  // vm 샌드박스에서 만든 배열은 프로토타입이 달라 [...arr]로 이쪽 렐름에 복사해 비교한다
+  assert.deepEqual([...M.GROUPS.map((g) => g.id)], ['ai_citation', 'training', 'search_engine', 'excluded', 'unknown']);
+  assert.deepEqual([...M.GROUPS.map((g) => g.label)], ['AI 인용용', '학습용', '전통 검색', '집계 제외', '미등록']);
+  assert.deepEqual([...M.VERIFICATIONS.map((v) => v.id)], ['verified_bot', 'unverified', 'not_checked', 'not_verifiable']);
+  assert.equal(M.SCHEMA_VERSION, '1.0');
+});
+
+test('정적: 연결 전 표시(샘플·미연결 배지)와 반응형·다크모드가 들어 있다', () => {
+  assert.match(HTML, /샘플 · 미연결/);
+  assert.match(HTML, /미연결/);
+  assert.match(HTML, /class="flag"/);
+  assert.match(HTML, /@media \(max-width|@media \(min-width/);
+  assert.match(HTML, /prefers-color-scheme: dark/);
+  assert.match(HTML, /env\(safe-area-inset-bottom\)/);
+  assert.match(HTML, /prefers-reduced-motion|aria-live|role=/);
+});
+
+test('정적: 시크릿을 파일에 심지 않는다 (토큰은 이름만, 입력으로 받는다)', () => {
+  assert.equal(/[0-9a-f]{32,}/i.test(HTML), false, '긴 16진수 문자열(토큰·시크릿)이 파일에 있으면 안 된다');
+  const ui = scriptBlock('bot-monitor-ui');
+  assert.match(ui, /TOKEN_KEY = 'bot-monitor:read-token'/);
+  assert.match(ui, /type="password"|'password'|tokenInput/);
+  assert.match(HTML, /영수증·공유본에는 토큰이 찍히지 않습니다/);
+});
+
+// ─────────────────────────────────────────────────────────────
+// B. API 스키마 호환 — 실제 수신기 응답을 그대로 읽는다
+// ─────────────────────────────────────────────────────────────
+test('스키마: 수신기 응답의 필드를 전부 읽는다 (계약 드리프트 감지)', async () => {
+  const { response } = await receiverFixture();
+  assert.equal(response.schema_version, '1.0');
+  for (const key of ['window', 'summary', 'feed_status', 'feeds', 'reconcile_status', 'reconcile', 'stale_rejected_attempt_lines', 'purpose_separation']) {
+    assert.ok(key in response, `응답에 ${key} 가 있어야 한다`);
+  }
+  for (const g of ['ai_citation', 'training', 'search_engine', 'excluded', 'unknown']) {
+    for (const f of ['total', 'verified_bot', 'unverified', 'not_checked', 'not_verifiable', 'by_bot']) {
+      assert.ok(f in response.summary[g], `summary.${g}.${f} 가 있어야 한다`);
+    }
+  }
+  assert.equal(M.validateResponse(response).ok, true);
+});
+
+test('모델: 실제 응답 → 그룹 합계·헤드라인·봇 목록이 응답과 일치한다', async () => {
+  const { response, dailies } = await receiverFixture();
+  const model = M.buildModel({ config: config(), response, dailies, now: NOW });
+
+  assert.equal(model.state, 'live');
+  assert.equal(model.site, 'velnoc-com');
+  assert.equal(model.window.days, 7);
+  assert.equal(model.window.timezone, 'Asia/Seoul');
+  assert.equal(model.groups.length, 5);
+
+  const byId = Object.fromEntries(model.groups.map((g) => [g.id, g]));
+  assert.equal(byId.ai_citation.total, response.summary.ai_citation.total);
+  assert.equal(byId.training.total, response.summary.training.total);
+  assert.equal(byId.search_engine.total, response.summary.search_engine.total);
+  assert.equal(byId.ai_citation.counts.verified_bot, response.summary.ai_citation.verified_bot);
+
+  assert.equal(model.headline.visits, response.summary.ai_citation.total);
+  assert.equal(model.headline.bots, 2, '인용용은 OAI-SearchBot·PerplexityBot 2종');
+  // 방문 1위는 인용용 OAI-SearchBot 2건, 같은 수는 이름순
+  assert.equal(model.bots[0].name, 'OAI-SearchBot');
+  assert.equal(model.bots[0].visits, 2);
+  assert.equal(model.bots[0].group, 'ai_citation');
+  const citeBots = [...model.groups[0].bots].map((b) => b.id).sort();
+  assert.deepEqual(citeBots, ['oai_searchbot', 'perplexitybot']);
+  assert.ok(model.bots.every((b) => typeof b.name === 'string' && b.name.length > 0));
+  assert.equal(model.feed.status, 'fresh', '픽스처 피드가 8종 모두 신선해야 검증이 가능하다');
+  // 목적 합계는 만들지 않는다
+  assert.equal(model.total, undefined);
+  assert.equal(model.aiTotal, undefined);
+});
+
+test('모델: 인용용·학습용·검색은 서로 다른 칸으로만 존재한다', async () => {
+  const { response, dailies } = await receiverFixture();
+  const model = M.buildModel({ config: config(), response, dailies, now: NOW });
+  const sums = model.groups.map((g) => g.total);
+  assert.notEqual(sums[0], sums[1], '인용용과 학습용은 다른 값이어야 한다');
+  assert.ok(model.others.every((g) => g.id !== 'ai_citation'), 'others에 헤드라인이 섞이면 안 된다');
+});
+
+test('모델: 7일 추이가 날짜별로 채워지고 구멍은 0이 아니라 missing이다', async () => {
+  const { response, dailies } = await receiverFixture();
+  const full = M.buildModel({ config: config(), response, dailies, now: NOW });
+  assert.equal(full.trend.length, 7);
+  assert.equal(full.trend.filter((d) => d.missing).length, 0);
+  assert.equal(full.trend[6].date, TODAY);
+  assert.ok(full.trendMax >= 1);
+
+  const holed = M.buildModel({
+    config: config(),
+    response,
+    dailies: dailies.map((d, i) => (i === 3 ? { date: d.date, body: null } : d)),
+    now: NOW,
+  });
+  assert.equal(holed.trend[3].missing, true);
+  assert.equal(holed.trend[3].ai_citation, null, '못 받은 날은 0이 아니라 null이어야 한다');
+});
+
+test('모델: 피드가 낡으면 stale로 남고 0으로 숨기지 않는다', async () => {
+  const { response, dailies } = await receiverFixture();
+  const stale = { ...response, feed_status: 'stale_not_checked', feeds: [{ provider: 'openai-gptbot', state: 'expired' }] };
+  const model = M.buildModel({ config: config(), response: stale, dailies, now: NOW });
+  assert.equal(model.feed.status, 'stale_not_checked');
+  assert.equal(model.feed.stale, 1);
+});
+
+test('영수증: 복사용 문장이 목적별로 갈라져 있고 합산 표기가 없다', async () => {
+  const { response, dailies } = await receiverFixture();
+  const model = M.buildModel({ config: config(), response, dailies, now: NOW });
+  const text = M.receiptText(model);
+
+  assert.match(text, /AI 봇 작업 증명 — velnoc-com/);
+  assert.match(text, /기간 2026-12-04 ~ 2026-12-10 \(7일 · Asia\/Seoul\)/);
+  assert.match(text, /\[AI 인용용\] 2종 · 3건/);
+  assert.match(text, /학습용 2종 · 2건/);
+  assert.match(text, /전통 검색 1종 · 1건/);
+  assert.equal(/AI 방문 \d+건/.test(text), false, '합산한 "AI 방문 N건" 표기를 만들면 안 된다');
+  assert.equal(/총 \d+건|합계 \d+건/.test(text), false);
+  assert.equal(/read-token-for-tests/.test(text), false, '영수증에 조회 토큰이 들어가면 안 된다');
+  assert.match(text, /IP 원문·UA 원문·경로는 저장하지 않습니다/);
+  assert.match(text, /발행 \d{4}-\d{2}-\d{2} \d{2}:\d{2} KST/);
+});
+
+test('영수증: KST로 찍는다 (기기 시간대와 무관)', () => {
+  const stamp = M.kstStamp(new Date('2026-12-10T03:05:00.000Z'));
+  assert.equal(stamp, '2026-12-10 12:05 KST');
+});
+
+// ─────────────────────────────────────────────────────────────
+// C. 경계 — 미연결·스키마·HTTP·적대 문자열(XSS)
+// ─────────────────────────────────────────────────────────────
+test('경계: 치환 전 설정은 미연결로 판정한다 (가짜 실측을 만들지 않는다)', () => {
+  const raw = M.readConfig({ site_name: '{{SITE_NAME}}', site_slug: '{{SITE_SLUG}}', api_base_url: '{{API_BASE_URL}}' });
+  assert.equal(raw.configured, false);
+  assert.deepEqual([...raw.problems].sort(), ['api_base_url', 'site_name', 'site_slug']);
+
+  const half = M.readConfig({ site_name: '벨녹', site_slug: 'velnoc-com', api_base_url: '{{API_BASE_URL}}' });
+  assert.equal(half.configured, false);
+  assert.deepEqual([...half.problems], ['api_base_url']);
+
+  const ok = config();
+  assert.equal(ok.configured, true);
+  assert.equal(ok.apiBaseUrl, 'https://logger.example.workers.dev', '끝 슬래시는 떼어 낸다');
+  assert.equal(M.activityUrl(ok, 7), 'https://logger.example.workers.dev/v1/sites/velnoc-com/bot-activity?days=7');
+  assert.equal(M.activityUrl(ok, 1, '2026-12-09'), 'https://logger.example.workers.dev/v1/sites/velnoc-com/bot-activity?days=1&date=2026-12-09');
+});
+
+test('경계: 이상한 입력은 slug·주소를 비워 요청을 만들지 않는다', () => {
+  assert.equal(M.readConfig('not json').configured, false);
+  assert.equal(M.readConfig({ site_name: 'x', site_slug: 'Bad Slug!', api_base_url: 'https://a.example' }).configured, false);
+  assert.equal(M.readConfig({ site_name: 'x', site_slug: 'ok', api_base_url: 'ftp://a.example' }).configured, false);
+  assert.equal(M.readConfig({ site_name: 'x', site_slug: 'ok', api_base_url: 'javascript:alert(1)' }).configured, false);
+  assert.equal(M.activityUrl({ siteSlug: '', apiBaseUrl: '' }, 7), '');
+});
+
+test('경계: 스키마가 다르면 읽지 않고 이유를 돌려준다', () => {
+  assert.equal(M.validateResponse({ schema_version: '2.0', summary: {} }).code, 'schema');
+  assert.equal(M.validateResponse({ schema_version: '1.0' }).code, 'schema');
+  assert.equal(M.validateResponse(null).ok, false);
+  assert.equal(M.validateResponse({ schema_version: '1.0', summary: { ai_citation: {} }, window: {} }).ok, false);
+});
+
+test('경계: HTTP 상태를 사용자 말로 옮긴다', () => {
+  assert.equal(M.httpCode(0), 'offline');
+  assert.equal(M.httpCode(401), 'unauthorized');
+  assert.equal(M.httpCode(403), 'forbidden');
+  assert.equal(M.httpCode(404), 'not_found');
+  assert.equal(M.httpCode(503), 'server');
+  assert.match(M.codeInfo('forbidden').text, /토큰/);
+});
+
+test('경계: 샘플은 state=sample이고 모든 숫자가 실제 기록이 아님을 문장으로 밝힌다', () => {
+  const sample = M.sampleModel(config(), NOW);
+  assert.equal(sample.state, 'sample');
+  assert.equal(sample.groups.length, 5);
+  assert.ok(sample.headline.visits > 0, '샘플은 0이 아니어야 화면 모양이 보인다');
+  assert.equal(sample.trend.length, 7);
+  const text = M.receiptText(sample);
+  assert.match(text, /샘플 화면입니다/);
+  assert.match(text, /\[AI 인용용\] 2종 · 4건/);
+});
+
+test('경계: 빈 기록은 0으로 답하고 "아직 안 옴"으로 남는다', async () => {
+  const { response, dailies } = await receiverFixture();
+  const empty = {
+    ...response,
+    summary: {
+      ai_citation: { label: 'AI 인용용', total: 0, verified_bot: 0, unverified: 0, not_checked: 0, not_verifiable: 0, by_bot: {} },
+      training: { label: '학습용', total: 0, verified_bot: 0, unverified: 0, not_checked: 0, not_verifiable: 0, by_bot: {} },
+      search_engine: { label: '전통 검색', total: 0, verified_bot: 0, unverified: 0, not_checked: 0, not_verifiable: 0, by_bot: {} },
+      excluded: { label: '집계 제외', total: 0, verified_bot: 0, unverified: 0, not_checked: 0, not_verifiable: 0, by_bot: {} },
+      unknown: { label: '미등록', total: 0, verified_bot: 0, unverified: 0, not_checked: 0, not_verifiable: 0, by_bot: {} },
+    },
+  };
+  const model = M.buildModel({ config: config(), response: empty, dailies: [], now: NOW });
+  assert.equal(model.state, 'live_empty');
+  assert.equal(model.headline.visits, 0);
+  assert.equal(model.bots.length, 0);
+});
+
+test('XSS: 적대 봇 id·사이트 이름이 문자열 그대로 남고 HTML이 되지 않는다', async () => {
+  const { response, dailies } = await receiverFixture();
+  const hostile = '<img src=x onerror=window.__pwned=1>';
+  const poisoned = {
+    ...response,
+    summary: {
+      ...response.summary,
+      ai_citation: {
+        ...response.summary.ai_citation,
+        by_bot: { [hostile]: 2, 'perplexitybot': 1 },
+      },
+    },
+  };
+  const model = M.buildModel({ config: config({ site_name: '<script>alert(1)</script>' }), response: poisoned, dailies, now: NOW });
+
+  const first = model.bots.find((b) => b.visits === 2);
+  assert.equal(first.name, hostile, '모델은 원문을 보존한다(이스케이프는 화면의 textContent 몫)');
+  const text = M.receiptText(model);
+  assert.ok(text.includes(hostile), '영수증도 원문을 그대로 담는다');
+  // 파일 어디에도 이 문자열을 HTML로 해석하는 경로가 없어야 한다
+  assert.equal(/\.innerHTML\b/.test(HTML), false);
+  assert.equal(HTML.includes('onerror='), false, '템플릿 자체에 이벤트 핸들러 문자열이 있으면 안 된다');
+});
+
+test('XSS: 화면 코드는 값을 createElement+textContent로만 붙인다', () => {
+  const ui = scriptBlock('bot-monitor-ui');
+  assert.match(ui, /document\.createElement\(tag\)/);
+  assert.equal(/createElement\([^)]*text/.test(ui), false, 'createElement에 HTML 문자열을 넘기면 안 된다');
+  assert.equal(/insertAdjacent|outerHTML|write\(/.test(ui), false);
+  // 사용자·외부 값이 닿는 노드는 전부 node() 헬퍼를 거친다
+  const dyn = ui.match(/textContent\s*=\s*[^;]+/g) || [];
+  assert.ok(dyn.length >= 10, 'textContent 대입이 충분히 있어야 한다');
+  assert.ok(dyn.every((line) => !/<|innerHTML/.test(line.split('=').slice(1).join('='))), 'textContent에는 HTML 조각을 넣지 않는다');
+});
