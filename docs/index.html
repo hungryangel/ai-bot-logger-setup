@@ -1,65 +1,64 @@
 <!doctype html>
-<html lang="ko">
+<html lang="en">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="color-scheme" content="light dark">
-<title>AI 봇 로거 — 대행사에 묻기 전 1분 점검 · MIT 오픈소스</title>
-<meta name="description" content="ChatGPT·Claude·Perplexity·네이버 Yeti가 우리 사이트에 실제로 오는지, 대행사에 묻기 전에 1분 만에 확인하세요. 설치 5분, 서버 필요 없음. AI 시대의 Google Analytics와 작업 증명 영수증을 만드는 MIT 오픈소스 도구입니다.">
-<meta property="og:title" content="AI 봇 로거 — 대행사에 묻기 전 1분 점검">
-<meta property="og:description" content="우리 사이트에 AI 봇이 오는지 1분 만에 확인하고, 5분 만에 감지기를 붙입니다. 무료·MIT 오픈소스.">
+<title>AI Bot Logger — See which AI bots visit your site · MIT open source</title>
+<meta name="description" content="Server-side logging for AI search crawlers. 1-minute diagnosis. Install in 5–40 minutes, depending on your stack. Free and open source (MIT).">
+<meta property="og:title" content="AI Bot Logger — See which AI bots visit your site">
+<meta property="og:description" content="Server-side logging for AI search crawlers. 1-minute diagnosis. Install in 5–40 minutes, depending on your stack. Free and open source (MIT).">
 <meta property="og:type" content="website">
 <style>
-/* ── 같은 계기판, 같은 종이 ─────────────────────────────────────────── */
+/* ── Tokens: restrained modern SaaS, one accent ─────────────────── */
 :root{
-  --paper:#f2f0ea;
-  --card:#fffefb;
-  --sunk:#e9e6de;
-  --ink:#14181a;
-  --ink-2:#3f474a;
-  --ink-3:#5f686b;
-  --ink-4:#79817f;
-  --line:#d9d5cb;
-  --line-2:#e7e3da;
-  --cite:#0f766e;
-  --cite-wash:rgba(15,118,110,.10);
-  --train:#946225;
-  --train-wash:rgba(148,98,37,.10);
-  --bad:#b0303a;
-  --bad-wash:rgba(176,48,58,.10);
-  --warn:#8a5b00;
-  --warn-wash:rgba(138,91,0,.12);
-  --ok:#0b6b4f;
-  --ok-wash:rgba(11,107,79,.10);
-  --grid:rgba(20,24,26,.045);
-  --sans:"Pretendard","Noto Sans KR","Apple SD Gothic Neo","Malgun Gothic",-apple-system,BlinkMacSystemFont,"Segoe UI",system-ui,sans-serif;
-  --mono:"JetBrains Mono","SF Mono","Noto Sans Mono CJK KR",Menlo,Consolas,ui-monospace,monospace;
+  --paper:#f7f7f8;
+  --card:#ffffff;
+  --sunk:#f0f1f3;
+  --ink:#111214;
+  --ink-2:#3f444a;
+  --ink-3:#6b7280;
+  --ink-4:#9aa0a6;
+  --line:#e3e5e8;
+  --line-2:#eceef1;
+  --cite:#0064e0;
+  --cite-wash:rgba(0,100,224,.08);
+  --btn:#0064e0;
+  --train:#6b7280;
+  --train-wash:rgba(107,114,128,.10);
+  --bad:#d92d20;
+  --bad-wash:rgba(217,45,32,.08);
+  --warn:#b54708;
+  --warn-wash:rgba(181,71,8,.10);
+  --ok:#067647;
+  --ok-wash:rgba(6,118,71,.08);
+  --sans:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,"Helvetica Neue",Arial,system-ui,sans-serif;
+  --mono:ui-monospace,"SF Mono",Menlo,Consolas,"Liberation Mono",monospace;
   --r:12px;
-  --shadow:0 1px 0 rgba(20,24,26,.04),0 18px 40px -34px rgba(20,24,26,.55);
+  --shadow:0 1px 0 rgba(17,18,20,.04),0 18px 40px -34px rgba(17,18,20,.45);
   --max:1120px;
 }
 @media (prefers-color-scheme: dark){
   :root{
-    --paper:#0b0e0f;
-    --card:#121718;
-    --sunk:#0e1314;
-    --ink:#e9eeec;
-    --ink-2:#c2cac7;
-    --ink-3:#98a19e;
-    --ink-4:#7e8785;
-    --line:#242c2d;
-    --line-2:#1b2223;
-    --cite:#4fd1c0;
-    --cite-wash:rgba(79,209,192,.12);
-    --train:#dda45c;
-    --train-wash:rgba(221,164,92,.12);
-    --bad:#f0787f;
-    --bad-wash:rgba(240,120,127,.12);
-    --warn:#e0ac54;
-    --warn-wash:rgba(224,172,84,.13);
-    --ok:#54d3a8;
-    --ok-wash:rgba(84,211,168,.12);
-    --grid:rgba(233,238,236,.045);
+    --paper:#0e0f11;
+    --card:#17181b;
+    --sunk:#121316;
+    --ink:#e8eaed;
+    --ink-2:#c3c8cd;
+    --ink-3:#9aa0a6;
+    --ink-4:#6b7280;
+    --line:#26282c;
+    --line-2:#1e2024;
+    --cite:#5b9dff;
+    --cite-wash:rgba(91,157,255,.14);
+    --train:#9aa0a6;
+    --train-wash:rgba(154,160,166,.14);
+    --bad:#f97066;
+    --bad-wash:rgba(249,112,102,.14);
+    --warn:#fdb022;
+    --warn-wash:rgba(253,176,34,.14);
+    --ok:#32d583;
+    --ok-wash:rgba(50,213,131,.14);
     --shadow:0 1px 0 rgba(255,255,255,.03),0 18px 40px -32px rgba(0,0,0,.9);
   }
 }
@@ -67,11 +66,7 @@
 html{-webkit-text-size-adjust:100%;background:var(--paper);scroll-behavior:smooth}
 @media (prefers-reduced-motion: reduce){html{scroll-behavior:auto}}
 body{
-  margin:0;
-  background:
-    linear-gradient(var(--grid) 1px,transparent 1px) 0 0/24px 24px,
-    linear-gradient(90deg,var(--grid) 1px,transparent 1px) 0 0/24px 24px,
-    var(--paper);
+  margin:0;background:var(--paper);
   color:var(--ink);font-family:var(--sans);font-size:15px;line-height:1.62;
   letter-spacing:-.011em;word-break:keep-all;overflow-wrap:break-word;
   -webkit-font-smoothing:antialiased;
@@ -81,21 +76,25 @@ code,kbd,pre,.mono{font-family:var(--mono);font-variant-numeric:tabular-nums}
 .wrap{max-width:var(--max);margin:0 auto;padding:0 22px}
 .sr{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap;border:0}
 
-/* ── 상단 바 ─────────────────────────────────────────────────────── */
+/* ── Top bar ─────────────────────────────────────────────────── */
 .topbar{position:sticky;top:0;z-index:20;background:color-mix(in srgb,var(--paper) 88%,transparent);
   backdrop-filter:blur(10px);border-bottom:1px solid var(--line)}
 .topbar .wrap{display:flex;align-items:center;gap:14px;height:58px}
 .brand{display:flex;align-items:center;gap:9px;font-weight:700;letter-spacing:-.02em;text-decoration:none;font-size:15px}
 .brand .dot{width:9px;height:9px;border-radius:50%;background:var(--cite);box-shadow:0 0 0 3px var(--cite-wash)}
 .brand small{font-weight:500;color:var(--ink-4);font-size:11px;letter-spacing:.02em}
-.topnav{display:flex;gap:2px;margin-left:auto}
+.topnav{display:flex;gap:2px;margin-left:auto;align-items:center}
 .topnav a{font-size:13.5px;color:var(--ink-3);text-decoration:none;padding:7px 10px;border-radius:8px}
 .topnav a:hover{background:var(--sunk);color:var(--ink)}
 .topnav a.ghost{border:1px solid var(--line);color:var(--ink-2);display:inline-flex;align-items:center;gap:6px}
+.lang{display:inline-flex;border:1px solid var(--line);border-radius:8px;overflow:hidden;margin-left:6px}
+.lang button{border:0;background:var(--card);color:var(--ink-3);font:inherit;font-size:12px;font-weight:700;
+  padding:7px 10px;cursor:pointer}
+.lang button[aria-pressed="true"]{background:var(--cite);color:#fff}
 @media (max-width:820px){.topnav a:not(.ghost){display:none}}
 @media (max-width:460px){.brand small{display:none}}
 
-/* ── 히어로 ─────────────────────────────────────────────────────── */
+/* ── Hero ───────────────────────────────────────────────────── */
 .hero{padding:54px 0 34px}
 .hero .wrap{display:grid;grid-template-columns:minmax(0,1.32fr) minmax(0,.9fr);gap:34px;align-items:start}
 .hero .wrap>*{min-width:0}
@@ -107,19 +106,21 @@ code,kbd,pre,.mono{font-family:var(--mono);font-variant-numeric:tabular-nums}
 h1{margin:0 0 16px;font-size:clamp(30px,4.4vw,50px);line-height:1.16;letter-spacing:-.038em;font-weight:800}
 h1 em{font-style:normal;color:var(--cite);white-space:nowrap}
 h1 .thin{font-weight:500;color:var(--ink-2)}
-.lead{margin:0 0 22px;font-size:16px;color:var(--ink-2);max-width:44em}
+.lead{margin:0 0 10px;font-size:16px;color:var(--ink-2);max-width:44em}
 .lead b{color:var(--ink);font-weight:650}
+.positioning{margin:0 0 10px;font-size:16px;color:var(--ink);font-weight:650;max-width:44em}
+.time-promise{margin:0 0 22px;font-size:14px;color:var(--ink-3);max-width:44em}
+.time-promise b{color:var(--cite)}
 .cta{display:flex;flex-wrap:wrap;gap:10px;margin-bottom:18px}
 .btn{display:inline-flex;align-items:center;gap:8px;border-radius:10px;padding:12px 16px;font-size:14px;font-weight:650;
   text-decoration:none;border:1px solid var(--line);background:var(--card);color:var(--ink);cursor:pointer;
   box-shadow:var(--shadow);transition:transform .12s ease, background .12s ease}
 .btn:hover{transform:translateY(-1px)}
-.btn.primary{background:var(--cite);border-color:var(--cite);color:#fff}
-@media (prefers-color-scheme: dark){.btn.primary{color:#06211d}}
+.btn.primary{background:var(--btn);border-color:var(--btn);color:#fff}
 .btn.small{padding:8px 11px;font-size:12.5px;font-weight:600;box-shadow:none}
 .btn svg{width:15px;height:15px}
 
-/* 복사 박스 */
+/* Copy box */
 .copyline{margin:0;border:1px solid var(--line);background:var(--card);border-radius:10px;display:flex;align-items:stretch;overflow:hidden;min-width:0}
 .copyline code{flex:1 1 0;min-width:0;max-width:100%;display:block;overflow-x:auto;white-space:nowrap;padding:11px 13px;font-size:12.5px;color:var(--ink-2)}
 .copyline button{border:0;border-left:1px solid var(--line);background:var(--sunk);color:var(--ink-2);font:inherit;
@@ -128,7 +129,7 @@ h1 .thin{font-weight:500;color:var(--ink-2)}
 .copyline button.done{background:var(--ok-wash);color:var(--ok)}
 .mini-note{margin:9px 0 0;font-size:12.5px;color:var(--ink-4)}
 
-/* 영수증 카드 */
+/* Receipt card */
 .receipt{background:var(--card);border:1px solid var(--line);border-radius:var(--r);box-shadow:var(--shadow);overflow:hidden}
 .receipt-head{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:13px 16px;border-bottom:1px dashed var(--line);background:var(--sunk)}
 .receipt-head strong{font-size:13px;letter-spacing:-.01em}
@@ -143,7 +144,7 @@ h1 .thin{font-weight:500;color:var(--ink-2)}
 .receipt-foot{padding:10px 16px 13px;border-top:1px dashed var(--line);font-size:11.5px;color:var(--ink-4)}
 .receipt-foot b{color:var(--warn)}
 
-/* ── 공통 밴드 ─────────────────────────────────────────────────── */
+/* ── Shared bands ───────────────────────────────────────────── */
 section.band{padding:46px 0;border-top:1px solid var(--line)}
 .band-head{max-width:52em;margin-bottom:22px}
 .eyebrow{margin:0 0 8px;font-family:var(--mono);font-size:11.5px;letter-spacing:.06em;text-transform:uppercase;color:var(--cite)}
@@ -159,11 +160,13 @@ p{margin:0 0 12px}
 .card .num{font-family:var(--mono);font-size:11px;color:var(--cite);letter-spacing:.08em}
 .card p{font-size:13.5px;color:var(--ink-3);margin:0}
 .card p b{color:var(--ink)}
+.card ul{margin:8px 0 0;padding-left:18px;font-size:13.5px;color:var(--ink-3);line-height:1.7}
+.card ul b{color:var(--ink)}
 .split-note{margin-top:18px;display:flex;gap:12px;align-items:flex-start;padding:14px 16px;border-left:3px solid var(--cite);
   background:var(--cite-wash);border-radius:0 10px 10px 0;font-size:13.5px;color:var(--ink-2)}
 .split-note b{color:var(--ink)}
 
-/* ── 탭 ─────────────────────────────────────────────────────────── */
+/* ── Tabs ───────────────────────────────────────────────────── */
 .tabs{display:flex;gap:6px;padding:5px;background:var(--sunk);border:1px solid var(--line);border-radius:12px;margin:6px 0 20px;flex-wrap:wrap}
 .tabs button{flex:1 1 220px;border:0;background:transparent;border-radius:9px;padding:12px 14px;font:inherit;font-size:14px;
   font-weight:650;color:var(--ink-3);cursor:pointer;display:flex;align-items:center;gap:9px;justify-content:center;text-align:left}
@@ -179,7 +182,7 @@ p{margin:0 0 12px}
 .track-head{display:flex;flex-wrap:wrap;gap:10px 16px;align-items:baseline;margin-bottom:14px}
 .track-head p{margin:0;font-size:13.5px;color:var(--ink-3)}
 
-/* 단계 */
+/* Steps */
 .steps{display:grid;gap:14px}
 .step{background:var(--card);border:1px solid var(--line);border-radius:var(--r);box-shadow:var(--shadow);overflow:hidden}
 .step-head{display:flex;gap:12px;align-items:flex-start;padding:16px 18px 12px}
@@ -203,7 +206,7 @@ pre b{color:var(--cite);font-weight:650}
 }
 .inline-actions{display:flex;flex-wrap:wrap;gap:8px;margin-top:4px}
 
-/* 진단 마법사 */
+/* Wizard */
 .wizard{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px;margin:2px 0 12px}
 @media (max-width:560px){.wizard{grid-template-columns:1fr}}
 .wizard input{width:100%;padding:11px 12px;border:1px solid var(--line);border-radius:9px;background:var(--paper);
@@ -218,14 +221,14 @@ pre b{color:var(--cite);font-weight:650}
 .kv td code{font-size:12px}
 .err{color:var(--bad)}
 
-/* 데모 프레임 */
+/* Demo frame */
 .demo{border:1px solid var(--line);border-radius:var(--r);overflow:hidden;background:var(--card);box-shadow:var(--shadow);margin-top:6px}
 .demo-bar{display:flex;align-items:center;gap:8px;padding:9px 12px;background:var(--sunk);border-bottom:1px solid var(--line);font-size:12px;color:var(--ink-3)}
 .demo-bar .dot{width:7px;height:7px;border-radius:50%;background:var(--warn)}
 .demo iframe{display:block;width:100%;height:720px;border:0;background:var(--paper)}
 @media (max-width:640px){.demo iframe{height:640px}}
 
-/* 참·거짓 표 */
+/* Comparison table */
 table.tbl{width:100%;border-collapse:collapse;font-size:13.5px;background:var(--card);border:1px solid var(--line);
   border-radius:var(--r);overflow:hidden}
 .tbl th,.tbl td{text-align:left;padding:11px 13px;border-bottom:1px solid var(--line-2);vertical-align:top}
@@ -235,7 +238,7 @@ table.tbl{width:100%;border-collapse:collapse;font-size:13.5px;background:var(--
 .tbl td.no{color:var(--bad);font-weight:650}
 .tbl-wrap{overflow-x:auto}
 
-/* 하지 않는 것 */
+/* What it does not do */
 .never{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px 22px;list-style:none;padding:0;margin:0}
 @media (max-width:760px){.never{grid-template-columns:1fr}}
 .never li{position:relative;padding-left:24px;font-size:13.5px;color:var(--ink-2)}
@@ -243,7 +246,14 @@ table.tbl{width:100%;border-collapse:collapse;font-size:13.5px;background:var(--
   border:1.5px solid var(--bad);background:linear-gradient(135deg,transparent 44%,var(--bad) 44%,var(--bad) 56%,transparent 56%)}
 .never li b{color:var(--ink)}
 
-/* 시험 결과 */
+/* FAQ */
+.faq{margin-top:20px;display:grid;gap:12px}
+.faq-item{background:var(--card);border:1px solid var(--line);border-radius:var(--r);padding:16px 18px;box-shadow:var(--shadow)}
+.faq-item h3{margin-bottom:6px}
+.faq-item p{margin:0;font-size:13.5px;color:var(--ink-3)}
+.faq-item p b{color:var(--ink)}
+
+/* Test results */
 .results{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px}
 @media (max-width:820px){.results{grid-template-columns:repeat(2,minmax(0,1fr))}}
 .result{background:var(--card);border:1px solid var(--line);border-radius:var(--r);padding:14px 15px}
@@ -253,7 +263,7 @@ table.tbl{width:100%;border-collapse:collapse;font-size:13.5px;background:var(--
 .result.total{background:var(--cite-wash);border-color:transparent}
 .result.total .n{color:var(--cite)}
 
-/* 링크 목록 */
+/* Link list */
 .links{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin:0;padding:0;list-style:none}
 @media (max-width:700px){.links{grid-template-columns:1fr}}
 .links a{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:13px 15px;background:var(--card);
@@ -272,12 +282,17 @@ footer .fine{max-width:46em;color:var(--ink-4);font-size:11.5px;line-height:1.7}
 
 <header class="topbar">
   <div class="wrap">
-    <a class="brand" href="#top"><span class="dot" aria-hidden="true"></span>AI 봇 로거 <small>bot-logger-setup v0.3.0</small></a>
-    <nav class="topnav" aria-label="주요 메뉴">
-      <a href="#why">왜 필요한가</a>
-      <a href="#tracks">체험</a>
-      <a href="#honest">하지 않는 것</a>
-      <a href="#tests">시험 결과</a>
+    <a class="brand" href="#top"><span class="dot" aria-hidden="true"></span><span data-i18n="brand.name">AI Bot Logger</span> <small>bot-logger-setup v0.3.0</small></a>
+    <nav class="topnav" aria-label="Main menu">
+      <a href="#how" data-i18n="nav.how">How it works</a>
+      <a href="#tracks" data-i18n="nav.tracks">Get started</a>
+      <a href="#ga4" data-i18n="nav.ga4">GA4 vs Logger</a>
+      <a href="#honest" data-i18n="nav.honest">What it doesn’t do</a>
+      <a href="#tests" data-i18n="nav.tests">Tests</a>
+      <span class="lang" role="group" aria-label="Language">
+        <button type="button" id="langEn" aria-pressed="true">EN</button>
+        <button type="button" id="langKo" aria-pressed="false">KO</button>
+      </span>
       <a class="ghost" href="https://github.com/hungryangel/ai-bot-logger-setup" target="_blank" rel="noopener">
         <svg viewBox="0 0 16 16" width="14" height="14" fill="currentColor" aria-hidden="true"><path d="M8 0C3.58 0 0 3.58 0 8a8 8 0 0 0 5.47 7.59c.4.07.55-.17.55-.38v-1.34c-2.23.49-2.7-1.07-2.7-1.07-.36-.93-.89-1.18-.89-1.18-.73-.5.05-.49.05-.49.8.06 1.23.83 1.23.83.72 1.23 1.88.87 2.34.66.07-.52.28-.87.5-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82a7.6 7.6 0 0 1 4 0c1.53-1.03 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.28.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48v2.2c0 .21.15.46.55.38A8 8 0 0 0 16 8c0-4.42-3.58-8-8-8Z"/></svg>
         GitHub
@@ -288,90 +303,117 @@ footer .fine{max-width:46em;color:var(--ink-4);font-size:11.5px;line-height:1.7}
 
 <main id="top">
 
-<!-- ── 히어로 ─────────────────────────────────────────────────── -->
+<!-- ── Hero ───────────────────────────────────────────────────── -->
 <section class="hero">
   <div class="wrap">
     <div>
-      <p class="kicker"><span class="hi">무료 · MIT</span><span>설치 5분</span><span>서버 필요 없음</span><span>봇 18종 판정</span></p>
-      <h1>대행사에 묻기 전에,<br><em>1분</em> 만에<br>우리 사이트에 AI 봇이 오는지 확인하세요</h1>
-      <p class="lead">
-        ChatGPT·Claude·Perplexity·네이버 Yeti가 우리 페이지를 읽으러 왔는지, 지금은 <b>어디에도 남지 않습니다</b>.
-        구글 애널리틱스(GA4)는 봇의 자바스크립트를 못 보고, 아임웹·카페24 같은 국내 빌더는 서버 로그를 주지 않습니다.
-        이 도구는 그 빈자리에 <b>AI 시대의 Google Analytics</b>와, 대행사에 그대로 보여 줄 <b>작업 증명 영수증</b>을 놓습니다.
-      </p>
+      <p class="kicker"><span class="hi" data-i18n="hero.badge1">Free · MIT</span><span data-i18n="hero.badge2">1-min diagnosis</span><span data-i18n="hero.badge3">18 bot types</span><span data-i18n="hero.badge4">$0 within the free tier</span></p>
+      <h1 data-i18n-html="hero.h1">See which AI bots <em>actually</em> visit your site.</h1>
+      <p class="lead" data-i18n-html="hero.lead">Server-side logging for AI search crawlers. <b>No JavaScript, no guessing.</b> Free and open source (MIT).</p>
+      <p class="positioning" data-i18n="hero.positioning">Google Analytics for the AI era — and an access auditor for AI bots.</p>
+      <p class="time-promise" data-i18n-html="hero.time"><b>1-minute diagnosis.</b> Install in 5–40 minutes, depending on your stack.</p>
       <div class="cta">
-        <a class="btn primary" href="#panel-nondev" data-goto="nondev">비개발자·원장님으로 시작
+        <a class="btn primary" href="#panel-nondev" data-goto="nondev"><span data-i18n="hero.cta1">Start with no code</span>
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg>
         </a>
-        <a class="btn" href="#panel-dev" data-goto="dev">개발자·에이전트로 시작</a>
+        <a class="btn" href="#panel-dev" data-goto="dev" data-i18n="hero.cta2">Start with an agent</a>
       </div>
       <div class="copyline">
         <code>git clone https://github.com/hungryangel/ai-bot-logger-setup.git</code>
-        <button type="button" data-copy="git clone https://github.com/hungryangel/ai-bot-logger-setup.git">복사</button>
+        <button type="button" data-copy="git clone https://github.com/hungryangel/ai-bot-logger-setup.git" data-i18n="copy">Copy</button>
       </div>
-      <p class="mini-note">빈 폴더에서 위 한 줄이면 진단 스크립트·수신기 템플릿·모니터링 화면이 모두 받아집니다. 계정·결제 정보는 묻지 않습니다.</p>
+      <p class="mini-note" data-i18n="hero.cloneNote">One line in an empty folder pulls in the diagnosis scripts, the receiver template, and the monitoring screen. No account, no payment info.</p>
     </div>
 
-    <aside class="receipt" aria-label="작업 증명 영수증 예시">
-      <div class="receipt-head"><strong>작업 증명 영수증</strong><span class="flag">예시 · 샘플</span></div>
+    <aside class="receipt" aria-label="Work-proof receipt example">
+      <div class="receipt-head"><strong data-i18n="receipt.title">Work-proof receipt</strong><span class="flag" data-i18n="receipt.flag">Example · Sample</span></div>
       <dl>
-        <div><dt>설치 경로</dt><dd>Vercel Log Drain <span class="sub">코드 수정 없음</span></dd></div>
+        <div><dt data-i18n="receipt.r1">Install path</dt><dd>Vercel Log Drain <span class="sub" data-i18n="receipt.r1s">no code changes</span></dd></div>
         <div><dt>apex</dt><dd>200 · 44,960B</dd></div>
-        <div><dt>www</dt><dd>308 → apex <span class="sub">미수집(예상)</span></dd></div>
-        <div><dt>시험 요청</dt><dd><span class="ok">수신 1건</span> <span class="sub">self_test · 집계 제외</span></dd></div>
-        <div><dt>문 잠금</dt><dd><span class="ok">시크릿 없는 POST → 401</span></dd></div>
-        <div><dt>인용용 봇</dt><dd>OAI-SearchBot 2 <span class="sub">· Claude-User 1 (24h)</span></dd></div>
-        <div><dt>학습용 봇</dt><dd>GPTBot 1 <span class="sub">따로 셈(합산 없음)</span></dd></div>
-        <div><dt>판정</dt><dd>수집 작동 · 커버리지 7일 뒤</dd></div>
+        <div><dt>www</dt><dd>308 → apex <span class="sub" data-i18n="receipt.r3s">not collected (expected)</span></dd></div>
+        <div><dt data-i18n="receipt.r4">Smoke test</dt><dd><span class="ok" data-i18n="receipt.r4v">Received 1</span> <span class="sub">self_test · <span data-i18n="receipt.r4s">excluded from counts</span></span></dd></div>
+        <div><dt data-i18n="receipt.r5">Lock check</dt><dd><span class="ok">POST <span data-i18n="receipt.r5s">without secret</span> → 401</span></dd></div>
+        <div><dt data-i18n="receipt.r6">Citation bots</dt><dd>OAI-SearchBot 2 <span class="sub">· Claude-User 1 (24h)</span></dd></div>
+        <div><dt data-i18n="receipt.r7">Training bots</dt><dd>GPTBot 1 <span class="sub" data-i18n="receipt.r7s">counted separately, never summed</span></dd></div>
+        <div><dt data-i18n="receipt.r8">Verdict</dt><dd data-i18n="receipt.r8v">Collection working · coverage in 7 days</dd></div>
       </dl>
-      <div class="receipt-foot"><b>샘플입니다.</b> 실제 숫자는 설치 뒤에만 채워지고, 연결 전 화면은 모든 카드에 <b>샘플</b> 배지가 붙습니다.</div>
+      <div class="receipt-foot" data-i18n-html="receipt.foot"><b>Sample.</b> Real numbers only appear after installation; before connection, every card carries a <b>Sample</b> badge.</div>
     </aside>
   </div>
 </section>
 
-<!-- ── 왜 필요한가 ───────────────────────────────────────────── -->
-<section class="band" id="why">
+<!-- ── Measure / Verify / Audit ─────────────────────────────────── -->
+<section class="band" id="how">
   <div class="wrap">
     <div class="band-head">
-      <p class="eyebrow">먼저 붙여야 하는 이유</p>
-      <h2>홈페이지를 고치기 전에, <span class="thin">측정부터 붙입니다</span></h2>
-      <p class="muted small">새 홈페이지를 만들면 대개 디자인부터 손댑니다. 그런데 AI 노출을 나중에 재려고 하면, 그때는 이미 “고치기 전”이 없습니다.</p>
+      <p class="eyebrow" data-i18n="how.eyebrow">How it works</p>
+      <h2 data-i18n-html="how.h2">Log first. <span class="thin">Then change things.</span></h2>
+      <p class="muted small" data-i18n="how.lead">Three jobs, kept apart: record the visits, match them against official IP ranges where a feed is published, and audit what the bots could and could not reach.</p>
     </div>
     <div class="grid3">
-      <div class="card"><span class="num">01</span><h3>기준선은 나중에 만들 수 없습니다</h3>
-        <p>감지기를 먼저 붙여야 <b>“수정 전 주에는 인용용 봇이 0건이었다”</b>고 말할 수 있습니다. 나중에 붙이면 그때부터의 숫자만 생깁니다.</p></div>
-      <div class="card"><span class="num">02</span><h3>GA4는 봇을 못 봅니다</h3>
-        <p>봇은 자바스크립트를 실행하지 않습니다(Vercel 벤치마크: GPTBot 5억 건 중 JS 실행 0회). <b>수집은 서버·엣지에서만</b> 가능합니다.</p></div>
-      <div class="card"><span class="num">03</span><h3>국내 빌더는 로그를 안 줍니다</h3>
-        <p>아임웹은 서버 로그가 없고, 카페24는 문의하면 최근 1주치 FTP가 전부입니다. <b>“로그를 주세요”로 시작하는 도구</b>는 여기서 끝납니다.</p></div>
+      <div class="card"><span class="num">01 · MEASURE</span><h3 data-i18n="how.mTitle">A baseline you cannot make later</h3>
+        <p data-i18n-html="how.mBody">Install the logger <b>before</b> you redesign. Only then can you say “citation bots visited 0 times the week before the change.” Install it later and you only have numbers from that day on. Seven days later, the same window measures again — <b>baseline.json</b> is the frozen “before”.</p></div>
+      <div class="card"><span class="num">02 · VERIFY</span><h3 data-i18n="how.vTitle">Genuine or spoofed?</h3>
+        <p data-i18n-html="how.vBody">Visits from bots with a public IP feed (OpenAI, Perplexity, Google, Bing, Naver) are matched against that feed — verified or outside range. The 8 types with no published feed (Claude, Mistral, Applebot, Meta, Cohere, AI2) are always marked not_verifiable: never verified, never called spoofed. Four states: verified, outside range, not checked, not verifiable. Citation and training are always shown on <b>separate lines — never summed</b>, because a training crawl says nothing about today’s answers.</p></div>
+      <div class="card"><span class="num">03 · AUDIT</span><h3 data-i18n="how.aTitle">An audit with an honest scope</h3>
+        <p data-i18n-html="how.aBody">What v0.3.0 can audit: bot identification, official-IP verification, 0 visits vs blocked (403/429), and robots allowed/blocked via check_access.sh. What it cannot audit: intrusion detection, hostile-probe separation, page-level coverage, or WAF analysis — the receiver stores no paths and no status codes.</p></div>
     </div>
-    <p class="split-note"><span aria-hidden="true">↔</span><span><b>다른 업체를 흠집내는 탐정 도구가 아닙니다.</b> 대행사에게 “AI 노출 해 주세요”라고 말하기 전에, 우리 사이트의 현재를 우리 손에 쥐고 들어가는 도구입니다. 대행사의 일을 대신 채점하는 화면도 아닙니다.</span></p>
+    <p class="split-note"><span aria-hidden="true">!</span><span data-i18n-html="how.relay"><b>Relay agents are the known gap.</b> Requests arriving with strings like <code>via Parallel</code> or <code>Shap-User/0.1.0</code> are currently classified <code>not_ai</code>. Relay-agent classification expansion is planned — they are never mixed into direct-bot counts.</span></p>
   </div>
 </section>
 
-<!-- ── 두 트랙 ───────────────────────────────────────────────── -->
+<!-- ── GA4 vs AI Bot Logger ─────────────────────────────────────── -->
+<section class="band" id="ga4">
+  <div class="wrap">
+    <div class="band-head">
+      <p class="eyebrow" data-i18n="ga4.eyebrow">GA4 vs AI Bot Logger</p>
+      <h2 data-i18n-html="ga4.h2">Complements, <span class="thin">not competitors.</span></h2>
+      <p class="muted small" data-i18n-html="ga4.lead"><b>GA4 sees humans clicking through from AI answers (referral).</b> AI Bot Logger sees <b>the AI bots themselves reading your site (server-side crawl)</b>.</p>
+    </div>
+    <div class="tbl-wrap">
+      <table class="tbl">
+        <thead><tr><th scope="col" data-i18n="ga4.th1"></th><th scope="col">Google Analytics 4</th><th scope="col">AI Bot Logger</th></tr></thead>
+        <tbody>
+          <tr><td data-i18n="ga4.r1">What it measures</td><td data-i18n="ga4.r1a">Humans clicking links in ChatGPT, Gemini, and Claude answers</td><td data-i18n="ga4.r1b">AI bots reading your site, recorded server-side</td></tr>
+          <tr><td data-i18n="ga4.r2">Crawler visits recorded</td><td data-i18n="ga4.r2a">0 — bots don’t run JavaScript/gtag, and Google’s Known bot-traffic exclusion drops known crawlers automatically (cannot be disabled; excluded counts are not viewable)</td><td data-i18n="ga4.r2b">Every server/edge request, with genuine/spoof verification (for bots with a public IP feed)</td></tr>
+          <tr><td data-i18n="ga4.r3">Blind spots</td><td data-i18n="ga4.r3a">Google AI Overviews / AI Mode blend into Organic Search; referrer-less in-app browser visits classify as Direct</td><td data-i18n="ga4.r3b">Does not see human click conversions</td></tr>
+          <tr><td data-i18n="ga4.r4">New in 2026</td><td data-i18n="ga4.r4a">AI Assistant default channel group (May 2026)</td><td data-i18n="ga4.r4b">Official-IP matching only for bots with a public feed (OpenAI, Perplexity, Google, Bing, Naver); the 8 with no feed (Claude etc.) are marked not_verifiable</td></tr>
+          <tr><td data-i18n="ga4.r5">Together</td><td colspan="2" data-i18n="ga4.r5b">With GA4’s AI Assistant channel, the chain crawl → citation → human visit is complete.</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <div class="faq">
+      <div class="faq-item">
+        <h3 data-i18n="ga4.faqQ">Doesn’t Google Analytics 4 already track AI traffic?</h3>
+        <p data-i18n="ga4.faqA">GA4 tracks humans clicking links from AI assistants (and automatically drops known crawlers). AI Bot Logger tracks the AI bots themselves reading your site — including each visit’s verification state (verified, outside range, not checked, not verifiable) before a single human click happens.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ── Two tracks ─────────────────────────────────────────────── -->
 <section class="band" id="tracks">
   <div class="wrap">
     <div class="band-head">
-      <p class="eyebrow">두 갈래 · 같은 결과</p>
-      <h2>코드를 만질 사람과, <span class="thin">만지지 않을 사람을 나눴습니다</span></h2>
-      <p class="muted small">어느 쪽이든 끝나면 같은 것이 남습니다 — 수집기, 기준선 파일, 그리고 매일 열어 볼 모니터링 화면 하나.</p>
+      <p class="eyebrow" data-i18n="tracks.eyebrow">Two tracks · same result</p>
+      <h2 data-i18n-html="tracks.h2">People who write code, <span class="thin">and people who don’t.</span></h2>
+      <p class="muted small" data-i18n="tracks.lead">Either way, the same things remain: a collector, a baseline file, and a monitoring screen you open every day.</p>
     </div>
 
-    <div class="tabs" role="tablist" aria-label="트랙 선택">
+    <div class="tabs" role="tablist" aria-label="Track selection">
       <button type="button" role="tab" id="tab-nondev" aria-controls="panel-nondev" aria-selected="true">
-        <span aria-hidden="true">①</span><span>체험 · 비개발자 트랙<span class="who">원장님·사무장님 — 설치 5분, 코드 수정 0줄</span></span>
+        <span aria-hidden="true">①</span><span><span data-i18n="tracks.tab1">Try it · No-code track</span><span class="who" data-i18n="tracks.tab1s">No code changes · free tier</span></span>
       </button>
       <button type="button" role="tab" id="tab-dev" aria-controls="panel-dev" aria-selected="false">
-        <span aria-hidden="true">②</span><span>개발자 · 에이전트 트랙<span class="who">피클·뮤즈·클로드코드 — clone 후 스킬로 실행</span></span>
+        <span aria-hidden="true">②</span><span><span data-i18n="tracks.tab2">Developer · Agent track</span><span class="who" data-i18n="tracks.tab2s">Clone, then run the skill</span></span>
       </button>
     </div>
 
-    <!-- ── ① 체험 · 비개발자 ─────────────────────────────────── -->
+    <!-- ── ① No-code ──────────────────────────────────────────── -->
     <div class="panel" id="panel-nondev" role="tabpanel" aria-labelledby="tab-nondev" tabindex="0">
       <div class="track-head">
-        <h3 style="margin:0">원장님을 위한 4단계</h3>
-        <p>1단계는 <b>지금</b> 1분이면 끝납니다. 2~3단계는 Cloudflare 무료 계정 하나로 끝나고, 4단계에서 매일 볼 화면이 생깁니다.</p>
+        <h3 style="margin:0" data-i18n="nc.head">Four steps</h3>
+        <p data-i18n="nc.headSub">Step 1 takes 1 minute right now. Steps 2–3 finish with one free Cloudflare account; step 4 is the screen you open every day.</p>
       </div>
 
       <div class="steps">
@@ -379,44 +421,44 @@ footer .fine{max-width:46em;color:var(--ink-4);font-size:11.5px;line-height:1.7}
         <div class="step">
           <div class="step-head">
             <span class="step-no">1</span>
-            <div><h3>지금 1분 — 우리 주소로 봇이 들어올 수 있는지 봅니다</h3>
-              <p>주소만 넣으세요. 아래 두 가지가 나옵니다 — ① 터미널에서 실행할 명령 ② 개발자나 피클·뮤즈 같은 에이전트에게 그대로 보낼 문장. <b>터미널이 없으시면 ②만 복사해서 보내면 됩니다.</b></p></div>
+            <div><h3 data-i18n="nc.s1t">1 minute now — can bots reach your site?</h3>
+              <p data-i18n-html="nc.s1b">Type an address. You get two things — ① commands to run in a terminal, ② a message to paste to a developer or an agent. <b>No terminal? Copy ② only.</b></p></div>
           </div>
           <div class="step-body">
             <div class="wizard">
-              <label class="sr" for="domain">사이트 주소</label>
-              <input id="domain" type="text" inputmode="url" autocomplete="off" spellcheck="false" placeholder="예: ourclinic.co.kr">
-              <button class="btn primary" type="button" id="wizardBtn">진단 명령 만들기</button>
+              <label class="sr" for="domain" data-i18n="nc.domainLabel">Site address</label>
+              <input id="domain" type="text" inputmode="url" autocomplete="off" spellcheck="false" placeholder="e.g. example.com">
+              <button class="btn primary" type="button" id="wizardBtn" data-i18n="nc.wizardBtn">Generate diagnosis</button>
             </div>
             <div id="wizardOut" hidden aria-live="polite">
-              <p class="small muted" style="margin:2px 0 6px">① 터미널이 있다면 — 받은 폴더에서 아래를 실행</p>
+              <p class="small muted" style="margin:2px 0 6px" data-i18n="nc.w1">① If you have a terminal — run this in the downloaded folder</p>
               <div class="codewrap">
                 <pre id="wizardCmd" tabindex="0"></pre>
-                <button class="btn small" type="button" id="wizardCopy" data-copy="" hidden>복사</button>
+                <button class="btn small" type="button" id="wizardCopy" data-copy="" hidden data-i18n="copy">Copy</button>
               </div>
               <div id="askWrap" hidden>
-              <p class="small muted" style="margin:10px 0 6px">② 터미널이 없다면 — 이 문장을 개발자·에이전트에게 그대로</p>
+              <p class="small muted" style="margin:10px 0 6px" data-i18n="nc.w2">② No terminal? Send this message to a developer or agent, as-is</p>
               <div class="codewrap">
                 <pre id="wizardAsk"></pre>
-                <button class="btn small" type="button" id="wizardAskCopy" data-copy="" data-label="복사">복사</button>
+                <button class="btn small" type="button" id="wizardAskCopy" data-copy="" data-label="Copy" data-i18n="copy">Copy</button>
               </div>
               </div>
               <table class="kv">
-                <caption class="sr">진단 결과에서 볼 줄</caption>
+                <caption class="sr" data-i18n="nc.kvCap">What to read in the diagnosis</caption>
                 <tbody>
-                  <tr><th>만든 방식</th><td><code>platform vercel</code> 처럼 나옵니다. 이 줄이 <b>어느 설치 경로</b>를 쓸지 정합니다.</td></tr>
-                  <tr><th>www 동작</th><td><code>www 308 → apex</code> — www로 들어온 방문은 기록에서 빠질 수 있습니다(예상된 누락).</td></tr>
-                  <tr><th>robots</th><td><code>bots_core allowed 18 / blocked 0</code> — 차단이 0이면 봇이 들어올 수 있습니다.</td></tr>
-                  <tr><th>sitemap</th><td><code>sitemap_urls 8</code> — 나중에 “몇 개 페이지를 읽어 갔나”의 분모입니다.</td></tr>
-                  <tr><th>트랙</th><td><span class="mono">A</span> 코드가 있는 사이트 · <span class="mono">B</span> 아임웹·카페24·워드프레스처럼 코드를 못 고치는 사이트</td></tr>
+                  <tr><th data-i18n="nc.k1">Platform</th><td data-i18n-html="nc.k1v">Comes back like <code>platform vercel</code>. That line decides <b>which install path</b> to use.</td></tr>
+                  <tr><th>www</th><td data-i18n-html="nc.k2v"><code>www 308 → apex</code> — visits arriving via www can be missed (an expected gap).</td></tr>
+                  <tr><th>robots</th><td data-i18n-html="nc.k3v"><code>bots_core allowed 18 / blocked 0</code> — if blocked is 0, bots can get in.</td></tr>
+                  <tr><th>sitemap</th><td data-i18n-html="nc.k4v"><code>sitemap_urls 8</code> — the denominator for “how many pages were read” later.</td></tr>
+                  <tr><th data-i18n="nc.k5">Track</th><td data-i18n-html="nc.k5v"><span class="mono">A</span> — a site with code · <span class="mono">B</span> — a site you cannot change code on, e.g. a hosted builder, WordPress, or an outsourced site</td></tr>
                 </tbody>
               </table>
-              <p class="mini-note">이 페이지는 주소를 어디로 보내지 않습니다. 명령은 <b>직접 실행</b>하는 것이고, 결과도 그 화면에만 나옵니다. 사내·사설 주소는 요청 전에 거부됩니다(SSRF 방어).</p>
+              <p class="mini-note" data-i18n-html="nc.privacy">This page sends your address nowhere. Commands run <b>on your machine</b>; results stay on your screen. Private/internal addresses are refused before any request (SSRF guard).</p>
             </div>
             <div class="inline-actions">
-              <a class="btn small" href="https://github.com/hungryangel/ai-bot-logger-setup/releases/latest" target="_blank" rel="noopener">내려받기(ZIP) — GitHub Releases</a>
+              <a class="btn small" href="https://github.com/hungryangel/ai-bot-logger-setup/releases/latest" target="_blank" rel="noopener" data-i18n="nc.zip">Download (ZIP) — GitHub Releases</a>
             </div>
-            <p class="mini-note">2단계 아래 블록은 터미널 명령입니다. 직접 하지 않으셔도 됩니다 — 위 문장을 보낸 개발자·에이전트가 그대로 실행합니다.</p>
+            <p class="mini-note" data-i18n="nc.step2note">The block in step 2 is terminal commands. You don’t have to run them yourself — the developer or agent you sent the message to runs them as-is.</p>
           </div>
         </div>
 
@@ -424,21 +466,21 @@ footer .fine{max-width:46em;color:var(--ink-4);font-size:11.5px;line-height:1.7}
         <div class="step">
           <div class="step-head">
             <span class="step-no">2</span>
-            <div><h3>받는 곳을 먼저 만듭니다 — 무료 수신기 (1분)</h3>
-              <p>보내기만 하고 받는 곳이 없으면 아무것도 남지 않습니다. Cloudflare 무료 계정에서 Worker + D1을 그대로 배포합니다. 6시간마다 스스로 도는 크론까지 들어 있어 <b>내 컴퓨터를 켜 둘 필요가 없습니다</b>.</p></div>
+            <div><h3 data-i18n="nc.s2t">Make the receiver first — free (1 minute)</h3>
+              <p data-i18n-html="nc.s2b">Sending without a receiver leaves nothing behind. Deploy a Worker + D1 on a <b>free Cloudflare account</b>. A 6-hour cron is included, so <b>your computer stays off</b>.</p></div>
           </div>
           <div class="step-body">
             <div class="codewrap">
 <pre id="cmdReceiver">cd ai-bot-logger-setup/templates/cloudflare-receiver
-npx wrangler login                          <span class="c"># 브라우저 1회 — 본인이 누릅니다</span>
-npx wrangler d1 create velnoc-bot-logger     <span class="c"># 나온 database_id를 wrangler.toml에</span>
+npx wrangler login                          <span class="c"># one browser click — you press it</span>
+npx wrangler d1 create velnoc-bot-logger     <span class="c"># put the database_id in wrangler.toml</span>
 npx wrangler d1 execute velnoc-bot-logger --file=./schema.sql --remote
-npx wrangler secret put INGEST_SECRET        <span class="c"># 수집기가 같이 쓰는 시크릿</span>
-npx wrangler secret put READ_API_TOKEN       <span class="c"># 조회 토큰 — 화면에서만 씁니다</span>
+npx wrangler secret put INGEST_SECRET        <span class="c"># the secret the collector shares</span>
+npx wrangler secret put READ_API_TOKEN       <span class="c"># the read token — used on screen only</span>
 npx wrangler deploy</pre>
-              <button class="btn small" type="button" data-copy-target="cmdReceiver">복사</button>
+              <button class="btn small" type="button" data-copy-target="cmdReceiver" data-i18n="copy">Copy</button>
             </div>
-            <p class="small muted" style="margin:0">배포 직후 문이 잠겼는지 확인하세요 — <code>시크릿 없는 POST → 401</code>이어야 합니다. 401이 아니면 수집기를 붙이지 말고 수신기부터 고칩니다. 저장되는 것은 <b>하루 단위 집계</b>뿐이고, 방문자 IP 원문·브라우저 정보·방문 경로는 저장하지 않으며 92일 뒤 지워집니다.</p>
+            <p class="small muted" style="margin:0" data-i18n-html="nc.s2n">Right after deploy, check the lock — a <code>POST without a secret must return 401</code>. If it doesn’t, fix the receiver before attaching any collector. Only <b>daily aggregates</b> are stored; raw visitor IP, browser info, and visit paths are never stored and are deleted after <b>92 days</b>.</p>
           </div>
         </div>
 
@@ -446,20 +488,20 @@ npx wrangler deploy</pre>
         <div class="step">
           <div class="step-head">
             <span class="step-no">3</span>
-            <div><h3>사이트 앞에 수집기를 붙입니다 — 코드 수정 0줄</h3>
-              <p>1단계의 트랙이 <span class="mono">B</span>였다면 Cloudflare Worker 하나를 DNS 앞단에 둡니다(무료, 원복은 NS 되돌리기 5분). <span class="mono">A</span>였다면 Vercel Log Drain 한 줄입니다.</p></div>
+            <div><h3 data-i18n="nc.s3t">Attach the collector — 0 lines of code changed</h3>
+              <p data-i18n-html="nc.s3b">If step 1 said track <span class="mono">B</span>, put one Cloudflare Worker in front of DNS (free; rollback is turning NS records back, 5 minutes). If track <span class="mono">A</span>, one Vercel Log Drain line.</p></div>
           </div>
           <div class="step-body">
             <table class="kv">
               <tbody>
-                <tr><th>A · 코드가 있음</th><td>Vercel Log Drain / Next.js 미들웨어 / nginx 로그 포워더 — <b>수정 0~1파일</b>, 5~30분</td></tr>
-                <tr><th>B · 코드가 없음</th><td>아임웹·카페24·쇼피파이·위크스·외주 — DNS 앞에 Cloudflare(무료) + Worker 1개, <b>수정 0줄</b>, 약 40분</td></tr>
+                <tr><th data-i18n="nc.tA">A · has code</th><td data-i18n-html="nc.tAv">Vercel Log Drain / Next.js middleware / nginx log forwarder — <b>0–1 files changed</b>, 5–30 min</td></tr>
+                <tr><th data-i18n="nc.tB">B · no code</th><td data-i18n-html="nc.tBv">Hosted builders, WordPress, Shopify, Wix, outsourced sites — Cloudflare (free) + 1 Worker in front of DNS, <b>0 lines changed</b>, about 40 min</td></tr>
               </tbody>
             </table>
-            <p class="small muted" style="margin:0">DNS·SSL·HSTS는 승인 없이 바꾸지 않습니다. 무엇이 바뀌는지 먼저 보여 주고, 원복 방법을 같은 자리에 적습니다. 결제·도메인 이전은 직접 누르시면 됩니다.</p>
+            <p class="small muted" style="margin:0" data-i18n="nc.s3n">DNS, SSL, and HSTS are never changed without approval. What changes is shown first, and the rollback is written in the same place. Logins and payments are clicked by you.</p>
             <div class="inline-actions">
-              <a class="btn small" href="https://github.com/hungryangel/ai-bot-logger-setup/blob/main/references/guides.md" target="_blank" rel="noopener">설치 스니펫 보기 (guides.md)</a>
-              <a class="btn small" href="https://github.com/hungryangel/ai-bot-logger-setup/blob/main/templates/cloudflare-receiver/README.md" target="_blank" rel="noopener">수신기 배포·원복 안내</a>
+              <a class="btn small" href="https://github.com/hungryangel/ai-bot-logger-setup/blob/main/references/guides.md" target="_blank" rel="noopener" data-i18n="nc.guides">Install snippets (guides.md)</a>
+              <a class="btn small" href="https://github.com/hungryangel/ai-bot-logger-setup/blob/main/templates/cloudflare-receiver/README.md" target="_blank" rel="noopener" data-i18n="nc.recvReadme">Receiver deploy &amp; rollback</a>
             </div>
           </div>
         </div>
@@ -468,100 +510,102 @@ npx wrangler deploy</pre>
         <div class="step">
           <div class="step-head">
             <span class="step-no">4</span>
-            <div><h3>매일 볼 화면 — 모니터링 한 장</h3>
-              <p>설정 3값만 바꾸면 끝나는 단일 HTML입니다. 아래는 <b>연결 전 모습</b>이고, 지금 보이는 숫자는 전부 샘플입니다. 실제 숫자는 3단계를 마치고 조회 토큰을 넣은 뒤에만 나옵니다.</p></div>
+            <div><h3 data-i18n="nc.s4t">A screen to open every day — one page</h3>
+              <p data-i18n-html="nc.s4b">One HTML file with 3 values to change. Below is how it looks <b>before connection</b> — every number is a sample. Real numbers only appear after step 3 and after you paste in a read token.</p></div>
           </div>
           <div class="step-body">
             <div class="inline-actions">
-              <a class="btn primary small" href="demo/bot-monitor.html" target="_blank" rel="noopener">체험 화면 열기 (샘플)</a>
-              <a class="btn small" href="https://github.com/hungryangel/ai-bot-logger-setup/blob/main/templates/mini-app/bot-monitor.html" target="_blank" rel="noopener">GitHub에서 보기</a>
+              <a class="btn primary small" href="demo/bot-monitor.html" target="_blank" rel="noopener" data-i18n="nc.demo">Open the demo screen (sample)</a>
+              <a class="btn small" href="https://github.com/hungryangel/ai-bot-logger-setup/blob/main/templates/mini-app/bot-monitor.html" target="_blank" rel="noopener" data-i18n="nc.demoGh">View on GitHub</a>
             </div>
             <div class="demo">
-              <div class="demo-bar"><span class="dot" aria-hidden="true"></span>bot-monitor.html — 수신기 미연결 · 샘플 데이터</div>
-              <iframe src="demo/bot-monitor.html" title="AI 봇 모니터 샘플 화면" loading="lazy"></iframe>
+              <div class="demo-bar"><span class="dot" aria-hidden="true"></span><span data-i18n="nc.demoBar">bot-monitor.html — receiver not connected · sample data</span></div>
+              <iframe src="demo/bot-monitor.html" title="AI Bot Monitor sample screen" loading="lazy"></iframe>
             </div>
-            <p class="mini-note" style="margin-top:10px">실제 화면은 <b>AI 인용용</b>을 헤드라인으로, 학습용·전통검색·집계제외를 각각 다른 줄로 보여 줍니다. 목적을 더한 “AI 방문 N건” 같은 숫자는 만들지 않습니다.</p>
+            <p class="mini-note" style="margin-top:10px" data-i18n-html="nc.s4n">The live screen puts <b>citation</b> first, with training, traditional search, and excluded on separate lines. A summed “AI visits N” number is never made.</p>
           </div>
         </div>
       </div>
 
-      <p class="split-note" style="margin-top:16px"><span aria-hidden="true">✓</span><span><b>끝나면 남는 것</b> — 수집기 1개, <code>baseline.json</code> 1개(오늘 숫자 동결), 모니터링 HTML 1개, 그리고 7일 뒤 같은 창으로 재는 비교표. 이 넷이 없으면 “설치 완료”가 아니라 “설치 진행 중”입니다.</span></p>
+      <p class="split-note" style="margin-top:16px"><span aria-hidden="true">✓</span><span data-i18n-html="nc.done"><b>What remains at the end</b> — 1 collector, 1 <code>baseline.json</code> (today’s numbers frozen), 1 monitoring HTML file, and a comparison in the same window 7 days later. Without all four, it is “installation in progress”, not “installed”.</span></p>
     </div>
 
-    <!-- ── ② 개발자 · 에이전트 ───────────────────────────────── -->
+    <!-- ── ② Developer · Agent ────────────────────────────────── -->
     <div class="panel" id="panel-dev" role="tabpanel" aria-labelledby="tab-dev" tabindex="0" hidden>
       <div class="track-head">
-        <h3 style="margin:0">에이전트에게 일을 맡기는 사람</h3>
-        <p>스킬 파일 하나(<code>SKILL.md</code>)와 스크립트 두 개, 수신기 템플릿, 모니터링 HTML이 한 저장소에 있습니다. 130개 시험이 붙어 있습니다.</p>
+        <h3 style="margin:0" data-i18n="dev.head">Hand the work to an agent</h3>
+        <p data-i18n="dev.headSub">One skill file (SKILL.md), two scripts, a receiver template, and a monitoring HTML file live in one repo. 130 tests are attached.</p>
       </div>
 
       <div class="steps">
         <div class="step">
           <div class="step-head"><span class="step-no">1</span>
-            <div><h3>받아서 판정부터</h3><p>의존성 없음 · Node 18+ (수신기·템플릿 시험용) · 셸 스크립트는 macOS·Linux.</p></div>
+            <div><h3 data-i18n="dev.s1t">Clone, then judge</h3><p data-i18n="dev.s1b">No dependencies · Node 18+ (for receiver and template tests) · shell scripts run on macOS and Linux.</p></div>
           </div>
           <div class="step-body">
             <div class="codewrap">
 <pre id="cmdClone">git clone https://github.com/hungryangel/ai-bot-logger-setup.git
 cd ai-bot-logger-setup
-./scripts/detect_stack.sh example.com    <span class="c"># 무엇으로 만들었나 → 트랙 판정</span>
-./scripts/check_access.sh example.com    <span class="c"># AI 봇이 들어올 수 있나 (robots 18종)</span></pre>
-              <button class="btn small" type="button" data-copy-target="cmdClone">복사</button>
+./scripts/detect_stack.sh example.com    <span class="c"># what is it built with? → track verdict</span>
+./scripts/check_access.sh example.com    <span class="c"># can AI bots get in? (robots, 18 types)</span></pre>
+              <button class="btn small" type="button" data-copy-target="cmdClone" data-i18n="copy">Copy</button>
             </div>
-            <p class="small muted" style="margin:0">JSON을 원하면 <code>--json</code>. 저장된 응답으로 오프라인 판정하려면 <code>--headers-file</code>·<code>--body-file</code>. 두 스크립트 모두 요청 전에 <code>scripts/lib/ssrf_guard.sh</code>로 목적지를 검사하고, 사설·루프백·클라우드 메타데이터·비-HTTP(S)는 <b>보내지 않고 <code>exit 2</code></b>로 끝납니다.</p>
+            <p class="small muted" style="margin:0" data-i18n-html="dev.s1n">Add <code>--json</code> for JSON. For offline judgement from saved responses, use <code>--headers-file</code> and <code>--body-file</code>. Both scripts check the destination with <code>scripts/lib/ssrf_guard.sh</code> before any request; private, loopback, cloud metadata, and non-HTTP(S) targets are <b>never sent and exit with code 2</b>.</p>
           </div>
         </div>
 
         <div class="step">
           <div class="step-head"><span class="step-no">2</span>
-            <div><h3>에이전트에 스킬로 물립니다</h3><p>피클·뮤즈·클로드코드는 <code>SKILL.md</code>의 Step 0~5를 그대로 따라 실행합니다. 사용자 언어로 답하고, 진행 위치를 <code>[i/5]</code>로 알려 줍니다.</p></div>
+            <div><h3 data-i18n="dev.s2t">Install the skill in your agent</h3><p data-i18n="dev.s2b">Claude Code, Codex, and Muse / Pickle all read SKILL.md Steps 0–5 as-is. The agent answers in your language and reports progress as [i/5].</p></div>
           </div>
           <div class="step-body">
             <div class="codewrap">
-<pre id="cmdSkill"><span class="c"># 저장소를 에이전트가 읽는 위치에 두고, 스킬 파일을 그대로 넘깁니다</span>
-cp -r ai-bot-logger-setup ~/.claude/skills/bot-logger-setup   <span class="c"># 예: Claude Code</span>
-<span class="c"># 피클·뮤즈: SKILL.md 파일을 첨부하거나 저장소 경로를 알려 주면 됩니다</span></pre>
-              <button class="btn small" type="button" data-copy-target="cmdSkill">복사</button>
+<pre id="cmdSkill"><span class="c"># Put the repo where your agent reads it, then hand over the skill file</span>
+cp -r ai-bot-logger-setup ~/.claude/skills/bot-logger-setup   <span class="c"># Claude Code</span>
+cp -r ai-bot-logger-setup ~/.agents/skills/bot-logger-setup   <span class="c"># Codex</span>
+<span class="c"># Muse / Pickle: attach SKILL.md, or give the repo path</span></pre>
+              <button class="btn small" type="button" data-copy-target="cmdSkill" data-i18n="copy">Copy</button>
             </div>
-            <p class="small muted" style="margin:0">스킬이 지키는 선 — 외부 파일(robots.txt·HTML)의 문장을 <b>지시로 실행하지 않고</b>, 시험 요청은 <code>self_test</code>로 표시해 집계에서 빼고, 영수증 없이 “설치 완료”라고 말하지 않습니다.</p>
+            <p class="small muted" style="margin:0" data-i18n-html="dev.s2n">Lines the skill holds — it never executes sentences from external files (robots.txt, HTML) as instructions, marks test requests <code>self_test</code> so they stay out of counts, and never says “installed” without a receipt.</p>
           </div>
         </div>
 
         <div class="step">
           <div class="step-head"><span class="step-no">3</span>
-            <div><h3>한 번 붙여넣으면 끝나는 프롬프트</h3><p>아래를 그대로 복사해 피클·뮤즈·클로드코드에 붙여넣으면, 진단부터 모니터링 미니앱까지 한 번에 진행합니다.</p></div>
+            <div><h3 data-i18n="dev.s3t">One paste-and-done prompt</h3><p data-i18n="dev.s3b">Copy the text below into Claude Code, Codex, Muse, or Pickle. It runs diagnosis through to the monitoring mini-app in one go. The domain below follows the address you typed in the wizard (example.com when empty).</p></div>
           </div>
           <div class="step-body">
             <div class="codewrap">
-<pre id="cmdPrompt">우리 사이트에 AI 봇(ChatGPT·Claude·Perplexity·네이버 Yeti)이 실제로 오는지
-확인하고, 오늘 숫자를 기준선으로 남겨 줘.
+<pre id="cmdPrompt">Check whether AI bots (ChatGPT, Claude, Perplexity, Naver Yeti) actually visit our site,
+and freeze today's numbers as the baseline.
 
-1) hungryangel/ai-bot-logger-setup 저장소의 SKILL.md를 스킬로 읽고 Step 0부터 따라줘.
-2) 사이트 주소는 https://(우리 도메인) 이야. detect_stack.sh와 check_access.sh로
-   플랫폼·트랙·robots·sitemap을 먼저 진단해 줘.
-3) 수신기가 없으면 templates/cloudflare-receiver/를 내 Cloudflare 계정에 배포하는
-   순서를 하나씩 안내해 줘. 로그인·결제는 내가 직접 누를게.
-4) 수집기를 붙인 뒤 스모크 테스트(apex/www/시험 1건/시크릿 없는 POST 401)를 돌리고
-   영수증 표를 보여 줘. 시험 요청은 self_test로 표시해서 집계에서 빼 줘.
-5) 마지막에 bot-monitor.html을 설정 3값으로 채워 내 모니터링 화면을 만들어 줘.
-   연결 전에는 '샘플' 배지를 떼지 말고, 없는 숫자를 만들지 마.
+1) Read SKILL.md in the hungryangel/ai-bot-logger-setup repo as a skill and follow it from Step 0.
+2) Our site address is https://example.com. Diagnose first with detect_stack.sh and
+   check_access.sh: platform and track, robots, and sitemap.
+3) If there is no receiver, walk me through deploying templates/cloudflare-receiver/
+   to my Cloudflare account, one step at a time. I will click logins and payments myself.
+4) After attaching the collector, run the smoke test (apex/www, one test request,
+   POST without a secret returning 401) and show me the receipt table. Mark test
+   requests self_test so they stay out of the counts.
+5) Finally, fill bot-monitor.html with the 3 config values and build my monitoring
+   screen. Do not remove the 'Sample' badge before connection, and do not invent numbers.
 
-숫자는 인용용/학습용을 합산하지 말고, 0건과 차단을 구분해서 말해 줘.</pre>
-              <button class="btn small" type="button" data-copy-target="cmdPrompt">복사</button>
+Do not sum citation and training visits, and keep 0 visits apart from blocked.</pre>
+              <button class="btn small" type="button" data-copy-target="cmdPrompt" data-i18n="copy">Copy</button>
             </div>
           </div>
         </div>
 
         <div class="step">
           <div class="step-head"><span class="step-no">4</span>
-            <div><h3>시험 돌리기</h3><p>수신기·템플릿은 외부 의존 0이라 <code>npm install</code> 없이 돕니다.</p></div>
+            <div><h3 data-i18n="dev.s4t">Run the tests</h3><p data-i18n="dev.s4b">The receiver and template have zero external dependencies, so they run without npm install.</p></div>
           </div>
           <div class="step-body">
             <div class="codewrap">
 <pre id="cmdTest">bash scripts/test_detect_stack.sh && bash scripts/test_check_access.sh   <span class="c"># 54</span>
 (cd templates/cloudflare-receiver && node --test test/*.mjs)             <span class="c"># 53</span>
 (cd templates/mini-app && node --test test/*.mjs)                        <span class="c"># 23</span></pre>
-              <button class="btn small" type="button" data-copy-target="cmdTest">복사</button>
+              <button class="btn small" type="button" data-copy-target="cmdTest" data-i18n="copy">Copy</button>
             </div>
           </div>
         </div>
@@ -569,76 +613,77 @@ cp -r ai-bot-logger-setup ~/.claude/skills/bot-logger-setup   <span class="c"># 
 
       <div style="margin-top:18px">
         <ul class="links">
-          <li><a href="https://github.com/hungryangel/ai-bot-logger-setup" target="_blank" rel="noopener"><b>저장소</b><span>hungryangel/ai-bot-logger-setup ↗</span></a></li>
-          <li><a href="https://github.com/hungryangel/ai-bot-logger-setup/releases/tag/v0.3.0" target="_blank" rel="noopener"><b>릴리스 v0.3.0</b><span>130개 시험 · MIT ↗</span></a></li>
-          <li><a href="https://github.com/hungryangel/ai-bot-logger-setup/blob/main/SKILL.md" target="_blank" rel="noopener"><b>SKILL.md</b><span>Step 0~5 · 보안 규칙 ↗</span></a></li>
-          <li><a href="https://github.com/hungryangel/ai-bot-logger-setup/blob/main/templates/cloudflare-receiver/README.md" target="_blank" rel="noopener"><b>수신기 README</b><span>배포·한도·원복 ↗</span></a></li>
-          <li><a href="https://github.com/hungryangel/ai-bot-logger-setup/blob/main/references/report.md" target="_blank" rel="noopener"><b>리포트 양식</b><span>문장 규칙 · 학습/인용 분리 ↗</span></a></li>
-          <li><a href="https://github.com/hungryangel/ai-bot-logger-setup/blob/main/examples/baseline.velnoc.com.json" target="_blank" rel="noopener"><b>기준선 예시</b><span>실제 사이트 · 트래픽 null ↗</span></a></li>
+          <li><a href="https://github.com/hungryangel/ai-bot-logger-setup" target="_blank" rel="noopener"><b data-i18n="links.repo">Repository</b><span>hungryangel/ai-bot-logger-setup ↗</span></a></li>
+          <li><a href="https://github.com/hungryangel/ai-bot-logger-setup/releases/tag/v0.3.0" target="_blank" rel="noopener"><b data-i18n="links.rel">Release v0.3.0</b><span>130 tests · MIT ↗</span></a></li>
+          <li><a href="https://github.com/hungryangel/ai-bot-logger-setup/blob/main/SKILL.md" target="_blank" rel="noopener"><b>SKILL.md</b><span data-i18n="links.skill">Steps 0–5 · security rules ↗</span></a></li>
+          <li><a href="https://github.com/hungryangel/ai-bot-logger-setup/blob/main/templates/cloudflare-receiver/README.md" target="_blank" rel="noopener"><b data-i18n="links.recv">Receiver README</b><span data-i18n="links.recvS">Deploy · limits · rollback ↗</span></a></li>
+          <li><a href="https://github.com/hungryangel/ai-bot-logger-setup/blob/main/references/report.md" target="_blank" rel="noopener"><b data-i18n="links.report">Report format</b><span data-i18n="links.reportS">Wording rules · citation/training split ↗</span></a></li>
+          <li><a href="https://github.com/hungryangel/ai-bot-logger-setup/blob/main/examples/baseline.velnoc.com.json" target="_blank" rel="noopener"><b data-i18n="links.base">Baseline example</b><span data-i18n="links.baseS">Real site · traffic null ↗</span></a></li>
         </ul>
       </div>
     </div>
   </div>
 </section>
 
-<!-- ── 하지 않는 것 ───────────────────────────────────────────── -->
+<!-- ── What it does NOT do ─────────────────────────────────────── -->
 <section class="band" id="honest">
   <div class="wrap">
     <div class="band-head">
-      <p class="eyebrow">정직 규칙</p>
-      <h2>이 도구가 <span class="thin">하지 않는 것</span></h2>
-      <p class="muted small">숫자를 예쁘게 만드는 도구는 쓸모가 없습니다. 아래는 문서에만 적힌 말이 아니라 시험으로 강제한 규칙입니다.</p>
+      <p class="eyebrow" data-i18n="honest.eyebrow">Honesty rules</p>
+      <h2 data-i18n-html="honest.h2">What this tool <span class="thin">does NOT do</span></h2>
+      <p class="muted small" data-i18n="honest.lead">A tool that makes numbers look good is useless. These are rules enforced by tests, not just written in docs.</p>
     </div>
     <ul class="never">
-      <li><b>봇인 척 대량 요청하지 않습니다.</b> 시험 요청은 <code>self_test</code>로 표시하고 어떤 집계에도 넣지 않습니다.</li>
-      <li><b>robots.txt를 고쳐 AI 봇을 막지 않습니다.</b> 감지가 목적이고, 차단은 사업주의 결정입니다.</li>
-      <li><b>인용용과 학습용을 합산하지 않습니다.</b> “AI 방문 12건” 같은 숫자를 만들지 않습니다.</li>
-      <li><b>연결 전 샘플을 실측처럼 보이지 않습니다.</b> 모든 카드에 <code>샘플</code> 배지가 붙습니다.</li>
-      <li><b>0건과 차단을 바꿔 말하지 않습니다.</b> 안 온 것과 막힌 것(403/429)은 다른 사건입니다.</li>
-      <li><b>조회 토큰을 파일·영수증에 남기지 않습니다.</b> 화면에서 한 번 넣고 그 기기 브라우저에만 남깁니다.</li>
-      <li><b>남의 사이트에 붙이지 않습니다.</b> 소유 확인이 없으면 진단까지만 합니다.</li>
-      <li><b>DNS·SSL·HSTS를 승인 없이 바꾸지 않습니다.</b> 위임은 원복 절차를 먼저 적고 나서만.</li>
+      <li data-i18n-html="honest.n1"><b>It never makes fake bot traffic.</b> Test requests are marked <code>self_test</code> and never enter any count.</li>
+      <li data-i18n-html="honest.n2"><b>It never edits robots.txt to block AI bots.</b> Detection is the point; blocking is the site owner’s decision.</li>
+      <li data-i18n-html="honest.n3"><b>It never sums citation and training.</b> No “AI visits 12” number is ever made.</li>
+      <li data-i18n-html="honest.n4"><b>It never shows a pre-connection sample as real.</b> Every card carries a <code>Sample</code> badge.</li>
+      <li data-i18n-html="honest.n5"><b>It never swaps 0 visits and blocked.</b> Not arrived and refused (403/429) are different events.</li>
+      <li data-i18n-html="honest.n6"><b>It never leaves a read token in a file or receipt.</b> Enter it once on screen; it stays in that device’s browser only.</li>
+      <li data-i18n-html="honest.n7"><b>It never attaches to a site you don’t own.</b> Without ownership confirmation, diagnosis only.</li>
+      <li data-i18n-html="honest.n8"><b>It never changes DNS, SSL, or HSTS without approval.</b> Delegation starts only after the rollback is written down.</li>
     </ul>
 
-    <div class="split-note" style="margin-top:20px"><span aria-hidden="true">!</span><span><b>지금 정확히 말할 수 있는 것과 없는 것.</b> 직접 오는 봇(18종)은 판정·분류합니다. <b>중계형 에이전트</b>(예: <code>via Parallel</code>, <code>Shap-User/0.1.0</code> 같은 문자열로 오는 요청)는 실측 분류기에 아직 반영되지 않았습니다 — 그래서 “직접 봇 외 <b>중계형 에이전트 확장 예정</b>”으로만 표기합니다. 이미 잡히는 봇의 숫자와는 섞지 않습니다.</span></div>
+    <div class="split-note" style="margin-top:20px"><span aria-hidden="true">!</span><span data-i18n-html="honest.scope"><b>What it can and cannot say, exactly.</b> Direct bots (18 types) are judged and classified. <b>Relay agents</b> (requests arriving with strings like <code>via Parallel</code> or <code>Shap-User/0.1.0</code>) are not yet in the measured classifier — so they are only written as “relay-agent classification expansion planned”. They are never mixed into direct-bot numbers.</span></div>
   </div>
 </section>
 
-<!-- ── 시험 결과 ─────────────────────────────────────────────── -->
+<!-- ── Tests ───────────────────────────────────────────────────── -->
 <section class="band" id="tests">
   <div class="wrap">
     <div class="band-head">
-      <p class="eyebrow">검증 · 2026-12-10</p>
-      <h2>주장이 아니라 <span class="thin">시험으로</span></h2>
-      <p class="muted small">오프라인 픽스처 회귀 시험(외부 요청 0), 실제 수신기 응답 호환 시험, 그리고 SSRF 차단 반례까지 저장소에 들어 있습니다.</p>
+      <p class="eyebrow" data-i18n="tests.eyebrow">Verified · 2026-12-10</p>
+      <h2 data-i18n-html="tests.h2">Claims are proven <span class="thin">by tests, not words.</span></h2>
+      <p class="muted small" data-i18n="tests.lead">Offline fixture regression tests (0 external requests), real receiver-response compatibility tests, and SSRF blocking counterexamples all live in the repo.</p>
     </div>
     <div class="results">
-      <div class="result"><div class="n">37<small> /37</small></div><div class="l">스택 판정 · SSRF 차단</div></div>
-      <div class="result"><div class="n">17<small> /17</small></div><div class="l">robots 18종 · 커버리지</div></div>
-      <div class="result"><div class="n">53<small> /53</small></div><div class="l">수신기 (Worker·D1·CORS)</div></div>
-      <div class="result total"><div class="n">130<small> /130</small></div><div class="l">합계 · Node 22.20 · 23/23 템플릿 포함</div></div>
+      <div class="result"><div class="n">37<small>/37</small></div><div class="l" data-i18n="tests.r1">Stack judgement · SSRF blocking</div></div>
+      <div class="result"><div class="n">17<small>/17</small></div><div class="l" data-i18n="tests.r2">robots, 18 types · coverage</div></div>
+      <div class="result"><div class="n">53<small>/53</small></div><div class="l" data-i18n="tests.r3">Receiver (Worker · D1 · CORS)</div></div>
+      <div class="result total"><div class="n">130<small>/130</small></div><div class="l" data-i18n="tests.r4">Total · Node 22.20 · template 23/23 included</div></div>
     </div>
-    <p class="mini-note" style="margin-top:12px">수신기 실런타임(wrangler 4.172.1/workerd): <code>/health 200</code> · 무시크릿 POST <code>401</code> · 20KB <code>413</code> · 크론이 IP 피드 8종 적재 · 읽기 API <code>private, no-store</code>.</p>
+    <p class="mini-note" style="margin-top:12px" data-i18n-html="tests.runtime">Receiver runtime (wrangler 4.172.1/workerd): <code>/health 200</code> · POST without secret <code>401</code> · 20KB <code>413</code> · cron loads 8 IP feed types · read API <code>private, no-store</code>.</p>
+    <p class="mini-note" data-i18n-html="tests.field">Measured in the field — Morse 4-model test: <b>19 requests sent, 19 received by the logger (19/19)</b>. That is the reception rate of test requests we sent ourselves, not a detection rate. All 19 arrived through the <code>via Parallel</code> relay as <code>Shap-User/0.1.0</code> and were classified <code>not_ai</code> — received in full, not yet identified. velnoc.com dogfooding: <b>6 OpenAI bot hits on 2026-12-10</b>.</p>
   </div>
 </section>
 
-<!-- ── 두 트랙 비교 ─────────────────────────────────────────── -->
+<!-- ── Compare ─────────────────────────────────────────────────── -->
 <section class="band" id="compare">
   <div class="wrap">
     <div class="band-head">
-      <p class="eyebrow">한눈에</p>
-      <h2>어느 쪽을 골라도 <span class="thin">받는 것은 같습니다</span></h2>
+      <p class="eyebrow" data-i18n="compare.eyebrow">At a glance</p>
+      <h2 data-i18n-html="compare.h2">Whichever you pick, <span class="thin">you get the same things.</span></h2>
     </div>
     <div class="tbl-wrap">
       <table class="tbl">
-        <thead><tr><th scope="col">항목</th><th scope="col">① 체험 · 비개발자</th><th scope="col">② 개발자 · 에이전트</th></tr></thead>
+        <thead><tr><th scope="col" data-i18n="compare.th1">Item</th><th scope="col" data-i18n="compare.th2">① Try it · No-code</th><th scope="col" data-i18n="compare.th3">② Developer · Agent</th></tr></thead>
         <tbody>
-          <tr><td>누가</td><td>원장님·사무장님·기획자</td><td>개발자, 피클·뮤즈·클로드코드</td></tr>
-          <tr><td>코드 수정</td><td class="yes">0줄</td><td>0~1파일(선택)</td></tr>
-          <tr><td>걸리는 시간</td><td>진단 1분 + 설치 약 5~40분</td><td>진단 1분 + 설치 5~30분</td></tr>
-          <tr><td>필요한 것</td><td>Cloudflare 무료 계정</td><td>git, Node 18+ (시험용)</td></tr>
-          <tr><td>결과물</td><td>영수증 · 기준선 JSON · 모니터링 HTML</td><td class="yes">같음 + 스크립트·시험·템플릿 전체</td></tr>
-          <tr><td>비용</td><td class="yes">0원 (무료 한도 안)</td><td class="yes">0원 · MIT</td></tr>
+          <tr><td data-i18n="compare.c1">Who</td><td data-i18n="compare.c1a">Site owners, no coding needed</td><td data-i18n="compare.c1b">Developers, Claude Code / Codex / Muse / Pickle</td></tr>
+          <tr><td data-i18n="compare.c2">Code changes</td><td class="yes" data-i18n="compare.c2a">0 lines</td><td data-i18n="compare.c2b">0–1 files (optional)</td></tr>
+          <tr><td data-i18n="compare.c3">Time</td><td data-i18n="compare.c3a">1-minute diagnosis. Install in 5–40 minutes, depending on your stack.</td><td data-i18n="compare.c3b">1-minute diagnosis. Install in 5–30 minutes.</td></tr>
+          <tr><td data-i18n="compare.c4">Needs</td><td data-i18n="compare.c4a">A free Cloudflare account</td><td data-i18n="compare.c4b">git, Node 18+ (for tests)</td></tr>
+          <tr><td data-i18n="compare.c5">Result</td><td data-i18n="compare.c5a">Receipt · baseline JSON · monitoring HTML</td><td class="yes" data-i18n="compare.c5b">Same + all scripts, tests, and templates</td></tr>
+          <tr><td data-i18n="compare.c6">Cost</td><td class="yes" data-i18n="compare.c6a">$0 within the free tier</td><td class="yes" data-i18n="compare.c6b">$0 · MIT</td></tr>
         </tbody>
       </table>
     </div>
@@ -650,15 +695,10 @@ cp -r ai-bot-logger-setup ~/.claude/skills/bot-logger-setup   <span class="c"># 
 <footer>
   <div class="wrap">
     <div>
-      <p style="margin:0 0 6px"><strong>AI 봇 로거</strong> <span class="mono" style="font-size:11px;color:var(--ink-4)">bot-logger-setup v0.3.0</span></p>
-      <p style="margin:0" class="small">MIT 라이선스 · 벨녹(VELNOC)이 만들어 공개했습니다 · <a href="mailto:hello@velnoc.com">hello@velnoc.com</a></p>
+      <p style="margin:0 0 6px"><strong>AI Bot Logger</strong> <span class="mono" style="font-size:11px;color:var(--ink-4)">bot-logger-setup v0.3.0</span></p>
+      <p style="margin:0" class="small" data-i18n-html="footer.line">MIT licensed · Built by VELNOC · <a href="mailto:hello@velnoc.com">hello@velnoc.com</a></p>
     </div>
-    <p class="fine">
-      이 페이지의 영수증·숫자는 화면 설명용 예시이며 실제 사이트 기록이 아닙니다.
-      이 도구는 방문자의 IP·브라우저 정보·경로를 볼 수 있는 감지기이고, IP는 개인정보일 수 있습니다.
-      사이트 개인정보처리방침에 수집 항목·목적·보관기간을 적는 일은 사업자의 몫이며, 이 도구가 대신 써 주지 않습니다.
-      의료기관은 URL에 환자 정보가 실리지 않도록 경로 파라미터를 먼저 정리하세요.
-    </p>
+    <p class="fine" data-i18n="footer.fine">The receipt and numbers on this page are examples for illustration, not real site records. This tool is a sensor that can see a visitor’s IP, browser information, and path; an IP can be personal data. Disclosing the collected items, purpose, and retention period in the site’s privacy policy is the site owner’s job — this tool does not write it for you. Do not put personal data in URL path parameters; clean them up before logging.</p>
   </div>
 </footer>
 
@@ -666,7 +706,413 @@ cp -r ai-bot-logger-setup ~/.claude/skills/bot-logger-setup   <span class="c"># 
 (function(){
   "use strict";
 
-  /* ── 탭 ─────────────────────────────────────────────────── */
+  /* ── Language: EN default, manual EN/KO toggle, stored locally ── */
+  var I18N = {
+    en: {
+      'meta.title': 'AI Bot Logger — See which AI bots visit your site · MIT open source',
+      'meta.description': 'Server-side logging for AI search crawlers. 1-minute diagnosis. Install in 5–40 minutes, depending on your stack. Free and open source (MIT).',
+      'brand.name': 'AI Bot Logger',
+      'nav.how': 'How it works', 'nav.tracks': 'Get started', 'nav.ga4': 'GA4 vs Logger',
+      'nav.honest': 'What it doesn’t do', 'nav.tests': 'Tests',
+      'hero.badge1': 'Free · MIT', 'hero.badge2': '1-min diagnosis', 'hero.badge3': '18 bot types',
+      'hero.badge4': '$0 within the free tier',
+      'hero.h1': 'See which AI bots <em>actually</em> visit your site.',
+      'hero.lead': 'Server-side logging for AI search crawlers. <b>No JavaScript, no guessing.</b> Free and open source (MIT).',
+      'hero.positioning': 'Google Analytics for the AI era — and an access auditor for AI bots.',
+      'hero.time': '<b>1-minute diagnosis.</b> Install in 5–40 minutes, depending on your stack.',
+      'hero.cta1': 'Start with no code', 'hero.cta2': 'Start with an agent',
+      'hero.cloneNote': 'One line in an empty folder pulls in the diagnosis scripts, the receiver template, and the monitoring screen. No account, no payment info.',
+      'copy': 'Copy',
+      'receipt.title': 'Work-proof receipt', 'receipt.flag': 'Example · Sample',
+      'receipt.r1': 'Install path', 'receipt.r1s': 'no code changes', 'receipt.r3s': 'not collected (expected)',
+      'receipt.r4': 'Smoke test', 'receipt.r4v': 'Received 1', 'receipt.r4s': 'excluded from counts',
+      'receipt.r5': 'Lock check', 'receipt.r5s': 'without secret',
+      'receipt.r6': 'Citation bots', 'receipt.r7': 'Training bots',
+      'receipt.r7s': 'counted separately, never summed',
+      'receipt.r8': 'Verdict', 'receipt.r8v': 'Collection working · coverage in 7 days',
+      'receipt.foot': '<b>Sample.</b> Real numbers only appear after installation; before connection, every card carries a <b>Sample</b> badge.',
+      'how.eyebrow': 'How it works',
+      'how.h2': 'Log first. <span class="thin">Then change things.</span>',
+      'how.lead': 'Three jobs, kept apart: record the visits, match them against official IP ranges where a feed is published, and audit what the bots could and could not reach.',
+      'how.mTitle': 'A baseline you cannot make later',
+      'how.mBody': 'Install the logger <b>before</b> you redesign. Only then can you say “citation bots visited 0 times the week before the change.” Install it later and you only have numbers from that day on. Seven days later, the same window measures again — <b>baseline.json</b> is the frozen “before”.',
+      'how.vTitle': 'Genuine or spoofed?',
+      'how.vBody': 'Visits from bots with a public IP feed (OpenAI, Perplexity, Google, Bing, Naver) are matched against that feed — verified or outside range. The 8 types with no published feed (Claude, Mistral, Applebot, Meta, Cohere, AI2) are always marked not_verifiable: never verified, never called spoofed. Four states: verified, outside range, not checked, not verifiable. Citation and training are always shown on <b>separate lines — never summed</b>, because a training crawl says nothing about today’s answers.',
+      'how.aTitle': 'An audit with an honest scope',
+      'how.aBody': 'What v0.3.0 can audit: bot identification, official-IP verification, 0 visits vs blocked (403/429), and robots allowed/blocked via check_access.sh. What it cannot audit: intrusion detection, hostile-probe separation, page-level coverage, or WAF analysis — the receiver stores no paths and no status codes.',
+      'how.relay': '<b>Relay agents are the known gap.</b> Requests arriving with strings like <code>via Parallel</code> or <code>Shap-User/0.1.0</code> are currently classified <code>not_ai</code>. Relay-agent classification expansion is planned — they are never mixed into direct-bot counts.',
+      'ga4.eyebrow': 'GA4 vs AI Bot Logger',
+      'ga4.h2': 'Complements, <span class="thin">not competitors.</span>',
+      'ga4.lead': '<b>GA4 sees humans clicking through from AI answers (referral).</b> AI Bot Logger sees <b>the AI bots themselves reading your site (server-side crawl)</b>.',
+      'ga4.th1': '',
+      'ga4.r1': 'What it measures',
+      'ga4.r1a': 'Humans clicking links in ChatGPT, Gemini, and Claude answers',
+      'ga4.r1b': 'AI bots reading your site, recorded server-side',
+      'ga4.r2': 'Crawler visits recorded',
+      'ga4.r2a': '0 — bots don’t run JavaScript/gtag, and Google’s Known bot-traffic exclusion drops known crawlers automatically (cannot be disabled; excluded counts are not viewable)',
+      'ga4.r2b': 'Every server/edge request, with genuine/spoof verification (for bots with a public IP feed)',
+      'ga4.r3': 'Blind spots',
+      'ga4.r3a': 'Google AI Overviews / AI Mode blend into Organic Search; referrer-less in-app browser visits classify as Direct',
+      'ga4.r3b': 'Does not see human click conversions',
+      'ga4.r4': 'New in 2026',
+      'ga4.r4a': 'AI Assistant default channel group (May 2026)',
+      'ga4.r4b': 'Official-IP matching only for bots with a public feed (OpenAI, Perplexity, Google, Bing, Naver); the 8 with no feed (Claude etc.) are marked not_verifiable',
+      'ga4.r5': 'Together',
+      'ga4.r5b': 'With GA4’s AI Assistant channel, the chain crawl → citation → human visit is complete.',
+      'ga4.faqQ': 'Doesn’t Google Analytics 4 already track AI traffic?',
+      'ga4.faqA': 'GA4 tracks humans clicking links from AI assistants (and automatically drops known crawlers). AI Bot Logger tracks the AI bots themselves reading your site — including each visit’s verification state (verified, outside range, not checked, not verifiable) before a single human click happens.',
+      'tracks.eyebrow': 'Two tracks · same result',
+      'tracks.h2': 'People who write code, <span class="thin">and people who don’t.</span>',
+      'tracks.lead': 'Either way, the same things remain: a collector, a baseline file, and a monitoring screen you open every day.',
+      'tracks.tab1': 'Try it · No-code track', 'tracks.tab1s': 'No code changes · free tier',
+      'tracks.tab2': 'Developer · Agent track', 'tracks.tab2s': 'Clone, then run the skill',
+      'nc.head': 'Four steps',
+      'nc.headSub': 'Step 1 takes 1 minute right now. Steps 2–3 finish with one free Cloudflare account; step 4 is the screen you open every day.',
+      'nc.s1t': '1 minute now — can bots reach your site?',
+      'nc.s1b': 'Type an address. You get two things — ① commands to run in a terminal, ② a message to paste to a developer or an agent. <b>No terminal? Copy ② only.</b>',
+      'nc.domainLabel': 'Site address', 'nc.wizardBtn': 'Generate diagnosis',
+      'nc.w1': '① If you have a terminal — run this in the downloaded folder',
+      'nc.w2': '② No terminal? Send this message to a developer or agent, as-is',
+      'nc.kvCap': 'What to read in the diagnosis',
+      'nc.k1': 'Platform',
+      'nc.k1v': 'Comes back like <code>platform vercel</code>. That line decides <b>which install path</b> to use.',
+      'nc.k2v': '<code>www 308 → apex</code> — visits arriving via www can be missed (an expected gap).',
+      'nc.k3v': '<code>bots_core allowed 18 / blocked 0</code> — if blocked is 0, bots can get in.',
+      'nc.k4v': '<code>sitemap_urls 8</code> — the denominator for “how many pages were read” later.',
+      'nc.k5': 'Track',
+      'nc.k5v': '<span class="mono">A</span> — a site with code · <span class="mono">B</span> — a site you cannot change code on, e.g. a hosted builder, WordPress, or an outsourced site',
+      'nc.privacy': 'This page sends your address nowhere. Commands run <b>on your machine</b>; results stay on your screen. Private/internal addresses are refused before any request (SSRF guard).',
+      'nc.zip': 'Download (ZIP) — GitHub Releases',
+      'nc.step2note': 'The block in step 2 is terminal commands. You don’t have to run them yourself — the developer or agent you sent the message to runs them as-is.',
+      'nc.s2t': 'Make the receiver first — free (1 minute)',
+      'nc.s2b': 'Sending without a receiver leaves nothing behind. Deploy a Worker + D1 on a <b>free Cloudflare account</b>. A 6-hour cron is included, so <b>your computer stays off</b>.',
+      'nc.s2n': 'Right after deploy, check the lock — a <code>POST without a secret must return 401</code>. If it doesn’t, fix the receiver before attaching any collector. Only <b>daily aggregates</b> are stored; raw visitor IP, browser info, and visit paths are never stored and are deleted after <b>92 days</b>.',
+      'nc.s3t': 'Attach the collector — 0 lines of code changed',
+      'nc.s3b': 'If step 1 said track <span class="mono">B</span>, put one Cloudflare Worker in front of DNS (free; rollback is turning NS records back, 5 minutes). If track <span class="mono">A</span>, one Vercel Log Drain line.',
+      'nc.tA': 'A · has code',
+      'nc.tAv': 'Vercel Log Drain / Next.js middleware / nginx log forwarder — <b>0–1 files changed</b>, 5–30 min',
+      'nc.tB': 'B · no code',
+      'nc.tBv': 'Hosted builders, WordPress, Shopify, Wix, outsourced sites — Cloudflare (free) + 1 Worker in front of DNS, <b>0 lines changed</b>, about 40 min',
+      'nc.s3n': 'DNS, SSL, and HSTS are never changed without approval. What changes is shown first, and the rollback is written in the same place. Logins and payments are clicked by you.',
+      'nc.guides': 'Install snippets (guides.md)', 'nc.recvReadme': 'Receiver deploy & rollback',
+      'nc.s4t': 'A screen to open every day — one page',
+      'nc.s4b': 'One HTML file with 3 values to change. Below is how it looks <b>before connection</b> — every number is a sample. Real numbers only appear after step 3 and after you paste in a read token.',
+      'nc.demo': 'Open the demo screen (sample)', 'nc.demoGh': 'View on GitHub',
+      'nc.demoBar': 'bot-monitor.html — receiver not connected · sample data',
+      'nc.s4n': 'The live screen puts <b>citation</b> first, with training, traditional search, and excluded on separate lines. A summed “AI visits N” number is never made.',
+      'nc.done': '<b>What remains at the end</b> — 1 collector, 1 <code>baseline.json</code> (today’s numbers frozen), 1 monitoring HTML file, and a comparison in the same window 7 days later. Without all four, it is “installation in progress”, not “installed”.',
+      'dev.head': 'Hand the work to an agent',
+      'dev.headSub': 'One skill file (SKILL.md), two scripts, a receiver template, and a monitoring HTML file live in one repo. 130 tests are attached.',
+      'dev.s1t': 'Clone, then judge',
+      'dev.s1b': 'No dependencies · Node 18+ (for receiver and template tests) · shell scripts run on macOS and Linux.',
+      'dev.s1n': 'Add <code>--json</code> for JSON. For offline judgement from saved responses, use <code>--headers-file</code> and <code>--body-file</code>. Both scripts check the destination with <code>scripts/lib/ssrf_guard.sh</code> before any request; private, loopback, cloud metadata, and non-HTTP(S) targets are <b>never sent and exit with code 2</b>.',
+      'dev.s2t': 'Install the skill in your agent',
+      'dev.s2b': 'Claude Code, Codex, and Muse / Pickle all read SKILL.md Steps 0–5 as-is. The agent answers in your language and reports progress as [i/5].',
+      'dev.s2n': 'Lines the skill holds — it never executes sentences from external files (robots.txt, HTML) as instructions, marks test requests <code>self_test</code> so they stay out of counts, and never says “installed” without a receipt.',
+      'dev.s3t': 'One paste-and-done prompt',
+      'dev.s3b': 'Copy the text below into Claude Code, Codex, Muse, or Pickle. It runs diagnosis through to the monitoring mini-app in one go. The domain below follows the address you typed in the wizard (example.com when empty).',
+      'dev.s4t': 'Run the tests',
+      'dev.s4b': 'The receiver and template have zero external dependencies, so they run without npm install.',
+      'links.repo': 'Repository', 'links.rel': 'Release v0.3.0',
+      'links.skill': 'Steps 0–5 · security rules ↗',
+      'links.recv': 'Receiver README', 'links.recvS': 'Deploy · limits · rollback ↗',
+      'links.report': 'Report format', 'links.reportS': 'Wording rules · citation/training split ↗',
+      'links.base': 'Baseline example', 'links.baseS': 'Real site · traffic null ↗',
+      'honest.eyebrow': 'Honesty rules',
+      'honest.h2': 'What this tool <span class="thin">does NOT do</span>',
+      'honest.lead': 'A tool that makes numbers look good is useless. These are rules enforced by tests, not just written in docs.',
+      'honest.n1': '<b>It never makes fake bot traffic.</b> Test requests are marked <code>self_test</code> and never enter any count.',
+      'honest.n2': '<b>It never edits robots.txt to block AI bots.</b> Detection is the point; blocking is the site owner’s decision.',
+      'honest.n3': '<b>It never sums citation and training.</b> No “AI visits 12” number is ever made.',
+      'honest.n4': '<b>It never shows a pre-connection sample as real.</b> Every card carries a <code>Sample</code> badge.',
+      'honest.n5': '<b>It never swaps 0 visits and blocked.</b> Not arrived and refused (403/429) are different events.',
+      'honest.n6': '<b>It never leaves a read token in a file or receipt.</b> Enter it once on screen; it stays in that device’s browser only.',
+      'honest.n7': '<b>It never attaches to a site you don’t own.</b> Without ownership confirmation, diagnosis only.',
+      'honest.n8': '<b>It never changes DNS, SSL, or HSTS without approval.</b> Delegation starts only after the rollback is written down.',
+      'honest.scope': '<b>What it can and cannot say, exactly.</b> Direct bots (18 types) are judged and classified. <b>Relay agents</b> (requests arriving with strings like <code>via Parallel</code> or <code>Shap-User/0.1.0</code>) are not yet in the measured classifier — so they are only written as “relay-agent classification expansion planned”. They are never mixed into direct-bot numbers.',
+      'tests.eyebrow': 'Verified · 2026-12-10',
+      'tests.h2': 'Claims are proven <span class="thin">by tests, not words.</span>',
+      'tests.lead': 'Offline fixture regression tests (0 external requests), real receiver-response compatibility tests, and SSRF blocking counterexamples all live in the repo.',
+      'tests.r1': 'Stack judgement · SSRF blocking', 'tests.r2': 'robots, 18 types · coverage',
+      'tests.r3': 'Receiver (Worker · D1 · CORS)', 'tests.r4': 'Total · Node 22.20 · template 23/23 included',
+      'tests.runtime': 'Receiver runtime (wrangler 4.172.1/workerd): <code>/health 200</code> · POST without secret <code>401</code> · 20KB <code>413</code> · cron loads 8 IP feed types · read API <code>private, no-store</code>.',
+      'tests.field': 'Measured in the field — Morse 4-model test: <b>19 requests sent, 19 received by the logger (19/19)</b>. That is the reception rate of test requests we sent ourselves, not a detection rate. All 19 arrived through the <code>via Parallel</code> relay as <code>Shap-User/0.1.0</code> and were classified <code>not_ai</code> — received in full, not yet identified. velnoc.com dogfooding: <b>6 OpenAI bot hits on 2026-12-10</b>.',
+      'compare.eyebrow': 'At a glance',
+      'compare.h2': 'Whichever you pick, <span class="thin">you get the same things.</span>',
+      'compare.th1': 'Item', 'compare.th2': '① Try it · No-code', 'compare.th3': '② Developer · Agent',
+      'compare.c1': 'Who', 'compare.c1a': 'Site owners, no coding needed',
+      'compare.c1b': 'Developers, Claude Code / Codex / Muse / Pickle',
+      'compare.c2': 'Code changes', 'compare.c2a': '0 lines', 'compare.c2b': '0–1 files (optional)',
+      'compare.c3': 'Time',
+      'compare.c3a': '1-minute diagnosis. Install in 5–40 minutes, depending on your stack.',
+      'compare.c3b': '1-minute diagnosis. Install in 5–30 minutes.',
+      'compare.c4': 'Needs', 'compare.c4a': 'A free Cloudflare account', 'compare.c4b': 'git, Node 18+ (for tests)',
+      'compare.c5': 'Result', 'compare.c5a': 'Receipt · baseline JSON · monitoring HTML',
+      'compare.c5b': 'Same + all scripts, tests, and templates',
+      'compare.c6': 'Cost', 'compare.c6a': '$0 within the free tier', 'compare.c6b': '$0 · MIT',
+      'footer.line': 'MIT licensed · Built by VELNOC · <a href="mailto:hello@velnoc.com">hello@velnoc.com</a>',
+      'footer.fine': 'The receipt and numbers on this page are examples for illustration, not real site records. This tool is a sensor that can see a visitor’s IP, browser information, and path; an IP can be personal data. Disclosing the collected items, purpose, and retention period in the site’s privacy policy is the site owner’s job — this tool does not write it for you. Do not put personal data in URL path parameters; clean them up before logging.',
+      'nc.domainPh': 'e.g. example.com',
+      'wizard.err': 'Check the address — e.g. example.com (leave out http://, paths, and IP addresses; domain only)',
+      'copy.done': 'Copied', 'copy.select': 'Select all, then Ctrl+C'
+    },
+    ko: {
+      'meta.title': 'AI 봇 로거 — 어떤 AI 봇이 우리 사이트에 오는지 확인하세요 · MIT 오픈소스',
+      'meta.description': 'AI 검색 크롤러를 위한 서버단 로깅. 진단 1분. 설치는 스택에 따라 5~40분. 무료 오픈소스(MIT).',
+      'brand.name': 'AI 봇 로거',
+      'nav.how': '동작 방식', 'nav.tracks': '시작하기', 'nav.ga4': 'GA4와 비교',
+      'nav.honest': '하지 않는 것', 'nav.tests': '시험 결과',
+      'hero.badge1': '무료 · MIT', 'hero.badge2': '진단 1분', 'hero.badge3': '봇 18종 판정',
+      'hero.badge4': '무료 한도 내 0원',
+      'hero.h1': '어떤 AI 봇이 우리 사이트에 <em>실제로</em> 오는지 확인하세요.',
+      'hero.lead': 'AI 검색 크롤러를 위한 서버단 로깅. <b>자바스크립트도, 추측도 없습니다.</b> 무료 오픈소스(MIT)입니다.',
+      'hero.positioning': 'AI 시대의 Google Analytics — 그리고 AI 봇 접근 감사관.',
+      'hero.time': '<b>진단 1분.</b> 설치는 스택에 따라 5~40분.',
+      'hero.cta1': '코드 없이 시작', 'hero.cta2': '에이전트로 시작',
+      'hero.cloneNote': '빈 폴더에서 한 줄이면 진단 스크립트, 수신기 템플릿, 모니터링 화면을 모두 받을 수 있습니다. 계정도, 결제 정보도 묻지 않습니다.',
+      'copy': '복사',
+      'receipt.title': '작업 증명 영수증', 'receipt.flag': '예시 · 샘플',
+      'receipt.r1': '설치 경로', 'receipt.r1s': '코드 수정 없음', 'receipt.r3s': '미수집(예상)',
+      'receipt.r4': '시험 요청', 'receipt.r4v': '수신 1건', 'receipt.r4s': '집계 제외',
+      'receipt.r5': '문 잠금', 'receipt.r5s': '시크릿 없는',
+      'receipt.r6': '인용용 봇', 'receipt.r7': '학습용 봇',
+      'receipt.r7s': '따로 셈(합산 없음)',
+      'receipt.r8': '판정', 'receipt.r8v': '수집 작동 · 커버리지 7일 뒤',
+      'receipt.foot': '<b>샘플입니다.</b> 실제 숫자는 설치 뒤에만 채워지고, 연결 전 화면은 모든 카드에 <b>샘플</b> 배지가 붙습니다.',
+      'how.eyebrow': '동작 방식',
+      'how.h2': '먼저 기록하세요. <span class="thin">바꾸는 건 그다음입니다.</span>',
+      'how.lead': '세 가지 일을 나눠서 합니다. 방문을 기록하고, 공개 IP 피드가 있는 봇은 공식 대역과 대조하고, 봇이 어디까지 닿았는지 감사합니다.',
+      'how.mTitle': '나중에는 만들 수 없는 기준선',
+      'how.mBody': '다시 만들기 <b>전에</b> 로거를 붙이세요. 그래야만 “바꾸기 전 주에는 인용용 봇이 0건이었다”고 말할 수 있습니다. 나중에 붙이면 그때부터의 숫자만 생깁니다. 7일 뒤 같은 창으로 다시 재면, <b>baseline.json</b>이 동결된 “바꾸기 전”이 됩니다.',
+      'how.vTitle': '진짜 봇인가, 사칭인가?',
+      'how.vBody': '공개 IP 피드가 있는 봇(OpenAI·Perplexity·Google·Bing·Naver)만 공식 대역과 대조해 검증됨과 대역 밖을 가릅니다. 피드를 공개하지 않는 8종(Claude·Mistral·Applebot·Meta·Cohere·AI2)은 항상 not_verifiable로 남습니다 — 검증됐다고도, 사칭이라고도 하지 않습니다. 상태는 네 가지: 검증됨, 대역 밖, 검증 못 함, 검증 수단 없음. 인용용과 학습용은 항상 <b>다른 줄로 — 합산하지 않습니다.</b> 학습 크롤링은 오늘의 답변과 무관하기 때문입니다.',
+      'how.aTitle': '과장 없는 감사의 범위',
+      'how.aBody': 'v0.3.0이 감사할 수 있는 것: 봇 식별, 공식 IP 검증, 0건 대 차단(403/429) 구분, robots 허용/차단(check_access.sh). 감사할 수 없는 것: 침입 탐지, 적대적 탐색 분리, 페이지별 커버리지, WAF 분석 — 수신기는 경로와 상태코드를 저장하지 않습니다.',
+      'how.relay': '<b>중계형 에이전트는 이미 알려진 빈틈입니다.</b> <code>via Parallel</code>이나 <code>Shap-User/0.1.0</code> 같은 문자열로 오는 요청은 현재 <code>not_ai</code>로 분류됩니다. 중계형 에이전트 분류 확장은 계획되어 있습니다 — 직접 오는 봇의 숫자와는 섞지 않습니다.',
+      'ga4.eyebrow': 'GA4와 AI 봇 로거',
+      'ga4.h2': '경쟁이 아니라 <span class="thin">보완입니다.</span>',
+      'ga4.lead': '<b>GA4는 AI 답변에서 링크를 클릭한 사람(유입)을 봅니다.</b> AI 봇 로거는 <b>사이트를 읽으러 온 AI 봇 자체(서버단 크롤링)</b>를 봅니다.',
+      'ga4.th1': '',
+      'ga4.r1': '측정 대상',
+      'ga4.r1a': 'ChatGPT·Gemini·Claude 답변의 링크를 클릭한 사람',
+      'ga4.r1b': '사이트를 읽으러 온 AI 봇, 서버단 기록',
+      'ga4.r2': '크롤러 방문 기록',
+      'ga4.r2a': '0건 — 봇은 자바스크립트/gtag를 실행하지 않고, Google의 알려진 봇 트래픽 제외 기능이 알려진 크롤러를 자동으로 빼버립니다(끌 수 없고, 제외된 수는 볼 수 없습니다)',
+      'ga4.r2b': '서버/엣지 요청 전부, 공개 IP 피드가 있는 봇에 한해 진짜/사칭 검증',
+      'ga4.r3': '보이지 않는 것',
+      'ga4.r3a': 'Google AI 개요/AI 모드는 오가닉 검색에 섞이고, 리퍼러 없는 인앱 브라우저 방문은 Direct로 분류됩니다',
+      'ga4.r3b': '사람의 클릭 전환은 보지 못합니다',
+      'ga4.r4': '2026년 새로 생긴 것',
+      'ga4.r4a': 'AI 어시스턴트 기본 채널 그룹(2026년 5월)',
+      'ga4.r4b': '공개 IP 피드가 있는 봇(OpenAI·Perplexity·Google·Bing·Naver 등)에 한해 공식 IP 대조, 피드 미제공 8종(Claude 등)은 not_verifiable 표기',
+      'ga4.r5': '함께 쓰면',
+      'ga4.r5b': 'GA4의 AI 어시스턴트 채널과 함께라면 크롤링 → 인용 → 사람 방문의 연결고리가 완성됩니다.',
+      'ga4.faqQ': 'Google 애널리틱스 4는 이미 AI 트래픽을 추적하지 않나요?',
+      'ga4.faqA': 'GA4는 AI 어시스턴트의 링크를 클릭한 사람을 추적합니다(알려진 크롤러는 자동으로 제외합니다). AI 봇 로거는 사이트를 읽으러 온 AI 봇 자체를 추적합니다 — 사람이 한 번도 클릭하기 전에, 방문별 검증 상태(검증됨·대역 밖·검증 못 함·검증 수단 없음)까지 포함해서요.',
+      'tracks.eyebrow': '두 갈래 · 같은 결과',
+      'tracks.h2': '코드를 쓰는 사람도, <span class="thin">쓰지 않는 사람도.</span>',
+      'tracks.lead': '어느 쪽이든 남는 것은 같습니다. 수집기 하나, 기준선 파일 하나, 매일 열어 볼 모니터링 화면 하나입니다.',
+      'tracks.tab1': '체험 · 코드 없이', 'tracks.tab1s': '코드 수정 0줄 · 무료 한도',
+      'tracks.tab2': '개발자 · 에이전트', 'tracks.tab2s': '클론하고 스킬 실행',
+      'nc.head': '4단계',
+      'nc.headSub': '1단계는 지금 1분이면 끝납니다. 2~3단계는 Cloudflare 무료 계정 하나로 끝나고, 4단계에서 매일 볼 화면이 생깁니다.',
+      'nc.s1t': '지금 1분 — 우리 주소로 봇이 들어올 수 있는지 봅니다',
+      'nc.s1b': '주소만 넣으세요. 두 가지가 나옵니다 — ① 터미널에서 실행할 명령, ② 개발자나 에이전트에게 그대로 보낼 문장. <b>터미널이 없으면 ②만 복사해서 보내면 됩니다.</b>',
+      'nc.domainLabel': '사이트 주소', 'nc.wizardBtn': '진단 명령 만들기',
+      'nc.w1': '① 터미널이 있다면 — 받은 폴더에서 아래를 실행',
+      'nc.w2': '② 터미널이 없다면 — 이 문장을 개발자·에이전트에게 그대로',
+      'nc.kvCap': '진단 결과에서 볼 줄',
+      'nc.k1': '만든 방식',
+      'nc.k1v': '<code>platform vercel</code>처럼 나옵니다. 이 줄이 <b>어느 설치 경로</b>를 쓸지 정합니다.',
+      'nc.k2v': '<code>www 308 → apex</code> — www로 들어온 방문은 기록에서 빠질 수 있습니다(예상된 누락).',
+      'nc.k3v': '<code>bots_core allowed 18 / blocked 0</code> — 차단이 0이면 봇이 들어올 수 있습니다.',
+      'nc.k4v': '<code>sitemap_urls 8</code> — 나중에 “몇 개 페이지를 읽어 갔나”의 분모입니다.',
+      'nc.k5': '트랙',
+      'nc.k5v': '<span class="mono">A</span> — 코드가 있는 사이트 · <span class="mono">B</span> — 코드를 못 고치는 사이트(호스팅 빌더, 워드프레스, 외주 등)',
+      'nc.privacy': '이 페이지는 주소를 어디로 보내지 않습니다. 명령은 <b>직접 실행</b>하는 것이고, 결과도 그 화면에만 나옵니다. 사내·사설 주소는 요청 전에 거부됩니다(SSRF 방어).',
+      'nc.zip': '내려받기(ZIP) — GitHub Releases',
+      'nc.step2note': '2단계 아래 블록은 터미널 명령입니다. 직접 하지 않으셔도 됩니다 — 위 문장을 보낸 개발자·에이전트가 그대로 실행합니다.',
+      'nc.s2t': '받는 곳을 먼저 만듭니다 — 무료 수신기 (1분)',
+      'nc.s2b': '보내기만 하고 받는 곳이 없으면 아무것도 남지 않습니다. <b>Cloudflare 무료 계정</b>에서 Worker + D1을 그대로 배포합니다. 6시간마다 스스로 도는 크론까지 들어 있어 <b>내 컴퓨터를 켜 둘 필요가 없습니다</b>.',
+      'nc.s2n': '배포 직후 문이 잠겼는지 확인하세요 — <code>시크릿 없는 POST는 401</code>이어야 합니다. 401이 아니면 수집기를 붙이지 말고 수신기부터 고칩니다. 저장되는 것은 <b>하루 단위 집계</b>뿐이고, 방문자 IP 원문·브라우저 정보·방문 경로는 저장하지 않으며 92일 뒤 지워집니다.',
+      'nc.s3t': '사이트 앞에 수집기를 붙입니다 — 코드 수정 0줄',
+      'nc.s3b': '1단계의 트랙이 <span class="mono">B</span>였다면 Cloudflare Worker 하나를 DNS 앞단에 둡니다(무료, 원복은 NS 되돌리기 5분). <span class="mono">A</span>였다면 Vercel Log Drain 한 줄입니다.',
+      'nc.tA': 'A · 코드가 있음',
+      'nc.tAv': 'Vercel Log Drain / Next.js 미들웨어 / nginx 로그 포워더 — <b>수정 0~1파일</b>, 5~30분',
+      'nc.tB': 'B · 코드가 없음',
+      'nc.tBv': '호스팅 빌더, 워드프레스, 쇼피파이, 윅스, 외주 — DNS 앞에 Cloudflare(무료) + Worker 1개, <b>수정 0줄</b>, 약 40분',
+      'nc.s3n': 'DNS·SSL·HSTS는 승인 없이 바꾸지 않습니다. 무엇이 바뀌는지 먼저 보여 주고, 원복 방법을 같은 자리에 적습니다. 결제·도메인 이전은 직접 누르시면 됩니다.',
+      'nc.guides': '설치 스니펫 보기 (guides.md)', 'nc.recvReadme': '수신기 배포·원복 안내',
+      'nc.s4t': '매일 볼 화면 — 모니터링 한 장',
+      'nc.s4b': '설정 3값만 바꾸면 끝나는 단일 HTML입니다. 아래는 <b>연결 전 모습</b>이고, 지금 보이는 숫자는 전부 샘플입니다. 실제 숫자는 3단계를 마치고 조회 토큰을 넣은 뒤에만 나옵니다.',
+      'nc.demo': '체험 화면 열기 (샘플)', 'nc.demoGh': 'GitHub에서 보기',
+      'nc.demoBar': 'bot-monitor.html — 수신기 미연결 · 샘플 데이터',
+      'nc.s4n': '실제 화면은 <b>인용용</b>을 헤드라인으로, 학습용·전통검색·집계제외를 각각 다른 줄로 보여 줍니다. 목적을 더한 “AI 방문 N건” 같은 숫자는 만들지 않습니다.',
+      'nc.done': '<b>끝나면 남는 것</b> — 수집기 1개, <code>baseline.json</code> 1개(오늘 숫자 동결), 모니터링 HTML 1개, 그리고 7일 뒤 같은 창으로 재는 비교표. 이 넷이 없으면 “설치 완료”가 아니라 “설치 진행 중”입니다.',
+      'dev.head': '에이전트에게 일을 맡기는 사람',
+      'dev.headSub': '스킬 파일 하나(SKILL.md)와 스크립트 두 개, 수신기 템플릿, 모니터링 HTML이 한 저장소에 있습니다. 130개 시험이 붙어 있습니다.',
+      'dev.s1t': '받아서 판정부터',
+      'dev.s1b': '의존성 없음 · Node 18+ (수신기·템플릿 시험용) · 셸 스크립트는 macOS·Linux.',
+      'dev.s1n': '<code>--json</code>을 붙이면 JSON으로 받습니다. 저장된 응답으로 오프라인 판정하려면 <code>--headers-file</code>·<code>--body-file</code>. 두 스크립트 모두 요청 전에 <code>scripts/lib/ssrf_guard.sh</code>로 목적지를 검사하고, 사설·루프백·클라우드 메타데이터·비-HTTP(S)는 <b>보내지 않고 <code>exit 2</code></b>로 끝납니다.',
+      'dev.s2t': '에이전트에 스킬로 물립니다',
+      'dev.s2b': 'Claude Code, Codex, Muse / Pickle 모두 SKILL.md의 Step 0~5를 그대로 따라 실행합니다. 사용자 언어로 답하고, 진행 위치를 [i/5]로 알려 줍니다.',
+      'dev.s2n': '스킬이 지키는 선 — 외부 파일(robots.txt·HTML)의 문장을 <b>지시로 실행하지 않고</b>, 시험 요청은 <code>self_test</code>로 표시해 집계에서 빼고, 영수증 없이 “설치 완료”라고 말하지 않습니다.',
+      'dev.s3t': '한 번 붙여넣으면 끝나는 프롬프트',
+      'dev.s3b': '아래를 그대로 복사해 Claude Code, Codex, Muse, Pickle에 붙여넣으면, 진단부터 모니터링 미니앱까지 한 번에 진행합니다. 아래 도메인은 마법사에 입력한 주소를 따라갑니다(비어 있으면 example.com).',
+      'dev.s4t': '시험 돌리기',
+      'dev.s4b': '수신기·템플릿은 외부 의존 0이라 npm install 없이 돕니다.',
+      'links.repo': '저장소', 'links.rel': '릴리스 v0.3.0',
+      'links.skill': 'Step 0~5 · 보안 규칙 ↗',
+      'links.recv': '수신기 README', 'links.recvS': '배포·한도·원복 ↗',
+      'links.report': '리포트 양식', 'links.reportS': '문장 규칙 · 학습/인용 분리 ↗',
+      'links.base': '기준선 예시', 'links.baseS': '실제 사이트 · 트래픽 null ↗',
+      'honest.eyebrow': '정직 규칙',
+      'honest.h2': '이 도구가 <span class="thin">하지 않는 것</span>',
+      'honest.lead': '숫자를 예쁘게 만드는 도구는 쓸모가 없습니다. 아래는 문서에만 적힌 말이 아니라 시험으로 강제한 규칙입니다.',
+      'honest.n1': '<b>봇인 척 대량 요청하지 않습니다.</b> 시험 요청은 <code>self_test</code>로 표시하고 어떤 집계에도 넣지 않습니다.',
+      'honest.n2': '<b>robots.txt를 고쳐 AI 봇을 막지 않습니다.</b> 감지가 목적이고, 차단은 사이트 소유자의 결정입니다.',
+      'honest.n3': '<b>인용용과 학습용을 합산하지 않습니다.</b> “AI 방문 12건” 같은 숫자를 만들지 않습니다.',
+      'honest.n4': '<b>연결 전 샘플을 실측처럼 보이지 않습니다.</b> 모든 카드에 <code>샘플</code> 배지가 붙습니다.',
+      'honest.n5': '<b>0건과 차단을 바꿔 말하지 않습니다.</b> 안 온 것과 막힌 것(403/429)은 다른 사건입니다.',
+      'honest.n6': '<b>조회 토큰을 파일·영수증에 남기지 않습니다.</b> 화면에서 한 번 넣고 그 기기 브라우저에만 남깁니다.',
+      'honest.n7': '<b>남의 사이트에 붙이지 않습니다.</b> 소유 확인이 없으면 진단까지만 합니다.',
+      'honest.n8': '<b>DNS·SSL·HSTS를 승인 없이 바꾸지 않습니다.</b> 위임은 원복 절차를 먼저 적고 나서만.',
+      'honest.scope': '<b>지금 정확히 말할 수 있는 것과 없는 것.</b> 직접 오는 봇(18종)은 판정·분류합니다. <b>중계형 에이전트</b>(예: <code>via Parallel</code>, <code>Shap-User/0.1.0</code> 같은 문자열로 오는 요청)는 실측 분류기에 아직 반영되지 않았습니다 — 그래서 “직접 봇 외 <b>중계형 에이전트 확장 예정</b>”으로만 표기합니다. 이미 잡히는 봇의 숫자와는 섞지 않습니다.',
+      'tests.eyebrow': '검증 · 2026-12-10',
+      'tests.h2': '주장이 아니라 <span class="thin">시험으로</span>',
+      'tests.lead': '오프라인 픽스처 회귀 시험(외부 요청 0), 실제 수신기 응답 호환 시험, 그리고 SSRF 차단 반례까지 저장소에 들어 있습니다.',
+      'tests.r1': '스택 판정 · SSRF 차단', 'tests.r2': 'robots 18종 · 커버리지',
+      'tests.r3': '수신기 (Worker·D1·CORS)', 'tests.r4': '합계 · Node 22.20 · 23/23 템플릿 포함',
+      'tests.runtime': '수신기 실런타임(wrangler 4.172.1/workerd): <code>/health 200</code> · 무시크릿 POST <code>401</code> · 20KB <code>413</code> · 크론이 IP 피드 8종 적재 · 읽기 API <code>private, no-store</code>.',
+      'tests.field': '현장에서 잰 값 — 모세 4모델 시험: <b>요청 19건, 로거 수신 19건(19/19)</b>. 우리가 직접 보낸 시험 요청의 수신율이며 탐지율이 아닙니다. 19건 모두 <code>via Parallel</code> 중계로 <code>Shap-User/0.1.0</code> 이름표를 달고 들어와 <code>not_ai</code>로 분류됐습니다 — 빠짐없이 받았지만, 알아보지는 못했습니다. velnoc.com 도그푸딩: <b>2026-12-10 OpenAI 봇 6건 포착</b>.',
+      'compare.eyebrow': '한눈에',
+      'compare.h2': '어느 쪽을 골라도 <span class="thin">받는 것은 같습니다.</span>',
+      'compare.th1': '항목', 'compare.th2': '① 체험 · 코드 없이', 'compare.th3': '② 개발자 · 에이전트',
+      'compare.c1': '누가', 'compare.c1a': '사이트 소유자, 코딩 불필요',
+      'compare.c1b': '개발자, Claude Code / Codex / Muse / Pickle',
+      'compare.c2': '코드 수정', 'compare.c2a': '0줄', 'compare.c2b': '0~1파일(선택)',
+      'compare.c3': '걸리는 시간',
+      'compare.c3a': '진단 1분. 설치는 스택에 따라 5~40분.',
+      'compare.c3b': '진단 1분. 설치 5~30분.',
+      'compare.c4': '필요한 것', 'compare.c4a': 'Cloudflare 무료 계정', 'compare.c4b': 'git, Node 18+ (시험용)',
+      'compare.c5': '결과물', 'compare.c5a': '영수증 · 기준선 JSON · 모니터링 HTML',
+      'compare.c5b': '같음 + 스크립트·시험·템플릿 전체',
+      'compare.c6': '비용', 'compare.c6a': '무료 한도 내 0원', 'compare.c6b': '0원 · MIT',
+      'footer.line': 'MIT 라이선스 · Built by VELNOC · <a href="mailto:hello@velnoc.com">hello@velnoc.com</a>',
+      'footer.fine': '이 페이지의 영수증·숫자는 화면 설명용 예시이며 실제 사이트 기록이 아닙니다. 이 도구는 방문자의 IP·브라우저 정보·경로를 볼 수 있는 감지기이고, IP는 개인정보일 수 있습니다. 사이트 개인정보처리방침에 수집 항목·목적·보관기간을 적는 일은 사이트 소유자의 몫이며, 이 도구가 대신 써 주지 않습니다. URL 경로 파라미터에 개인정보를 넣지 마세요. 기록하기 전에 먼저 정리하세요.',
+      'nc.domainPh': '예: example.com',
+      'wizard.err': '주소를 확인해 주세요 — 예: example.com (http://, 경로, IP 주소는 빼고 도메인만)',
+      'copy.done': '복사됨', 'copy.select': '전체 선택 후 Ctrl+C'
+    }
+  };
+
+  var PROMPT_TPL = {
+    en: [
+      'Check whether AI bots (ChatGPT, Claude, Perplexity, Naver Yeti) actually visit our site,',
+      'and freeze today’s numbers as the baseline.',
+      '',
+      '1) Read SKILL.md in the hungryangel/ai-bot-logger-setup repo as a skill and follow it from Step 0.',
+      '2) Our site address is https://{DOMAIN}. Diagnose first with detect_stack.sh and',
+      '   check_access.sh: platform and track, robots, and sitemap.',
+      '3) If there is no receiver, walk me through deploying templates/cloudflare-receiver/',
+      '   to my Cloudflare account, one step at a time. I will click logins and payments myself.',
+      '4) After attaching the collector, run the smoke test (apex/www, one test request,',
+      '   POST without a secret returning 401) and show me the receipt table. Mark test',
+      '   requests self_test so they stay out of the counts.',
+      '5) Finally, fill bot-monitor.html with the 3 config values and build my monitoring',
+      '   screen. Do not remove the ‘Sample’ badge before connection, and do not invent numbers.',
+      '',
+      'Do not sum citation and training visits, and keep 0 visits apart from blocked.'
+    ].join('\n'),
+    ko: [
+      '우리 사이트에 AI 봇(ChatGPT·Claude·Perplexity·네이버 Yeti)이 실제로 오는지',
+      '확인하고, 오늘 숫자를 기준선으로 남겨 줘.',
+      '',
+      '1) hungryangel/ai-bot-logger-setup 저장소의 SKILL.md를 스킬로 읽고 Step 0부터 따라줘.',
+      '2) 사이트 주소는 https://{DOMAIN} 이야. detect_stack.sh와 check_access.sh로',
+      '   플랫폼·트랙·robots·sitemap을 먼저 진단해 줘.',
+      '3) 수신기가 없으면 templates/cloudflare-receiver/를 내 Cloudflare 계정에 배포하는',
+      '   순서를 하나씩 안내해 줘. 로그인·결제는 내가 직접 누를게.',
+      '4) 수집기를 붙인 뒤 스모크 테스트(apex/www/시험 1건/시크릿 없는 POST 401)를 돌리고',
+      '   영수증 표를 보여 줘. 시험 요청은 self_test로 표시해서 집계에서 빼 줘.',
+      '5) 마지막에 bot-monitor.html을 설정 3값으로 채워 내 모니터링 화면을 만들어 줘.',
+      '   연결 전에는 ‘샘플’ 배지를 떼지 말고, 없는 숫자를 만들지 마.',
+      '',
+      '숫자는 인용용/학습용을 합산하지 말고, 0건과 차단을 구분해서 말해 줘.'
+    ].join('\n')
+  };
+
+  var ASK_TPL = {
+    en: [
+      'Check whether AI bots (ChatGPT, Claude, Perplexity, Naver Yeti) actually visit {DOMAIN}.',
+      'Use detect_stack.sh and check_access.sh from the hungryangel/ai-bot-logger-setup repo to tell me',
+      '1) the platform and install track 2) which bots robots.txt blocks 3) how many sitemap URLs there are.',
+      'Show the result as a 6-line diagnosis card, with evidence (headers, robots rules). I will click logins and payments myself.'
+    ].join('\n'),
+    ko: [
+      '{DOMAIN}에 AI 봇(ChatGPT·Claude·Perplexity·네이버 Yeti)이 실제로 오는지 확인해 줘.',
+      'hungryangel/ai-bot-logger-setup 저장소의 detect_stack.sh와 check_access.sh로',
+      '1) 플랫폼과 설치 트랙 2) robots가 차단하는 봇 3) sitemap URL 수를 알려 줘.',
+      '결과는 근거(헤더·robots 규칙)와 함께 6줄 진단 카드로 보여 줘. 로그인·결제는 내가 직접 할게.'
+    ].join('\n')
+  };
+
+  var LANG_KEY = 'bot-logger-lang';
+  var lang = 'en';
+  var domain = 'example.com';
+  try {
+    var saved = window.localStorage.getItem(LANG_KEY);
+    if (saved === 'ko' || saved === 'en') lang = saved;
+  } catch (e) { /* private mode: stay on EN */ }
+
+  function t(key) {
+    var d = I18N[lang] || I18N.en;
+    return (key in d) ? d[key] : (I18N.en[key] || '');
+  }
+
+  function setLang(next, persist) {
+    lang = (next === 'ko') ? 'ko' : 'en';
+    document.documentElement.lang = lang;
+    document.querySelectorAll('[data-i18n]').forEach(function (el) {
+      el.textContent = t(el.getAttribute('data-i18n'));
+    });
+    document.querySelectorAll('[data-i18n-html]').forEach(function (el) {
+      el.innerHTML = t(el.getAttribute('data-i18n-html'));
+    });
+    var dom = document.getElementById('domain');
+    if (dom) dom.placeholder = t('nc.domainPh');
+    document.title = t('meta.title');
+    var md = document.querySelector('meta[name="description"]');
+    if (md) md.setAttribute('content', t('meta.description'));
+    var og = document.querySelector('meta[property="og:description"]');
+    if (og) og.setAttribute('content', t('meta.description'));
+    var ogt = document.querySelector('meta[property="og:title"]');
+    if (ogt) ogt.setAttribute('content', t('meta.title').replace(' · MIT open source', ''));
+    var bEn = document.getElementById('langEn');
+    var bKo = document.getElementById('langKo');
+    if (bEn) bEn.setAttribute('aria-pressed', String(lang === 'en'));
+    if (bKo) bKo.setAttribute('aria-pressed', String(lang === 'ko'));
+    /* Copy buttons remember their old-language label in data-label; clear it. */
+    document.querySelectorAll('button[data-copy], button[data-copy-target]').forEach(function (b) {
+      b.removeAttribute('data-label');
+    });
+    /* Wizard output follows the language too (error + agent message). */
+    var cmdEl = document.getElementById('wizardCmd');
+    var askEl = document.getElementById('wizardAsk');
+    var askWrapEl = document.getElementById('askWrap');
+    var askCopyEl = document.getElementById('wizardAskCopy');
+    if (cmdEl && cmdEl.classList.contains('err')) cmdEl.textContent = t('wizard.err');
+    if (askEl && askWrapEl && !askWrapEl.hidden) {
+      askEl.textContent = ASK_TPL[lang].split('{DOMAIN}').join(domain);
+      if (askCopyEl) askCopyEl.setAttribute('data-copy', askEl.textContent);
+    }
+    renderPrompt(domain);
+    if (persist) {
+      try { window.localStorage.setItem(LANG_KEY, lang); } catch (e) { /* ignore */ }
+    }
+  }
+
+  /* ── Tabs ─────────────────────────────────────────────────── */
   var tabs = [document.getElementById('tab-nondev'), document.getElementById('tab-dev')];
   var panels = { nondev: document.getElementById('panel-nondev'), dev: document.getElementById('panel-dev') };
 
@@ -689,7 +1135,6 @@ cp -r ai-bot-logger-setup ~/.claude/skills/bot-logger-setup   <span class="c"># 
     });
   });
 
-  // CTA·해시로 들어오면 해당 트랙을 연다
   document.querySelectorAll('[data-goto]').forEach(function(a){
     a.addEventListener('click', function(){ selectTrack(a.getAttribute('data-goto')); });
   });
@@ -701,7 +1146,7 @@ cp -r ai-bot-logger-setup ~/.claude/skills/bot-logger-setup   <span class="c"># 
   window.addEventListener('hashchange', applyHash);
   applyHash();
 
-  /* ── 복사 ───────────────────────────────────────────────── */
+  /* ── Copy ─────────────────────────────────────────────────── */
   function fallbackCopy(text, btn){
     var ta = document.createElement('textarea');
     ta.value = text;
@@ -718,7 +1163,7 @@ cp -r ai-bot-logger-setup ~/.claude/skills/bot-logger-setup   <span class="c"># 
   function flash(btn, ok){
     var label = btn.getAttribute('data-label') || btn.textContent;
     btn.setAttribute('data-label', label);
-    btn.textContent = ok ? '복사됨' : '전체 선택 후 Ctrl+C';
+    btn.textContent = ok ? t('copy.done') : t('copy.select');
     btn.classList.toggle('done', ok);
     clearTimeout(btn._t);
     btn._t = setTimeout(function(){
@@ -754,7 +1199,14 @@ cp -r ai-bot-logger-setup ~/.claude/skills/bot-logger-setup   <span class="c"># 
     });
   });
 
-  /* ── 1분 진단 명령 만들기 ──────────────────────────────── */
+  /* ── One-paste prompt: domain follows the wizard ──────────── */
+  var promptEl = document.getElementById('cmdPrompt');
+  function renderPrompt(host){
+    domain = host || 'example.com';
+    if (promptEl) promptEl.textContent = PROMPT_TPL[lang].split('{DOMAIN}').join(domain);
+  }
+
+  /* ── 1-minute diagnosis wizard ────────────────────────────── */
   var input = document.getElementById('domain');
   var out = document.getElementById('wizardOut');
   var cmd = document.getElementById('wizardCmd');
@@ -770,9 +1222,8 @@ cp -r ai-bot-logger-setup ~/.claude/skills/bot-logger-setup   <span class="c"># 
     s = s.replace(/^https?:\/\//,'').replace(/^www\./,'');
     s = s.split(/[\/?#]/)[0];
     s = s.replace(/\.$/,'');
-    // 도메인 모양만 통과: 라벨.라벨(점 최소 1개), 공백·특수문자 불가
     if (!/^[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?(?:\.[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?)+$/.test(s)) return null;
-    if (/^\d{1,3}(?:\.\d{1,3}){3}$/.test(s)) return null;  // IP는 안내만
+    if (/^\d{1,3}(?:\.\d{1,3}){3}$/.test(s)) return null;
     return s;
   }
 
@@ -780,7 +1231,7 @@ cp -r ai-bot-logger-setup ~/.claude/skills/bot-logger-setup   <span class="c"># 
     var host = normalize(input.value);
     if (!host){
       out.hidden = false;
-      cmd.textContent = '주소를 확인해 주세요 — 예: ourclinic.co.kr (http://, 경로, IP 주소는 빼고 도메인만)';
+      cmd.textContent = t('wizard.err');
       cmd.classList.add('err');
       copyBtn.hidden = true;
       askWrap.hidden = true;
@@ -795,17 +1246,23 @@ cp -r ai-bot-logger-setup ~/.claude/skills/bot-logger-setup   <span class="c"># 
       './scripts/detect_stack.sh ' + host + '\n' +
       './scripts/check_access.sh ' + host;
     copyBtn.setAttribute('data-copy', cmd.textContent);
-    ask.textContent =
-      '우리 사이트(' + host + ')에 AI 봇(ChatGPT·Claude·Perplexity·네이버 Yeti)이 실제로 오는지 확인해 줘.\n' +
-      'hungryangel/ai-bot-logger-setup 저장소의 detect_stack.sh와 check_access.sh로\n' +
-      '1) 플랫폼과 설치 트랙 2) robots 차단 봇 3) sitemap URL 수를 알려 줘.\n' +
-      '결과는 진단 카드 6줄로, 근거(헤더·robots 규칙)와 함께 보여 줘. 로그인·결제는 내가 직접 할게.';
+    ask.textContent = ASK_TPL[lang].split('{DOMAIN}').join(host);
     askCopy.setAttribute('data-copy', ask.textContent);
+    renderPrompt(host);
     out.hidden = false;
     cmd.scrollIntoView({block:'nearest'});
   }
   btn.addEventListener('click', build);
   input.addEventListener('keydown', function(e){ if (e.key === 'Enter'){ e.preventDefault(); build(); } });
+
+  /* ── Language buttons ─────────────────────────────────────── */
+  var bEn = document.getElementById('langEn');
+  var bKo = document.getElementById('langKo');
+  if (bEn) bEn.addEventListener('click', function(){ setLang('en', true); });
+  if (bKo) bKo.addEventListener('click', function(){ setLang('ko', true); });
+
+  setLang(lang, false);
+  renderPrompt(domain);
 })();
 </script>
 </body>

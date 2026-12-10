@@ -147,7 +147,7 @@ function config(overrides = {}) {
 // ─────────────────────────────────────────────────────────────
 test('정적: 한 파일이고 doctype·언어·모바일 뷰포트가 있다', () => {
   assert.match(HTML, /^<!doctype html>/i);
-  assert.match(HTML, /<html lang="ko"/);
+  assert.match(HTML, /<html lang="en"/);
   assert.match(HTML, /name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"/);
   assert.match(HTML, /data-wide/);
   assert.ok(HTML.length > 20000, '템플릿이 비어 있지 않아야 한다');
@@ -194,14 +194,14 @@ test('정적: XSS 싱크(innerHTML·eval·document.write)를 쓰지 않고 textC
 test('정적: 목적 5그룹과 검증 4상태의 이름이 수신기와 같다', () => {
   // vm 샌드박스에서 만든 배열은 프로토타입이 달라 [...arr]로 이쪽 렐름에 복사해 비교한다
   assert.deepEqual([...M.GROUPS.map((g) => g.id)], ['ai_citation', 'training', 'search_engine', 'excluded', 'unknown']);
-  assert.deepEqual([...M.GROUPS.map((g) => g.label)], ['AI 인용용', '학습용', '전통 검색', '집계 제외', '미등록']);
+  assert.deepEqual([...M.GROUPS.map((g) => g.label)], ['Citation', 'Training', 'Traditional Search', 'Excluded', 'Unknown']);
   assert.deepEqual([...M.VERIFICATIONS.map((v) => v.id)], ['verified_bot', 'unverified', 'not_checked', 'not_verifiable']);
   assert.equal(M.SCHEMA_VERSION, '1.0');
 });
 
 test('정적: 연결 전 표시(샘플·미연결 배지)와 반응형·다크모드가 들어 있다', () => {
-  assert.match(HTML, /샘플 · 미연결/);
-  assert.match(HTML, /미연결/);
+  assert.match(HTML, /Sample · Not connected/);
+  assert.match(HTML, /Not connected/);
   assert.match(HTML, /class="flag"/);
   assert.match(HTML, /@media \(max-width|@media \(min-width/);
   assert.match(HTML, /prefers-color-scheme: dark/);
@@ -214,7 +214,7 @@ test('정적: 시크릿을 파일에 심지 않는다 (토큰은 이름만, 입�
   const ui = scriptBlock('bot-monitor-ui');
   assert.match(ui, /TOKEN_KEY = 'bot-monitor:read-token'/);
   assert.match(ui, /type="password"|'password'|tokenInput/);
-  assert.match(HTML, /영수증·공유본에는 토큰이 찍히지 않습니다/);
+  assert.match(HTML, /The token is never printed in the receipt or shared copy\./);
 });
 
 // ─────────────────────────────────────────────────────────────
@@ -304,16 +304,16 @@ test('영수증: 복사용 문장이 목적별로 갈라져 있고 합산 표기
   const model = M.buildModel({ config: config(), response, dailies, now: NOW });
   const text = M.receiptText(model);
 
-  assert.match(text, /AI 봇 작업 증명 — velnoc-com/);
-  assert.match(text, /기간 2026-12-04 ~ 2026-12-10 \(7일 · Asia\/Seoul\)/);
-  assert.match(text, /\[AI 인용용\] 2종 · 3건/);
-  assert.match(text, /학습용 2종 · 2건/);
-  assert.match(text, /전통 검색 1종 · 1건/);
-  assert.equal(/AI 방문 \d+건/.test(text), false, '합산한 "AI 방문 N건" 표기를 만들면 안 된다');
-  assert.equal(/총 \d+건|합계 \d+건/.test(text), false);
+  assert.match(text, /AI bot work proof — velnoc-com/);
+  assert.match(text, /Period 2026-12-04 ~ 2026-12-10 \(7 days · Asia\/Seoul\)/);
+  assert.match(text, /\[Citation\] 2 bots · 3 visits/);
+  assert.match(text, /Training 2 bots · 2 visits/);
+  assert.match(text, /Traditional Search 1 bot · 1 visit/);
+  assert.equal(/AI visits \d+/.test(text), false, '합산한 "AI visits N" 표기를 만들면 안 된다');
+  assert.equal(/Total \d+ visits|Grand total/.test(text), false);
   assert.equal(/read-token-for-tests/.test(text), false, '영수증에 조회 토큰이 들어가면 안 된다');
-  assert.match(text, /IP 원문·UA 원문·경로는 저장하지 않습니다/);
-  assert.match(text, /발행 \d{4}-\d{2}-\d{2} \d{2}:\d{2} KST/);
+  assert.match(text, /Raw IP addresses, user agents, and paths are not stored\./);
+  assert.match(text, /Issued \d{4}-\d{2}-\d{2} \d{2}:\d{2} KST/);
 });
 
 test('영수증: KST로 찍는다 (기기 시간대와 무관)', () => {
@@ -361,7 +361,7 @@ test('경계: HTTP 상태를 사용자 말로 옮긴다', () => {
   assert.equal(M.httpCode(403), 'forbidden');
   assert.equal(M.httpCode(404), 'not_found');
   assert.equal(M.httpCode(503), 'server');
-  assert.match(M.codeInfo('forbidden').text, /토큰/);
+  assert.match(M.codeInfo('forbidden').text, /token/);
 });
 
 test('경계: 샘플은 state=sample이고 모든 숫자가 실제 기록이 아님을 문장으로 밝힌다', () => {
@@ -371,8 +371,8 @@ test('경계: 샘플은 state=sample이고 모든 숫자가 실제 기록이 아
   assert.ok(sample.headline.visits > 0, '샘플은 0이 아니어야 화면 모양이 보인다');
   assert.equal(sample.trend.length, 7);
   const text = M.receiptText(sample);
-  assert.match(text, /샘플 화면입니다/);
-  assert.match(text, /\[AI 인용용\] 2종 · 4건/);
+  assert.match(text, /This is a sample screen\./);
+  assert.match(text, /\[Citation\] 2 bots · 4 visits/);
 });
 
 test('경계: 빈 기록은 0으로 답하고 "아직 안 옴"으로 남는다', async () => {
@@ -380,11 +380,11 @@ test('경계: 빈 기록은 0으로 답하고 "아직 안 옴"으로 남는다',
   const empty = {
     ...response,
     summary: {
-      ai_citation: { label: 'AI 인용용', total: 0, verified_bot: 0, unverified: 0, not_checked: 0, not_verifiable: 0, by_bot: {} },
-      training: { label: '학습용', total: 0, verified_bot: 0, unverified: 0, not_checked: 0, not_verifiable: 0, by_bot: {} },
-      search_engine: { label: '전통 검색', total: 0, verified_bot: 0, unverified: 0, not_checked: 0, not_verifiable: 0, by_bot: {} },
-      excluded: { label: '집계 제외', total: 0, verified_bot: 0, unverified: 0, not_checked: 0, not_verifiable: 0, by_bot: {} },
-      unknown: { label: '미등록', total: 0, verified_bot: 0, unverified: 0, not_checked: 0, not_verifiable: 0, by_bot: {} },
+      ai_citation: { label: 'Citation', total: 0, verified_bot: 0, unverified: 0, not_checked: 0, not_verifiable: 0, by_bot: {} },
+      training: { label: 'Training', total: 0, verified_bot: 0, unverified: 0, not_checked: 0, not_verifiable: 0, by_bot: {} },
+      search_engine: { label: 'Traditional Search', total: 0, verified_bot: 0, unverified: 0, not_checked: 0, not_verifiable: 0, by_bot: {} },
+      excluded: { label: 'Excluded', total: 0, verified_bot: 0, unverified: 0, not_checked: 0, not_verifiable: 0, by_bot: {} },
+      unknown: { label: 'Unknown', total: 0, verified_bot: 0, unverified: 0, not_checked: 0, not_verifiable: 0, by_bot: {} },
     },
   };
   const model = M.buildModel({ config: config(), response: empty, dailies: [], now: NOW });
