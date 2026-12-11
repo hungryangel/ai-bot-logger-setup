@@ -13,7 +13,7 @@ description: >-
   template (templates/cloudflare-receiver/) that runs without any server of the user's own.
   Finishes by generating the user's own one-file AI bot monitoring mini-app/dashboard
   (templates/mini-app/bot-monitor.html) from that receiver's read API.
-version: 0.5.2
+version: 0.5.3
 license: MIT
 ---
 
@@ -598,6 +598,18 @@ def board():
 | 봇별 방문 수, 7일 막대(인용용·학습용 다른 색) | 403/429 차단, 페이지별 순위, 커버리지 갭, 적대적 접근(`/.env`·`/wp-admin` 스캔) |
 | 복사·저장되는 **"작업 기록 요약"**(Activity receipt, 서명 없는 참고용) | 방문객 IP·UA·방문 경로(처음부터 저장하지 않는다) |
 
+**7일 막대의 0도 그날이 마감됐을 때만 `0건`이다(v0.5.3).** 수신기는 날짜마다 `reconcile[].status`를 함께 주므로, 화면은 그 판정으로 막대·툴팁·안내문을 가른다.
+
+| 그날의 판정 | 0건일 때 | 양수일 때 |
+| --- | --- | --- |
+| `complete` (마감) | `0건` — 확정 0 | `N건` |
+| `not_closed` (미마감·오늘) | 빗금 막대 + `미확인 · 미마감` | 막대 + `기록 N건 · 미마감` |
+| `receiver_alive` (수집 증거 없음) | 빗금 막대 + `미확인` | 막대 + `기록 N건 · 수집 미확인` |
+| `partial_missing` (일부 누락) | 빗금 막대 + `미확인 (일부 누락)` | 막대 + `기록 N건 · 일부 누락` |
+| 일별 응답 자체가 없음 | 빗금 막대 + `누락` | — |
+
+영수증 카드와 내보내기 텍스트도 `0이 확정 0이 아닌 날: 12/06 (미확인) · 12/07 (미확인 (일부 누락))`처럼 **같은 태그**를 적어, 화면과 보고서가 서로 다른 말을 하지 않는다. 모든 날이 마감일 때만 `모든 날 마감 — 0은 확정 0입니다`로 적는다.
+
 - 연결 전에는 **모든 카드에 `샘플` 배지**가 붙고 배너가 "실제 기록이 아니다"라고 말한다. 샘플을 실측처럼 두는 것은 이 패키지에서 금지다.
 - 0건은 "아직 안 옴"으로 쓰고 차단으로 바꿔 말하지 않는다. 빈 기록이면 화면이 그렇게 적는다.
 - 작업 기록 요약에는 토큰·IP·경로가 들어가지 않는다. 그 파일을 공유해도 수집 기록 원문은 나가지 않는다.
@@ -717,7 +729,7 @@ def board():
 | `scripts/lib/ssrf_guard.sh` | 요청 전 목적지 검사 — 사설·루프백·메타데이터·비-HTTP(S) 거부(`exit 2`) |
 | `templates/cloudflare-receiver/` | 무료 수신기·DB·6시간 크론 (Worker + D1). 없을 때 사용자 계정에 배포 — 1분, `npm test` 95 (수신기 76 + SQLite 9 + 계약 10) |
 | `templates/mini-app/bot-monitor.html` | 모니터링 미니앱 — 단일 HTML, 외부 의존 0, 설정 3값 치환, EN/KO 전환. `[5/5]`에서 사용 |
-| `templates/mini-app/test/` | 템플릿 시험 40 — 정적(외부 요청·XSS 싱크)·모델(실제 수신기 응답 호환)·경계(샘플·스키마·HTTP)·레지스트리 산출값·EN/KO·토큰 결박·`not_closed`/`receiver_alive`·조회 중 수집 경합(확정 0 금지)·레거시 localStorage 정리 |
+| `templates/mini-app/test/` | 템플릿 시험 44 — 정적(외부 요청·XSS 싱크)·모델(실제 수신기 응답 호환)·경계(샘플·스키마·HTTP)·레지스트리 산출값·EN/KO·토큰 결박·`not_closed`/`receiver_alive`·조회 중 수집 경합(확정 0 금지)·7일 막대 판정(미확인/일부 누락)·레거시 localStorage 정리 |
 | `scripts/test_detect_stack.sh`, `scripts/test_check_access.sh` | 회귀 시험 (오프라인 픽스처) |
 | `references/guides.md` | Drain·middleware·Worker·nginx 스니펫과 원복 |
 | `references/bot-purposes.json` | 25종 봇 목적 분류·수집 규칙 |

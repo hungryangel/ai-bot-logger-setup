@@ -821,3 +821,213 @@ test('수집기: 설정한 목록 밖의 봇은 0이 아니라 “미수집”�
   const all = M.buildModel({ config: config(), response: { schema_version: '1.0', window: { days: 7, end: TODAY }, summary: {} }, dailies: [], now: NOW });
   assert.equal(all.collector.notCollected.length, 0);
 });
+
+// ─────────────────────────────────────────────────────────────
+// D. 7일 차트 — 그날의 0이 '0건'인지 '미확인'인지 (v0.5.3)
+// ─────────────────────────────────────────────────────────────
+/** 날짜별 상태·방문 수를 지정해 7일 응답과 일별 응답을 만든다(수신기 판정 값을 그대로 넣는다). */
+function trendFixture(response, plan) {
+  const dates = M.lastDates(response.window.end, 7);
+  const dailies = dates.map((date, i) => {
+    const p = plan[i] || {};
+    const body = {
+      schema_version: '1.0',
+      window: { days: 1, start: date, end: date, timezone: 'Asia/Seoul' },
+      summary: {
+        ai_citation: { total: p.cite || 0 },
+        training: { total: p.train || 0 },
+        search_engine: { total: 0 },
+        excluded: { total: 0 },
+        unknown: { total: 0 },
+      },
+    };
+    return { date, body: p.missing ? null : body };
+  });
+  const reconcile = dates.map((date, i) => ({
+    date,
+    status: (plan[i] || {}).status || 'complete',
+    reason: '',
+    coverage: 'full',
+    stale_rejected_lines: 0,
+    rate_limited_lines: 0,
+  }));
+  const count = (s) => reconcile.filter((r) => r.status === s).length;
+  return {
+    response: {
+      ...response,
+      reconcile_status: 'partial_missing',
+      window_closed: false,
+      confirmed_zero: false,
+      confirmed_zero_reason: 'partial_missing',
+      reconcile_days: { complete: count('complete'), receiver_alive: count('receiver_alive'), partial_missing: count('partial_missing'), not_closed: count('not_closed'), target: 6 },
+      reconcile,
+    },
+    dailies,
+  };
+}
+
+// 12/04 마감(0) · 12/05 미마감(0) · 12/06 수집 미확인(0) · 12/07 일부 누락(인용 2) · 12/08 마감(1) · 12/09 일별 응답 누락 · 12/10 미마감(0)
+const MIXED_PLAN = [
+  { status: 'complete' },
+  { status: 'not_closed' },
+  { status: 'receiver_alive' },
+  { status: 'partial_missing', cite: 2 },
+  { status: 'complete', cite: 1 },
+  { status: 'complete', missing: true },
+  { status: 'not_closed' },
+];
+
+async function mixedModel() {
+  const { response } = await receiverFixture();
+  const { response: body, dailies } = trendFixture(response, MIXED_PLAN);
+  return M.buildModel({ config: config(), response: body, dailies, now: NOW });
+}
+
+test('7일 차트: 마감 안 된 날의 0은 “미확인” 빗금이고, 마감된 날의 0만 “0건”이다', async () => {
+  const model = await mixedModel();
+  const d = model.trend;
+  assert.deepEqual([...d.map((x) => x.status)], ['complete', 'not_closed', 'receiver_alive', 'partial_missing', 'complete', 'missing', 'not_closed']);
+  assert.deepEqual(Object.keys(M.TREND_DAY_STATES).sort(), ['not_closed', 'partial_missing', 'receiver_alive', 'unknown'], 'complete만 확정 0이고 나머지는 미확인 상태다');
+
+  const ko = (i, v) => M.trendBarView(d[i], v, 'p', 'ko');
+
+  // 마감된 날의 0 — 그대로 0건
+  assert.equal(ko(0, d[0].ai_citation).isVoid, false, '마감된 날의 0은 빗금이 아니다');
+  assert.match(ko(0, d[0].ai_citation).tooltip, /0건$/, '마감된 날의 0은 0건이다');
+
+  // 미마감(not_closed)의 0 — 빗금 + 미확인 · 미마감
+  const open = ko(1, d[1].ai_citation);
+  assert.equal(open.isVoid, true, '미마감 날의 0은 빗금이어야 한다');
+  assert.equal(open.showValue, false);
+  assert.match(open.tooltip, /미확인 · 미마감/);
+  assert.equal(/0건/.test(open.tooltip), false, '미마감 날의 0을 0건이라 부르지 않는다');
+
+  // 수집 증거 없음(receiver_alive)의 0 — 빗금 + 미확인
+  const alive = ko(2, d[2].ai_citation);
+  assert.equal(alive.isVoid, true);
+  assert.match(alive.tooltip, /미확인$/);
+  assert.equal(/0건/.test(alive.tooltip), false);
+
+  // 일부 누락(partial_missing) — 양수는 막대 + 기록 N건 · 일부 누락, 0은 빗금 + 미확인 (일부 누락)
+  const partialPositive = ko(3, d[3].ai_citation);
+  assert.equal(partialPositive.isVoid, false, '도착한 방문은 막대로 그린다');
+  assert.equal(partialPositive.showValue, true);
+  assert.match(partialPositive.tooltip, /기록 2건 · 일부 누락/);
+  const partialZero = ko(3, d[3].training);
+  assert.equal(partialZero.isVoid, true);
+  assert.match(partialZero.tooltip, /미확인 \(일부 누락\)/);
+  assert.equal(/0건/.test(partialZero.tooltip), false);
+
+  // 일별 응답 자체가 없는 날 — 빗금 + 누락
+  const holed = ko(5, 0);
+  assert.equal(holed.isVoid, true);
+  assert.match(holed.tooltip, /누락/);
+  assert.equal(/0건/.test(holed.tooltip), false);
+
+  // 영어도 같은 판정을 같은 말로 한다
+  assert.match(M.trendBarView(d[0], 0, 'p', 'en').tooltip, /0 visits$/);
+  assert.match(M.trendBarView(d[1], 0, 'p', 'en').tooltip, /Unconfirmed · day open/);
+  assert.match(M.trendBarView(d[2], 0, 'p', 'en').tooltip, /Unconfirmed$/);
+  assert.match(M.trendBarView(d[3], 2, 'p', 'en').tooltip, /2 visits recorded · partial missing/);
+  assert.match(M.trendBarView(d[3], 0, 'p', 'en').tooltip, /Unconfirmed \(partial missing\)/);
+  assert.equal(M.trendBarView(d[1], 0, 'p', 'en').isVoid, true);
+  assert.equal(/0 visits/.test(M.trendBarView(d[1], 0, 'p', 'en').tooltip), false);
+});
+
+test('7일 차트: 화면은 그날의 판정을 모델에서 받아 그리고, 안내문이 미확인·일부 누락을 설명한다', async () => {
+  const ui = scriptBlock('bot-monitor-ui');
+  const trendFn = ui.slice(ui.indexOf('function renderTrend'), ui.indexOf('function renderReceipt'));
+  assert.match(trendFn, /M\.trendBarView\(/, '막대는 모델 판정(trendBarView)을 쓴다');
+  assert.match(trendFn, /isVoid/, '빗금 여부도 모델이 정한다');
+  assert.equal(/0건|0 visits/.test(trendFn), false, '차트가 0을 직접 문자열로 만들지 않는다');
+  assert.match(trendFn, /trend\.unconfirmed/, '미확인 빗금 안내문');
+  assert.match(trendFn, /trend\.partial/, '일부 누락 안내문');
+  assert.match(trendFn, /trend\.legendVoid/, '범례에 미확인 표시');
+  assert.match(HTML, /\.day \.pair i\.void\{/, '빗금 막대 스타일');
+  assert.match(HTML, /\.legend i\.void\{/, '범례 빗금 스타일');
+
+  const model = await mixedModel();
+  try {
+    M.setLang('ko');
+    assert.match(M.t('trend.unconfirmed', { n: 2 }), /빗금 친 막대는 0이 아닙니다: .*2일/);
+    assert.match(M.t('trend.partial', { n: 1 }), /1일은 일부만 도착했습니다 ·*\.?/);
+    M.setLang('en');
+    assert.match(M.t('trend.unconfirmed', { n: 2 }), /Hatched bars are not zeros: 2 day\(s\)/);
+    assert.match(M.t('trend.partial', { n: 1 }), /1 day\(s\) arrived only in part/);
+  } finally {
+    M.setLang('en');
+  }
+  assert.equal(model.trend.filter((d) => !d.missing && d.status !== 'complete' && d.status !== 'partial_missing').length, 3, '미확인·미마감 날 3일(12/05·12/06·12/10)');
+});
+
+test('영수증·내보내기: 차트와 같은 날 목록을 같은 말로 적고, 모든 날 마감일 때만 확정 0이라 적는다', async () => {
+  const model = await mixedModel();
+  const ko = M.receiptText(model, 'ko');
+  assert.match(ko, /0이 확정 0이 아닌 날: /, '차트의 빗금 날을 내보내기 문장에도 적는다');
+  assert.match(ko, /12\/05 \(미확인 · 미마감\)/);
+  assert.match(ko, /12\/06 \(미확인\)/);
+  assert.match(ko, /12\/07 \(미확인 \(일부 누락\)\)/);
+  assert.match(ko, /12\/09 \(누락\)/);
+  assert.equal(/12\/04 \(/.test(ko), false, '마감된 날은 이 목록에 없다');
+  assert.equal(/확정 0: 예/.test(ko), false, '마감 안 된 날이 있으면 확정 0이 아니다');
+
+  const en = M.receiptText(model, 'en');
+  assert.match(en, /Days whose 0 is not a confirmed zero: /);
+  assert.match(en, /12\/05 \(Unconfirmed · day open\)/);
+  assert.match(en, /12\/07 \(Unconfirmed \(partial missing\)\)/);
+
+  // 차트 툴팁의 태그와 내보내기 문장의 태그가 글자까지 같다
+  for (const i of [1, 2, 3, 5]) {
+    const tag = M.trendDayReading(model.trend[i], 'ko').tag;
+    assert.ok(ko.includes('(' + tag + ')'), `차트와 같은 태그 “${tag}”`);
+  }
+
+  // 모든 날이 마감이면 그때만 '0은 확정 0'
+  const { response, dailies } = await receiverFixture();
+  const dates = M.lastDates(response.window.end, 7);
+  const closed = M.buildModel({
+    config: config(),
+    response: {
+      ...response,
+      reconcile_status: 'complete',
+      window_closed: true,
+      confirmed_zero: true,
+      confirmed_zero_reason: '',
+      reconcile_days: { complete: 6, receiver_alive: 0, partial_missing: 0, not_closed: 1, target: 6 },
+      reconcile: dates.map((date) => ({ date, status: 'complete', reason: 'closed', coverage: 'full', stale_rejected_lines: 0, rate_limited_lines: 0 })),
+    },
+    dailies,
+    now: NOW,
+  });
+  const closedKo = M.receiptText(closed, 'ko');
+  assert.match(closedKo, /모든 날 마감 — 0은 확정 0입니다\./);
+  assert.equal(/0이 확정 0이 아닌 날/.test(closedKo), false);
+  assert.match(M.receiptText(closed, 'en'), /Every day closed — a 0 is a confirmed zero\./);
+});
+
+test('영수증·내보내기: 마감되지 않은 날이 있으면 빈 기록의 0도 확정 0으로 읽지 않게 적는다', async () => {
+  const dates = M.lastDates(TODAY, 7);
+  const plan = dates.map((date, i) => ({ status: i === 6 ? 'not_closed' : 'receiver_alive' }));
+  const body = {
+    schema_version: '1.0',
+    site: 'velnoc-com',
+    generated_at: NOW.toISOString(),
+    window: { days: 7, start: dates[0], end: TODAY, timezone: 'Asia/Seoul' },
+    purpose_separation: { sum_across_purposes: false, headline: 'ai_citation', rule: 'x' },
+    summary: {},
+    feed_status: 'fresh',
+    feeds: [],
+    reconcile_status: 'receiver_alive',
+    window_closed: false,
+    confirmed_zero: false,
+    confirmed_zero_reason: 'no_site_collection_evidence',
+    reconcile_days: { complete: 0, receiver_alive: 6, partial_missing: 0, not_closed: 1, target: 6 },
+    reconcile: dates.map((date, i) => ({ date, status: plan[i].status, reason: 'no_site_collection_evidence', coverage: 'full', stale_rejected_lines: 0, rate_limited_lines: 0 })),
+  };
+  const model = M.buildModel({ config: config(), response: body, dailies: [], now: NOW });
+  const ko = M.receiptText(model, 'ko');
+  assert.match(ko, /이 기간에 기록된 봇 방문이 없습니다/);
+  assert.match(ko, /마감되지 않은 날이 있어 이 0은 확정 0이 아닙니다/, '빈 기록도 확정 0으로 읽히지 않는다');
+  assert.match(M.receiptText(model, 'en'), /Some days are not closed, so this 0 is not a confirmed zero/);
+  assert.equal(/확정 0: 예/.test(ko), false);
+});

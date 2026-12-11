@@ -386,7 +386,7 @@ footer .fine{max-width:46em;color:var(--ink-4);font-size:11.5px;line-height:1.7}
 
 <header class="topbar">
   <div class="wrap">
-    <a class="brand" href="#top"><span class="dot" aria-hidden="true"></span><span data-i18n="brand.name">AI Bot Logger</span> <small>bot-logger-setup v0.5.2</small></a>
+    <a class="brand" href="#top"><span class="dot" aria-hidden="true"></span><span data-i18n="brand.name">AI Bot Logger</span> <small>bot-logger-setup v0.5.3</small></a>
     <nav class="topnav" aria-label="Main menu">
       <a href="#how" data-i18n="nav.how">How it works</a>
       <a href="#bots" data-i18n="nav.bots">Bots</a>
@@ -476,7 +476,7 @@ footer .fine{max-width:46em;color:var(--ink-4);font-size:11.5px;line-height:1.7}
       <div class="card"><span class="num">02 · VERIFY</span><h3 data-i18n="how.vTitle">Genuine or spoofed?</h3>
         <p data-i18n-html="how.vBody">Visits from bots with a public IP feed (OpenAI, Perplexity, Google, Bing, Naver — 11 of the 25 types) are matched against that feed — verified or outside range. The other 14 (ClaudeBot · Claude-SearchBot · Claude-User, MistralAI-User, Applebot, Meta-ExternalAgent, cohere-ai, AI2Bot, DeepSeekBot, Bytespider, QwenBot, GrokBot, YouBot, Shap-User) are always marked not_verifiable: never verified, never called spoofed. Four states: verified, outside range, not checked, not verifiable. Citation and training are always shown on <b>separate lines — never summed</b>, because a training crawl says nothing about today’s answers.</p></div>
       <div class="card"><span class="num">03 · AUDIT</span><h3 data-i18n="how.aTitle">An audit with an honest scope</h3>
-        <p data-i18n-html="how.aBody">What v0.5.2 can audit: bot identification, official-IP verification, 0 visits vs blocked (403/429), robots allowed/blocked via check_access.sh, and whether a day was actually closed (a 0 counts only on a fully closed day). What it cannot audit: intrusion detection, hostile-probe separation, page-level coverage, or WAF analysis — the receiver stores no paths and no status codes.</p></div>
+        <p data-i18n-html="how.aBody">What v0.5.3 can audit: bot identification, official-IP verification, 0 visits vs blocked (403/429), robots allowed/blocked via check_access.sh, whether a day was actually closed, and the same rule on the 7-day chart (an unclosed or partially received day is hatched “Unconfirmed”, never a 0). What it cannot audit: intrusion detection, hostile-probe separation, page-level coverage, or WAF analysis — the receiver stores no paths and no status codes.</p></div>
     </div>
     <p class="split-note"><span aria-hidden="true">!</span><span data-i18n-html="how.relay"><b>Relay agents are classified — as relays.</b> A request arriving with <code>via Parallel</code> or <code>Shap-User/0.1.0</code> lands in the citation bucket with <code>relay: true</code>. One user agent cannot say which model asked, so it is never split into “DeepSeek” or “GPT” — the line says a relay agent visited, and no more.</span></p>
   </div>
@@ -864,7 +864,7 @@ npx wrangler deploy</pre>
     <div class="panel" id="panel-dev" role="tabpanel" aria-labelledby="tab-dev" tabindex="0" hidden>
       <div class="track-head">
         <h3 style="margin:0" data-i18n="dev.head">Hand the work to an agent</h3>
-        <p data-i18n="dev.headSub">One skill file (SKILL.md), two scripts, a receiver template, and a monitoring HTML file live in one repo. 189 tests are attached.</p>
+        <p data-i18n="dev.headSub">One skill file (SKILL.md), two scripts, a receiver template, and a monitoring HTML file live in one repo. 193 tests are attached.</p>
       </div>
 
       <div class="steps">
@@ -944,7 +944,7 @@ Do not sum citation and training visits, and keep 0 visits apart from blocked.</
       <div style="margin-top:18px">
         <ul class="links">
           <li><a href="https://github.com/hungryangel/ai-bot-logger-setup" target="_blank" rel="noopener"><b data-i18n="links.repo">Repository</b><span>hungryangel/ai-bot-logger-setup ↗</span></a></li>
-          <li><a href="https://github.com/hungryangel/ai-bot-logger-setup/releases/tag/v0.5.2" target="_blank" rel="noopener"><b data-i18n="links.rel">Release v0.5.2</b><span>189 tests · MIT ↗</span></a></li>
+          <li><a href="https://github.com/hungryangel/ai-bot-logger-setup/releases/tag/v0.5.3" target="_blank" rel="noopener"><b data-i18n="links.rel">Release v0.5.3</b><span>193 tests · MIT ↗</span></a></li>
           <li><a href="https://github.com/hungryangel/ai-bot-logger-setup/blob/main/SKILL.md" target="_blank" rel="noopener"><b>SKILL.md</b><span data-i18n="links.skill">Steps 0–5 · security rules ↗</span></a></li>
           <li><a href="https://github.com/hungryangel/ai-bot-logger-setup/blob/main/templates/cloudflare-receiver/README.md" target="_blank" rel="noopener"><b data-i18n="links.recv">Receiver README</b><span data-i18n="links.recvS">Deploy · limits · rollback ↗</span></a></li>
           <li><a href="https://github.com/hungryangel/ai-bot-logger-setup/blob/main/references/report.md" target="_blank" rel="noopener"><b data-i18n="links.report">Report format</b><span data-i18n="links.reportS">Wording rules · citation/training split ↗</span></a></li>
@@ -990,7 +990,7 @@ Do not sum citation and training visits, and keep 0 visits apart from blocked.</
       <div class="result"><div class="n">37<small>/37</small></div><div class="l" data-i18n="tests.r1">Stack judgement · SSRF blocking</div></div>
       <div class="result"><div class="n">17<small>/17</small></div><div class="l" data-i18n="tests.r2">robots, 25 types · coverage</div></div>
       <div class="result"><div class="n">95<small>/95</small></div><div class="l" data-i18n="tests.r3">Receiver (Worker · D1 · CORS)</div></div>
-      <div class="result total"><div class="n">189<small>/189</small></div><div class="l" data-i18n="tests.r4">Total · Node 24.24 · template 40/40 included</div></div>
+      <div class="result total"><div class="n">193<small>/193</small></div><div class="l" data-i18n="tests.r4">Total · Node 24.24 · template 44/44 included</div></div>
     </div>
     <p class="mini-note" style="margin-top:12px" data-i18n-html="tests.runtime">Receiver runtime (wrangler 4.172.1/workerd): <code>/health 200</code> · POST without secret <code>401</code> · 20KB <code>413</code> · cron loads 8 IP feed types · read API <code>private, no-store</code>.</p>
     <p class="mini-note" data-i18n-html="tests.field">Measured in the field — Morse 4-model test: <b>19 requests sent, 19 received by the logger (19/19)</b>. That is the reception rate of test requests we sent ourselves, not a detection rate. All 19 arrived through the <code>via Parallel</code> relay as <code>Shap-User/0.1.0</code>; the relay is now classified (citation, <code>relay: true</code>), but which of the four models asked is not visible in one user agent and is never guessed. velnoc.com dogfooding: <b>6 OpenAI bot hits on 2026-12-10</b>.</p>
@@ -1025,7 +1025,7 @@ Do not sum citation and training visits, and keep 0 visits apart from blocked.</
 <footer>
   <div class="wrap">
     <div>
-      <p style="margin:0 0 6px"><strong>AI Bot Logger</strong> <span class="mono" style="font-size:11px;color:var(--ink-4)">bot-logger-setup v0.5.2</span></p>
+      <p style="margin:0 0 6px"><strong>AI Bot Logger</strong> <span class="mono" style="font-size:11px;color:var(--ink-4)">bot-logger-setup v0.5.3</span></p>
       <p style="margin:0" class="small" data-i18n-html="footer.line">MIT licensed · Built by VELNOC · <a href="mailto:hello@velnoc.com">hello@velnoc.com</a></p>
     </div>
     <p class="fine" data-i18n="footer.fine">The summary and numbers on this page are examples for illustration, not real site records. This tool is a sensor that can see a visitor’s IP, browser information, and path; an IP can be personal data. Disclosing the collected items, purpose, and retention period in the site’s privacy policy is the site owner’s job — this tool does not write it for you. Do not put personal data in URL path parameters; clean them up before logging.</p>
@@ -1074,7 +1074,7 @@ Do not sum citation and training visits, and keep 0 visits apart from blocked.</
       'how.vTitle': 'Genuine or spoofed?',
       'how.vBody': 'Visits from bots with a public IP feed (OpenAI, Perplexity, Google, Bing, Naver — 11 of the 25 types) are matched against that feed — verified or outside range. The other 14 (ClaudeBot · Claude-SearchBot · Claude-User, MistralAI-User, Applebot, Meta-ExternalAgent, cohere-ai, AI2Bot, DeepSeekBot, Bytespider, QwenBot, GrokBot, YouBot, Shap-User) are always marked not_verifiable: never verified, never called spoofed. Four states: verified, outside range, not checked, not verifiable. Citation and training are always shown on <b>separate lines — never summed</b>, because a training crawl says nothing about today’s answers.',
       'how.aTitle': 'An audit with an honest scope',
-      'how.aBody': 'What v0.5.2 can audit: bot identification, official-IP verification, 0 visits vs blocked (403/429), robots allowed/blocked via check_access.sh, and whether a day was actually closed (a 0 counts only on a fully closed day). What it cannot audit: intrusion detection, hostile-probe separation, page-level coverage, or WAF analysis — the receiver stores no paths and no status codes.',
+      'how.aBody': 'What v0.5.3 can audit: bot identification, official-IP verification, 0 visits vs blocked (403/429), robots allowed/blocked via check_access.sh, whether a day was actually closed, and the same rule on the 7-day chart (an unclosed or partially received day is hatched “Unconfirmed”, never a 0). What it cannot audit: intrusion detection, hostile-probe separation, page-level coverage, or WAF analysis — the receiver stores no paths and no status codes.',
       'how.relay': '<b>Relay agents are classified — as relays.</b> A request arriving with <code>via Parallel</code> or <code>Shap-User/0.1.0</code> lands in the citation bucket with <code>relay: true</code>. One user agent cannot say which model asked, so it is never split into “DeepSeek” or “GPT” — the line says a relay agent visited, and no more.',
 
       /* Bot coverage — brand marks, purpose tags, honesty labels */
@@ -1154,7 +1154,7 @@ Do not sum citation and training visits, and keep 0 visits apart from blocked.</
       'nc.s4n': 'The live screen puts <b>citation</b> first, with training, traditional search, and excluded on separate lines. A summed “AI visits N” number is never made.',
       'nc.done': '<b>What remains at the end</b> — 1 collector, 1 <code>baseline.json</code> (today’s numbers frozen), 1 monitoring HTML file, and a comparison in the same window 7 days later. Without all four, it is “installation in progress”, not “installed”.',
       'dev.head': 'Hand the work to an agent',
-      'dev.headSub': 'One skill file (SKILL.md), two scripts, a receiver template, and a monitoring HTML file live in one repo. 189 tests are attached.',
+      'dev.headSub': 'One skill file (SKILL.md), two scripts, a receiver template, and a monitoring HTML file live in one repo. 193 tests are attached.',
       'dev.s1t': 'Clone, then judge',
       'dev.s1b': 'No dependencies · Node 18+ (for receiver and template tests) · shell scripts run on macOS and Linux.',
       'dev.s1n': 'Add <code>--json</code> for JSON. For offline judgement from saved responses, use <code>--headers-file</code> and <code>--body-file</code>. Both scripts check the destination with <code>scripts/lib/ssrf_guard.sh</code> before any request; private, loopback, cloud metadata, and non-HTTP(S) targets are <b>never sent and exit with code 2</b>.',
@@ -1165,7 +1165,7 @@ Do not sum citation and training visits, and keep 0 visits apart from blocked.</
       'dev.s3b': 'Copy the text below into Claude Code, Codex, Muse, or Pickle. It runs diagnosis through to the monitoring mini-app in one go. The domain below follows the address you typed in the wizard (example.com when empty).',
       'dev.s4t': 'Run the tests',
       'dev.s4b': 'The receiver and template have zero external dependencies, so they run without npm install.',
-      'links.repo': 'Repository', 'links.rel': 'Release v0.5.2',
+      'links.repo': 'Repository', 'links.rel': 'Release v0.5.3',
       'links.skill': 'Steps 0–5 · security rules ↗',
       'links.recv': 'Receiver README', 'links.recvS': 'Deploy · limits · rollback ↗',
       'links.report': 'Report format', 'links.reportS': 'Wording rules · citation/training split ↗',
@@ -1186,7 +1186,7 @@ Do not sum citation and training visits, and keep 0 visits apart from blocked.</
       'tests.h2': 'Claims are proven <span class="thin">by tests, not words.</span>',
       'tests.lead': 'Offline fixture regression tests (0 external requests), real receiver-response compatibility tests, and SSRF blocking counterexamples all live in the repo.',
       'tests.r1': 'Stack judgement · SSRF blocking', 'tests.r2': 'robots, 25 types · coverage',
-      'tests.r3': 'Receiver (Worker · D1 · CORS)', 'tests.r4': 'Total · Node 24.24 · 189 tests (template 40 included)',
+      'tests.r3': 'Receiver (Worker · D1 · CORS)', 'tests.r4': 'Total · Node 24.24 · 193 tests (template 44 included)',
       'tests.runtime': 'Receiver runtime (wrangler 4.172.1/workerd): <code>/health 200</code> · POST without secret <code>401</code> · 20KB <code>413</code> · cron loads 8 IP feed types · read API <code>private, no-store</code>.',
       'tests.field': 'Measured in the field — Morse 4-model test: <b>19 requests sent, 19 received by the logger (19/19)</b>. That is the reception rate of test requests we sent ourselves, not a detection rate. All 19 arrived through the <code>via Parallel</code> relay as <code>Shap-User/0.1.0</code>; the relay is now classified (citation, <code>relay: true</code>), but which of the four models asked is not visible in one user agent and is never guessed. velnoc.com dogfooding: <b>6 OpenAI bot hits on 2026-12-10</b>.',
       'compare.eyebrow': 'At a glance',
@@ -1244,7 +1244,7 @@ Do not sum citation and training visits, and keep 0 visits apart from blocked.</
       'how.vTitle': '진짜 봇인가, 사칭인가?',
       'how.vBody': '공개 IP 피드가 있는 봇(OpenAI·Perplexity·Google·Bing·Naver — 25종 중 11종)만 공식 대역과 대조해 검증됨과 대역 밖을 가릅니다. 피드를 공개하지 않는 14종(ClaudeBot·Claude-SearchBot·Claude-User, MistralAI-User, Applebot, Meta-ExternalAgent, cohere-ai, AI2Bot, DeepSeekBot, Bytespider, QwenBot, GrokBot, YouBot, Shap-User)은 항상 not_verifiable로 남습니다 — 검증됐다고도, 사칭이라고도 하지 않습니다. 상태는 네 가지: 검증됨, 대역 밖, 검증 못 함, 검증 수단 없음. 인용용과 학습용은 항상 <b>다른 줄로 — 합산하지 않습니다.</b> 학습 크롤링은 오늘의 답변과 무관하기 때문입니다.',
       'how.aTitle': '과장 없는 감사의 범위',
-      'how.aBody': 'v0.5.2가 감사할 수 있는 것: 봇 식별, 공식 IP 검증, 0건 대 차단(403/429) 구분, robots 허용/차단(check_access.sh), 그리고 그날이 실제로 마감됐는지(확정 0은 온전히 닫힌 날에만). 감사할 수 없는 것: 침입 탐지, 적대적 탐색 분리, 페이지별 커버리지, WAF 분석 — 수신기는 경로와 상태코드를 저장하지 않습니다.',
+      'how.aBody': 'v0.5.3가 감사할 수 있는 것: 봇 식별, 공식 IP 검증, 0건 대 차단(403/429) 구분, robots 허용/차단(check_access.sh), 그날이 실제로 마감됐는지, 그리고 같은 규칙을 7일 차트에도(마감 안 됐거나 일부만 도착한 날은 빗금 “미확인”이고 0이 아님). 감사할 수 없는 것: 침입 탐지, 적대적 탐색 분리, 페이지별 커버리지, WAF 분석 — 수신기는 경로와 상태코드를 저장하지 않습니다.',
       'how.relay': '<b>중계형 에이전트는 이제 “중계”로 분류합니다.</b> <code>via Parallel</code>·<code>Shap-User/0.1.0</code>로 오는 요청은 <code>relay: true</code>가 붙은 인용용 1건으로 들어갑니다. UA 하나로는 어느 모델이 시켰는지 알 수 없으므로 “DeepSeek이 왔다”처럼 쪼개지 않습니다 — 중계 에이전트가 왔다는 것까지만 씁니다.',
 
       /* 봇 커버리지 — 브랜드 마크·목적 태그·정직 표기 */
@@ -1324,7 +1324,7 @@ Do not sum citation and training visits, and keep 0 visits apart from blocked.</
       'nc.s4n': '실제 화면은 <b>인용용</b>을 헤드라인으로, 학습용·전통검색·집계제외를 각각 다른 줄로 보여 줍니다. 목적을 더한 “AI 방문 N건” 같은 숫자는 만들지 않습니다.',
       'nc.done': '<b>끝나면 남는 것</b> — 수집기 1개, <code>baseline.json</code> 1개(오늘 숫자 동결), 모니터링 HTML 1개, 그리고 7일 뒤 같은 창으로 재는 비교표. 이 넷이 없으면 “설치 완료”가 아니라 “설치 진행 중”입니다.',
       'dev.head': '에이전트에게 일을 맡기는 사람',
-      'dev.headSub': '스킬 파일 하나(SKILL.md)와 스크립트 두 개, 수신기 템플릿, 모니터링 HTML이 한 저장소에 있습니다. 189개 시험이 붙어 있습니다.',
+      'dev.headSub': '스킬 파일 하나(SKILL.md)와 스크립트 두 개, 수신기 템플릿, 모니터링 HTML이 한 저장소에 있습니다. 193개 시험이 붙어 있습니다.',
       'dev.s1t': '받아서 판정부터',
       'dev.s1b': '의존성 없음 · Node 18+ (수신기·템플릿 시험용) · 셸 스크립트는 macOS·Linux.',
       'dev.s1n': '<code>--json</code>을 붙이면 JSON으로 받습니다. 저장된 응답으로 오프라인 판정하려면 <code>--headers-file</code>·<code>--body-file</code>. 두 스크립트 모두 요청 전에 <code>scripts/lib/ssrf_guard.sh</code>로 목적지를 검사하고, 사설·루프백·클라우드 메타데이터·비-HTTP(S)는 <b>보내지 않고 <code>exit 2</code></b>로 끝납니다.',
@@ -1335,7 +1335,7 @@ Do not sum citation and training visits, and keep 0 visits apart from blocked.</
       'dev.s3b': '아래를 그대로 복사해 Claude Code, Codex, Muse, Pickle에 붙여넣으면, 진단부터 모니터링 미니앱까지 한 번에 진행합니다. 아래 도메인은 마법사에 입력한 주소를 따라갑니다(비어 있으면 example.com).',
       'dev.s4t': '시험 돌리기',
       'dev.s4b': '수신기·템플릿은 외부 의존 0이라 npm install 없이 돕니다.',
-      'links.repo': '저장소', 'links.rel': '릴리스 v0.5.2',
+      'links.repo': '저장소', 'links.rel': '릴리스 v0.5.3',
       'links.skill': 'Step 0~5 · 보안 규칙 ↗',
       'links.recv': '수신기 README', 'links.recvS': '배포·한도·원복 ↗',
       'links.report': '리포트 양식', 'links.reportS': '문장 규칙 · 학습/인용 분리 ↗',
@@ -1356,7 +1356,7 @@ Do not sum citation and training visits, and keep 0 visits apart from blocked.</
       'tests.h2': '주장이 아니라 <span class="thin">시험으로</span>',
       'tests.lead': '오프라인 픽스처 회귀 시험(외부 요청 0), 실제 수신기 응답 호환 시험, 그리고 SSRF 차단 반례까지 저장소에 들어 있습니다.',
       'tests.r1': '스택 판정 · SSRF 차단', 'tests.r2': 'robots 25종 · 커버리지',
-      'tests.r3': '수신기 (Worker·D1·CORS)·계약', 'tests.r4': '합계 · Node 24.24 · 189개 (템플릿 40 포함)',
+      'tests.r3': '수신기 (Worker·D1·CORS)·계약', 'tests.r4': '합계 · Node 24.24 · 193개 (템플릿 44 포함)',
       'tests.runtime': '수신기 실런타임(wrangler 4.172.1/workerd): <code>/health 200</code> · 무시크릿 POST <code>401</code> · 20KB <code>413</code> · 크론이 IP 피드 8종 적재 · 읽기 API <code>private, no-store</code>.',
       'tests.field': '현장에서 잰 값 — 모세 4모델 시험: <b>요청 19건, 로거 수신 19건(19/19)</b>. 우리가 직접 보낸 시험 요청의 수신율이며 탐지율이 아닙니다. 19건 모두 <code>via Parallel</code> 중계로 <code>Shap-User/0.1.0</code> 이름표를 달고 들어왔습니다. 이제 중계형으로 분류되지만(<code>relay: true</code>), 네 모델 중 누가 시켰는지는 UA 하나로 보이지 않아 추측하지 않습니다. velnoc.com 도그푸딩: <b>2026-12-10 OpenAI 봇 6건 포착</b>.',
       'compare.eyebrow': '한눈에',

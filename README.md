@@ -17,7 +17,7 @@ When it finishes, it also generates the **monitoring screen (a single HTML file)
 
 - Landing + open-source page — https://hungryangel.github.io/ai-bot-logger-setup/
 - Repository — https://github.com/hungryangel/ai-bot-logger-setup
-- Release — https://github.com/hungryangel/ai-bot-logger-setup/releases/tag/v0.5.2
+- Release — https://github.com/hungryangel/ai-bot-logger-setup/releases/tag/v0.5.3
 - Monitoring screen (sample) — https://hungryangel.github.io/ai-bot-logger-setup/demo/bot-monitor.html
 
 <p align="center">
@@ -55,7 +55,7 @@ An SEO/GEO checker such as `claude-seo` takes the baseline **before** the fix an
 | Install receipt | `apex 200 / www 308 not collected / 1 test request received / OAI-SearchBot 2 visits` |
 | Baseline file | `baseline.json` — the only reference for the comparison 7 days later |
 | Receiver (when you have none) | `templates/cloudflare-receiver/` — a free Worker + D1 + 6-hour cron, deployed to your account in a minute |
-| Monitoring screen | `templates/mini-app/bot-monitor.html` — a single HTML file that is done once 3 config values are replaced (v0.5.2) |
+| Monitoring screen | `templates/mini-app/bot-monitor.html` — a single HTML file that is done once 3 config values are replaced (v0.5.3) |
 
 ## Two tracks
 
@@ -175,7 +175,7 @@ The other fourteen — ClaudeBot, Claude-SearchBot, Claude-User, MistralAI-User,
 
 ## What it can and cannot audit
 
-**What v0.5.2 can audit:** bot identification, official-IP verification for bots with a public feed, 0 visits vs blocked (403/429), robots allowed/blocked via `check_access.sh`, and — new in 0.5.2 — **whether a day was actually closed**. A 0 is only a confirmed zero on a day the receiver filled every 6-hour cron slot *and* that site's collection path actually ran that day (a visit was received), with nothing rejected. A day with heartbeats only is `receiver_alive` (*no collection evidence*), an unclosed day (installed mid-day, a missed cron, today) is *unknown*, and neither is ever shown as 0.
+**What v0.5.3 can audit:** bot identification, official-IP verification for bots with a public feed, 0 visits vs blocked (403/429), robots allowed/blocked via `check_access.sh`, and **whether a day was actually closed**. A 0 is only a confirmed zero on a day the receiver filled every 6-hour cron slot *and* that site's collection path actually ran that day (a visit was received), with nothing rejected. A day with heartbeats only is `receiver_alive` (*no collection evidence*), an unclosed day (installed mid-day, a missed cron, today) is *unknown*, and neither is ever shown as 0. Since 0.5.3 the same rule reaches the 7-day chart: on a day that is not closed, or arrived only in part, a bar with no visits is hatched and reads `Unconfirmed` / `Unconfirmed · day open` / `Unconfirmed (partial missing)`, a bar that did receive visits reads `N visits recorded · partial missing`, and the receipt and exported text list the same days as `Days whose 0 is not a confirmed zero`.
 
 **What it cannot audit:** intrusion detection, hostile-probe separation, page-level coverage, or WAF analysis — the receiver stores no paths and no status codes.
 
@@ -237,12 +237,12 @@ examples/baseline.velnoc.com.json             a real site's baseline example —
 | `test_detect_stack.sh` | 37/37 (14 verdicts + 15 SSRF blocks + 5 SSRF allows + 3 redirect bypasses); 40/40 including `--live` |
 | `test_check_access.sh` | 17/17 (robots, coverage, 403 · 9 + SSRF, sitemap guards · 7 + JSON · 1) |
 | Receiver `npm test` | **95/95** — 76 receiver (auth, privacy, verification states, honest day-closing: heartbeat-only days stay `receiver_alive`, windowed/partial days never `confirmed_zero`, cron-slot heartbeats, a single aggregate query so an ingest racing the read can never yield `complete` + `confirmed_zero`, 4-query read budget) + 9 real-SQLite parity (`node:sqlite`) + 10 doc↔code contract (collector regex covers all 25 bot types, documented Vector example sends the receiver's secret header and body, the documented request body is accepted as 202) |
-| Monitoring template `npm test` | **40/40** — static (0 external requests, 0 XSS sinks, placeholders) · model (real receiver response compatibility, per-purpose separation, trend gaps) · edges (sample, schema, HTTP, hostile strings) · registry counts · EN/KO · token binding · `not_closed`/`receiver_alive` · API→model→receipt race check (no confirmed zero while an ingest races the read) · v0.5.1 `localStorage` key purge |
-| Total | **189 tests, all passing** (2026-12-11, Node 24.24.0) |
+| Monitoring template `npm test` | **44/44** — static (0 external requests, 0 XSS sinks, placeholders) · model (real receiver response compatibility, per-purpose separation, trend gaps) · edges (sample, schema, HTTP, hostile strings) · registry counts · EN/KO · token binding · `not_closed`/`receiver_alive` · 7-day bar verdicts (`complete` 0 stays `0 visits`, an unclosed or partially received 0 is hatched `Unconfirmed`, a day with arrivals reads `N visits recorded · partial missing`, chart and exported text carry the same day list) · API→model→receipt race check (no confirmed zero while an ingest races the read) · v0.5.1 `localStorage` key purge |
+| Total | **193 tests, all passing** (2026-12-11, Node 24.24.0) |
 | Receiver runtime | wrangler 4.172.1 / workerd locally — `/health` 200 · POST without a secret 401 · `self_test` 200 `qa_test` · 20KB 413 · cron loads 8 feeds · read 200 `private, no-store` · `verified_bot` after cron |
 | `--live` | `velnoc.com` (vercel, www 308), `wordpress.org` (nginx), `github.com`, a domain that does not exist |
 
-Re-run on 2026-12-11 (Node 24.24.0): 37 + 17 + 95 + 40 = **189/189**.
+Re-run on 2026-12-11 (Node 24.24.0): 37 + 17 + 95 + 44 = **193/193**.
 
 ## License
 
