@@ -21,14 +21,43 @@ CREATE TABLE IF NOT EXISTS bot_daily_counts (
 CREATE INDEX IF NOT EXISTS idx_bot_daily_site_date
   ON bot_daily_counts (site_slug, date_ymd);
 
--- 날짜별 마감 대사. 그날 수집이 온전했는지(complete) 부분 누락인지(partial_missing)를 남긴다.
+-- 날짜별 마감 대사. 그날 수집이 온전했는지(status)와, 0을 확정해도 되는 근거를 남긴다.
+--   complete       : 수신기가 온전히 살아 있었고(6시간 크론 4칸 = 하트비트 4) 이 사이트의 수집 경로가
+--                    그날 실제로 돌았다는 증거(수집 건수 > 0)가 있으며 거절·한도초과 손실이 0
+--   receiver_alive : 수신기는 온전히 살아 있었지만 이 사이트의 수집 증거가 없는 날 — 0이 아니라 '미확인'
+--   partial_missing: 일부 시간 수신이 없었거나(하트비트 부족) 오래된 줄·한도 초과로 버린 줄이 있음
+--   not_closed     : 그날을 닫을 근거가 없음(설치 전·수신 무음·아직 안 끝난 오늘)
+-- 0을 '확정 0'으로 말하려면 complete여야 한다. not_closed·receiver_alive는 0이 아니라 '모름'이다.
+-- (하트비트만으로 complete가 되지 않는다 — 2026-12-11 교차 레드팀 P0. 사이트별 주기 증거는 v1.0.)
 CREATE TABLE IF NOT EXISTS reconcile_daily (
   date_ymd             TEXT    NOT NULL,
   site_slug            TEXT    NOT NULL,
-  status               TEXT    NOT NULL CHECK (status IN ('complete', 'partial_missing')),
+  status               TEXT    NOT NULL CHECK (status IN ('complete', 'receiver_alive', 'partial_missing', 'not_closed')),
   stale_rejected_lines INTEGER NOT NULL DEFAULT 0,  -- 오래된 타임스탬프로 버린 줄 수
+  rate_limited_lines   INTEGER NOT NULL DEFAULT 0,  -- 행위자 하루 한도(429)로 받지 못한 줄 수. 사이트를 가르지 못한다(계정 단위)
   updated_at           TEXT    NOT NULL,
   PRIMARY KEY (date_ymd, site_slug)
+) WITHOUT ROWID;
+
+-- 수신기 생존 기록. 크론이 돌 때마다 그날(KST) 한 칸을 올린다.
+-- "그날 봇이 0건"과 "그날 수신기가 꺼져 있었다"는 다른 사건이다 — 이 표가 그 둘을 가른다.
+-- 첫 하트비트 날짜 이전은 설치 전이라 닫지 않는다.
+-- beats는 원시 호출 수(진단용)다. 마감 판정은 아래 슬롯 표의 고유 칸 수를 쓴다.
+CREATE TABLE IF NOT EXISTS receiver_heartbeats (
+  date_ymd      TEXT    PRIMARY KEY,
+  first_seen_at TEXT    NOT NULL,
+  last_seen_at  TEXT    NOT NULL,
+  beats         INTEGER NOT NULL DEFAULT 0
+) WITHOUT ROWID;
+
+-- 크론 칸 하나 = 한 행. 6시간 크론이면 UTC 0·6·12·18시가 칸 0·1·2·3이다.
+-- 같은 칸에서 크론이 두 번 돌아도(수동 실행·재시도) 1회로 센다 — 같은 시각에 몰아 찍은
+-- 하트비트 4개가 '온전한 하루'로 승격되지 않게 하려는 것이다(2026-12-11 교차 레드팀 P0).
+CREATE TABLE IF NOT EXISTS receiver_heartbeat_slots (
+  date_ymd TEXT    NOT NULL,
+  slot     INTEGER NOT NULL,
+  seen_at  TEXT    NOT NULL,
+  PRIMARY KEY (date_ymd, slot)
 ) WITHOUT ROWID;
 
 -- 공식 IP 피드. 24시간마다 크론이 갱신한다(expires_at이 NULL이면 정적 스냅샷 = 만료 없음).

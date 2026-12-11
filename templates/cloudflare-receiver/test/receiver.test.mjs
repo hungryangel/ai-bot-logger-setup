@@ -14,6 +14,9 @@ import {
   judgeVerification,
   siteSlugFromHost,
   hostnameOf,
+  reconcileStatusOf,
+  aggregateReconcile,
+  confirmedZeroReasonOf,
 } from '../src/app.mjs';
 import { createMemoryD1 } from './helpers/memory-d1.mjs';
 import { kstDate, addDaysYmd, addHours, isoString } from '../src/time.mjs';
@@ -21,9 +24,10 @@ import { parseIp, parseCidr, cidrContains, parseCidrList } from '../src/ip.mjs';
 import { actorHmac } from '../src/crypto.mjs';
 import { parseFeedJson, NAVER_YETI_CIDRS, REMOTE_FEEDS } from '../src/feeds.mjs';
 import { classifyBot } from '../src/bots.mjs';
-import { createRateLimiter, clientKeyOf } from '../src/ratelimit.mjs';
+import { createRateLimiter, clientKeyOf, groupClientKey } from '../src/ratelimit.mjs';
 import * as bots from '../src/bots.mjs';
 import * as store from '../src/store.mjs';
+import { SQL } from '../src/sql.mjs';
 
 const NOW = new Date('2026-12-10T03:00:00.000Z'); // 2026-12-10 12:00 KST
 const TODAY = kstDate(NOW); // 2026-12-10
@@ -112,6 +116,22 @@ function readActivity(app, env, { slug = 'example-com', query = '', token = TOKE
   return get(app, env, `/v1/sites/${slug}/bot-activity${query}`, { headers });
 }
 
+/** 그날 수신기가 6시간 크론 4회를 돌았다고 기록한다 — '온전히 살아 있던 날'의 근거.
+ *  칸은 UTC 0·6·12·18시다. 같은 시각에 몰아 찍은 호출은 한 칸으로 세진다(회귀 시험 D). */
+async function seedHeartbeats(env, dates, beats = 4) {
+  for (const date of dates) {
+    for (let i = 0; i < beats; i += 1) {
+      const hour = String((i * 24) / Math.max(1, beats)).padStart(2, '0');
+      await store.bumpHeartbeat(env.DB, { dateYmd: date, at: `${date}T${hour}:00:00.000Z` });
+    }
+  }
+}
+
+/** 메모리 D1의 prepare 호출 수 — 캐시가 D1 읽기를 실제로 아꼈는지 세는 데 쓴다. */
+function dbCalls(env) {
+  return env.DB._calls().length;
+}
+
 async function jsonOf(response) {
   return JSON.parse(await response.text());
 }
@@ -125,7 +145,7 @@ test('health: 인증 없이 200, 버전만 있고 시크릿은 없다', async ()
   assert.equal(res.status, 200);
   const body = await jsonOf(res);
   assert.equal(body.ok, true);
-  assert.equal(body.version, '1.0.0');
+  assert.equal(body.version, '1.0.1');
   assert.equal(body.db, 'ok');
   const text = JSON.stringify(body);
   assert.ok(!text.includes(SECRET), 'health 응답에 수집 시크릿이 있으면 안 된다');
@@ -380,11 +400,18 @@ test('stale: 오래된 타임스탬프 줄은 집계 대신 stale_rejected_lines
   assert.equal(rec.length, 1);
   assert.equal(rec[0].date_ymd, YESTERDAY);
   assert.equal(rec[0].stale_rejected_lines, 1);
-  assert.equal(rec[0].status, 'partial_missing');
+  assert.equal(rec[0].status, 'partial_missing', '버린 줄이 있으면 그날은 부분 누락이다');
 
+  // 창 전체로는 아직 닫힌 날이 하나도 없으므로 not_closed — 그 안에 partial이 섞여 있다고 말한다.
   const readBody = await jsonOf(await readActivity(app, env, { query: '?days=7' }));
   assert.equal(readBody.stale_rejected_attempt_lines, 1);
-  assert.equal(readBody.reconcile_status, 'partial_missing');
+  assert.equal(readBody.reconcile_status, 'not_closed');
+  const day = readBody.reconcile.find((r) => r.date === YESTERDAY);
+  assert.equal(day.status, 'partial_missing');
+  assert.equal(day.reason, 'stale_rejected');
+  assert.equal(readBody.reconcile_days.partial_missing, 1);
+  assert.equal(readBody.window_closed, false);
+  assert.equal(readBody.confirmed_zero, false, '닫히지 않은 창의 0은 확정 0이 아니다');
 });
 
 test('stale: 미래 타임스탬프는 400', async () => {
@@ -435,6 +462,8 @@ test('read: 200에 schema_version·보안 헤더·목적 분리가 있다', asyn
   const env = makeEnv();
   const app = makeApp();
   await app.scheduled({}, env);
+  // 창의 지난 6일은 수신기가 온전히 살아 있었다고 기록한다(오늘은 아직 열린 날).
+  await seedHeartbeats(env, Array.from({ length: 6 }, (_, i) => addDaysYmd(TODAY, -(i + 1))));
   await post(app, env, makeEvent()); // 학습용 GPTBot
   await post(app, env, makeEvent({
     ua: 'OAI-SearchBot/1.0', bot: { claimed: 'OAI-SearchBot' }, ip: '104.210.140.130',
@@ -448,8 +477,18 @@ test('read: 200에 schema_version·보안 헤더·목적 분리가 있다', asyn
   assert.equal(body.schema_version, '1.0');
   assert.equal(body.site, 'example-com');
   assert.equal(body.feed_status, 'fresh');
-  assert.equal(body.reconcile_status, 'complete');
+  // 방문은 오늘뿐이다 — 지난 6일은 하트비트만 있고 이 사이트의 수집 증거가 없으므로 complete가 아니다.
+  assert.equal(body.reconcile_status, 'receiver_alive');
+  assert.equal(body.window_closed, false);
+  assert.equal(body.confirmed_zero, false, '수집 증거 없는 날의 0은 확정 0이 아니다');
+  assert.equal(body.confirmed_zero_reason, 'counts_present', '오늘 방문 2건이 있으므로 0이 아니다');
+  assert.deepEqual(body.reconcile_days, { complete: 0, receiver_alive: 6, partial_missing: 0, not_closed: 1, target: 6 });
+  assert.equal(body.window.closed_until, YESTERDAY, '마감 판정이 본 마지막 날은 어제다(오늘은 열린 날)');
+  assert.equal(body.window.closed_days, 6);
+  assert.equal(body.window.includes_open_day, true);
+  assert.equal(body.reconcile.length, 7, '창의 날짜가 빈칸 없이 전부 나온다');
   assert.equal(body.stale_rejected_attempt_lines, 0);
+  assert.equal(body.rate_limited_lines, 0);
   assert.equal(body.purpose_separation.sum_across_purposes, false);
   assert.equal(body.summary.ai_citation.total, 1);
   assert.equal(body.summary.training.total, 1);
@@ -607,7 +646,8 @@ test('cron: 7개 원격 피드를 받아 24시간 만료로 저장하고, Yeti 3
   }
   const yeti = feeds.find((f) => f.provider === 'naver-yeti');
   assert.ok(yeti);
-  assert.equal(yeti.expires_at, null);
+  // 정적 스냅샷도 만료가 있다: 받은 날(as_of) + 14일. 크론이 돌아도 늘어나지 않는다.
+  assert.equal(yeti.expires_at, '2026-12-24T00:00:00.000Z');
   assert.equal(JSON.parse(yeti.cidrs_json).length, 36);
   assert.equal(NAVER_YETI_CIDRS.length, 36);
 });
@@ -627,17 +667,60 @@ test('cron: 한 피드가 실패해도 기존 피드를 지우지 않는다', as
   assert.equal(failed.kept_existing, true);
 });
 
-test('cron: 어제 날짜를 complete로 마감한다', async () => {
+test('cron: 어제 날짜를 complete로 마감한다 (수신기 생존 기록이 온전할 때만)', async () => {
   const env = makeEnv();
+  // 6시간 크론 4회가 그날 다 돌았다는 기록이 있어야 '닫힌 날'이다.
+  await seedHeartbeats(env, [YESTERDAY], 4);
   await store.bumpCount(env.DB, {
     dateYmd: YESTERDAY, siteSlug: 'example-com', botId: 'oai_searchbot', purpose: 'ai_citation', verificationStatus: 'verified_bot',
   });
   const result = await makeApp().scheduled({}, env);
   const closed = result.reconcile.find((r) => r.site === 'example-com' && r.date === YESTERDAY);
   assert.equal(closed.status, 'complete');
-  const row = env.DB._rows('reconcile_daily').find((r) => r.site_slug === 'example-com');
+  assert.equal(closed.coverage, 'full');
+  const row = env.DB._rows('reconcile_daily').find((r) => r.site_slug === 'example-com' && r.date_ymd === YESTERDAY);
   assert.equal(row.status, 'complete');
   assert.equal(row.stale_rejected_lines, 0);
+});
+
+test('cron: 생존 기록이 없는 날은 complete가 아니라 not_closed로 남는다 (거짓 0 금지)', async () => {
+  const env = makeEnv();
+  await store.bumpCount(env.DB, {
+    dateYmd: YESTERDAY, siteSlug: 'example-com', botId: 'gptbot', purpose: 'training', verificationStatus: 'not_checked',
+  });
+  const result = await makeApp().scheduled({}, env);
+  const closed = result.reconcile.find((r) => r.site === 'example-com' && r.date === YESTERDAY);
+  assert.equal(closed.status, 'not_closed');
+  assert.equal(closed.reason, 'no_receiver_evidence');
+  const row = env.DB._rows('reconcile_daily').find((r) => r.site_slug === 'example-com' && r.date_ymd === YESTERDAY);
+  assert.equal(row.status, 'not_closed', '빈 대사행을 complete로 저장하지 않는다');
+});
+
+test('cron: 하트비트가 모자란 날은 partial_missing (수신이 끊긴 시간대를 숨기지 않는다)', async () => {
+  const env = makeEnv({ SITES: 'example-com' });
+  await seedHeartbeats(env, [YESTERDAY], 2);
+  const result = await makeApp().scheduled({}, env);
+  const closed = result.reconcile.find((r) => r.site === 'example-com' && r.date === YESTERDAY);
+  assert.equal(closed.status, 'partial_missing');
+  assert.equal(closed.reason, 'heartbeat_gap');
+});
+
+test('cron: 행위자 하루 한도로 받지 못한 줄(429)은 마감에 손실 계수로 적힌다', async () => {
+  const env = makeEnv({ RATE_LIMIT_PER_DAY: '2' });
+  const app = makeApp();
+  await seedHeartbeats(env, [TODAY], 4);
+  // 같은 행위자(같은 IP·같은 날)로 5건 — 앞 2건만 저장되고 3건은 429
+  for (let i = 0; i < 5; i += 1) await post(app, env, makeEvent({ path: `/p${i}` }));
+  assert.equal(env.DB._rows('rate_actors')[0].hits, 5);
+  // 다음 날 크론이 오늘을 닫는다
+  const nextDay = new Date(NOW.getTime() + 24 * 3600000);
+  const result = await makeApp({ now: () => nextDay }).scheduled({}, env);
+  const closed = result.reconcile.find((r) => r.site === 'example-com' && r.date === TODAY);
+  assert.equal(closed.rate_limited_lines, 3);
+  assert.equal(closed.status, 'partial_missing');
+  assert.equal(closed.reason, 'rate_limited');
+  const readBody = await jsonOf(await readActivity(makeApp({ now: () => nextDay }), env, { query: '?days=2' }));
+  assert.equal(readBody.rate_limited_lines, 3);
 });
 
 test('cron: stale 줄이 있던 날은 partial_missing으로 마감하고 수를 보존한다', async () => {
@@ -721,12 +804,37 @@ test('feed parser: 공식 JSON 4가지 모양을 CIDR 배열로 만든다', () =
 
 test('bots: 긴 토큰이 먼저 이기고, 모르는 UA는 unknown으로 남긴다', () => {
   assert.equal(classifyBot({ claimed: 'Claude-SearchBot' }, '').id, 'claude_searchbot');
-  assert.equal(classifyBot({ claimed: '' }, 'Mozilla/5.0 (compatible; Yeti/1.1)').group, 'ai_citation');
+  // Yeti(네이버 검색 수집)는 AI 인용이 아니라 전통 검색이다 — 인용 헤드라인에 넣지 않는다.
+  assert.equal(classifyBot({ claimed: '' }, 'Mozilla/5.0 (compatible; Yeti/1.1)').group, 'search_engine');
   assert.equal(classifyBot({ claimed: '' }, 'Mozilla/5.0 (compatible; bingbot/2.0)').group, 'search_engine');
   const unknown = classifyBot({ claimed: 'SomeNewBot' }, 'SomeNewBot/0.1');
   assert.equal(unknown.id, 'unknown');
   assert.equal(unknown.group, 'unknown');
   assert.equal(judgeVerification(unknown, '1.2.3.4', new Map()), 'not_verifiable');
+});
+
+test('레지스트리: 화면·문서가 쓰는 숫자는 코드에서 계산한다 (25·11·14·8)', () => {
+  const stats = bots.registryStats();
+  assert.equal(stats.total, 25);
+  assert.equal(stats.verifiable, 11);
+  assert.equal(stats.unlinked, 14);
+  assert.equal(stats.feeds, 8);
+  assert.equal(stats.watchlist, 1);
+  assert.equal(stats.core, 18);
+  assert.equal(stats.extended, 7);
+  // 피드가 있는 봇에서 계산한 고유 피드 수와 ip_feeds provider 목록이 같다
+  assert.deepEqual(bots.feedProviders(), [
+    'bing-bingbot',
+    'google-common-crawlers',
+    'naver-yeti',
+    'openai-chatgpt-user',
+    'openai-gptbot',
+    'openai-searchbot',
+    'perplexity-perplexity-user',
+    'perplexity-perplexitybot',
+  ]);
+  // Yeti는 인용용이 아니다
+  assert.equal(bots.BOT_REGISTRY.filter((b) => b.group === 'ai_citation').some((b) => b.id === 'naver_yeti'), false);
 });
 
 // ─────────────────────────────────────────────────────────────
@@ -911,19 +1019,19 @@ test('public read: 한도를 넘으면 429 + Retry-After, IP마다 따로 세고
   assert.equal((await get(app, env, path, { headers: me })).status, 429);
 });
 
-test('public read: 기본 한도는 분당 60회다', async () => {
+test('public read: 기본 한도는 분당 20회다 (D1 읽기 보호)', async () => {
   const app = makeApp();
   const env = makeEnv({ PUBLIC_READ_SITES: 'example-com' });
   const path = '/v1/sites/example-com/bot-activity';
   const headers = { 'cf-connecting-ip': '203.0.113.55' };
 
-  for (let i = 0; i < 60; i += 1) {
+  for (let i = 0; i < 20; i += 1) {
     const res = await get(app, env, path, { headers });
     assert.equal(res.status, 200, `${i + 1}번째 공개 요청은 통과해야 한다`);
   }
   const blocked = await get(app, env, path, { headers });
   assert.equal(blocked.status, 429);
-  assert.equal((await jsonOf(blocked)).limit_per_minute, 60);
+  assert.equal((await jsonOf(blocked)).limit_per_minute, 20);
 });
 
 test('public read: PUBLIC_READ_RATE_LIMIT=off면 공개 읽기를 세지 않는다', async () => {
@@ -956,4 +1064,325 @@ test('public read: 클라이언트 키는 위조 가능한 x-forwarded-for보다
   for (let i = 0; i < 10; i += 1) limiter.check(`key-${i}`, NOW.getTime(), 60);
   assert.equal(limiter.size(), 3);
   assert.equal(limiter.check('fresh-key', NOW.getTime(), 60).allowed, true);
+});
+
+// ─────────────────────────────────────────────────────────────
+// 11. 거짓 0·거짓 마감 방지 — 파라미터 검증·확정 0·중간 날짜 구멍
+// ─────────────────────────────────────────────────────────────
+test('window: days는 1~31의 정수만 받는다 (소수·0·32·문자는 400)', async () => {
+  const env = makeEnv();
+  const app = makeApp();
+  for (const days of ['1.5', '0', '32', 'abc', '-1', '7.0', '']) {
+    const res = await readActivity(app, env, { query: `?days=${encodeURIComponent(days)}` });
+    assert.equal(res.status, 400, `days=${days} 는 400이어야 한다`);
+    assert.equal((await jsonOf(res)).error, 'invalid_days');
+  }
+  assert.equal((await readActivity(app, env, { query: '?days=1' })).status, 200);
+  assert.equal((await readActivity(app, env, { query: '?days=31' })).status, 200);
+});
+
+test('window: date는 실제 달력 날짜여야 하고 미래는 400 (공개 경로 포함)', async () => {
+  const env = makeEnv({ PUBLIC_READ_SITES: 'example-com' });
+  const app = makeApp();
+  const bad = await readActivity(app, env, { query: '?date=2026-02-31' });
+  assert.equal(bad.status, 400);
+  assert.equal((await jsonOf(bad)).error, 'invalid_date');
+  const future = await readActivity(app, env, { query: '?date=2026-12-11' });
+  assert.equal(future.status, 400);
+  assert.equal((await jsonOf(future)).error, 'date_in_future');
+
+  // 공개 읽기도 같은 검증을 한다(값은 무시하지만 잘못된 입력을 조용히 넘기지 않는다).
+  const pubFuture = await get(app, env, '/v1/sites/example-com/bot-activity?date=2026-12-11', {
+    headers: { 'cf-connecting-ip': '203.0.113.31' },
+  });
+  assert.equal(pubFuture.status, 400);
+  assert.equal((await jsonOf(pubFuture)).error, 'date_in_future');
+  const pubBadDays = await get(app, env, '/v1/sites/example-com/bot-activity?days=1.5', {
+    headers: { 'cf-connecting-ip': '203.0.113.32' },
+  });
+  assert.equal(pubBadDays.status, 400);
+});
+
+test('공개 읽기: days·date를 무시하고 최근 7일 고정 창만 돌려준다', async () => {
+  const env = makeEnv({ PUBLIC_READ_SITES: 'example-com' });
+  const app = makeApp();
+  const headers = { 'cf-connecting-ip': '203.0.113.40' };
+  const wide = await get(app, env, '/v1/sites/example-com/bot-activity?days=31', { headers });
+  assert.equal(wide.status, 200);
+  const body = await jsonOf(wide);
+  assert.equal(body.window.days, 7, '공개 읽기는 days를 받지 않는다');
+  assert.equal(body.window.fixed, true);
+  assert.equal(body.window.end, TODAY);
+  const past = await get(app, env, '/v1/sites/example-com/bot-activity?days=1&date=2026-11-01', { headers });
+  const pastBody = await jsonOf(past);
+  assert.equal(pastBody.window.days, 7);
+  assert.equal(pastBody.window.end, TODAY, '공개 읽기는 date도 받지 않는다');
+  assert.equal(pastBody.reconcile.length, 7);
+});
+
+test('공개 읽기: 허용된 무인증 200만 캐시하고, Bearer 조회·429는 캐시하지 않는다', async () => {
+  const cacheStore = new Map();
+  const cache = {
+    async match(url) {
+      const hit = cacheStore.get(String(url));
+      return hit === undefined ? undefined : new Response(hit, { status: 200 });
+    },
+    async put(url, res) {
+      cacheStore.set(String(url), await res.text());
+    },
+  };
+  const env = makeEnv({ PUBLIC_READ_SITES: 'example-com', PUBLIC_READ_RATE_LIMIT: '2' });
+  const app = createApp({ now: () => NOW, fetchImpl: feedFetch(), cache });
+  const headers = { 'cf-connecting-ip': '203.0.113.41' };
+  const path = '/v1/sites/example-com/bot-activity';
+
+  const first = await get(app, env, path, { headers });
+  assert.equal(first.status, 200);
+  assert.equal(first.headers.get('x-bot-logger-cache'), 'miss');
+  assert.equal(first.headers.get('cache-control'), 'private, no-store', '브라우저에는 저장 금지');
+  const callsAfterFirst = dbCalls(env);
+
+  const second = await get(app, env, path, { headers });
+  assert.equal(second.status, 200);
+  assert.equal(second.headers.get('x-bot-logger-cache'), 'hit');
+  assert.equal(second.headers.get('cache-control'), 'private, no-store');
+  assert.equal(second.headers.get('x-ratelimit-limit'), '2', '한도 헤더는 요청마다 새로 만든다');
+  assert.equal(dbCalls(env), callsAfterFirst, '캐시 적중은 D1을 읽지 않는다');
+
+  // 세 번째는 한도(2)를 넘어 429 — 캐시에 담긴 200을 돌려주지 않는다.
+  const third = await get(app, env, path, { headers });
+  assert.equal(third.status, 429);
+
+  // Bearer 조회는 공개 캐시에 담기지도, 읽히지도 않는다.
+  const authed = await readActivity(app, env, { slug: 'example-com' });
+  assert.equal(authed.status, 200);
+  assert.equal(authed.headers.get('x-bot-logger-cache'), 'bypass');
+});
+
+test('공개 읽기: 응답은 참여 데이터센터별 캐시라 전역 한도가 아니다 (문서가 아니라 동작 확인)', async () => {
+  // 캐시가 없는 런타임(테스트·비 Workers)에서도 그대로 동작해야 한다.
+  const env = makeEnv({ PUBLIC_READ_SITES: 'example-com' });
+  const res = await get(makeApp(), env, '/v1/sites/example-com/bot-activity', {
+    headers: { 'cf-connecting-ip': '203.0.113.42' },
+  });
+  assert.equal(res.status, 200);
+  assert.equal(res.headers.get('x-bot-logger-cache'), 'miss', '캐시가 없으면 매번 D1을 읽는다');
+});
+
+test('reconcile: 창 안의 빈 날짜도 not_closed로 채운다 (중간 날짜 구멍을 complete로 읽지 않는다)', async () => {
+  const env = makeEnv();
+  const app = makeApp();
+  // 12-04·12-06은 수신기가 온전히 살아 있었지만 이 사이트의 수집 증거는 없다 → receiver_alive(미확인).
+  // 12-05는 기록 자체가 없다 → not_closed.
+  await seedHeartbeats(env, ['2026-12-04', '2026-12-06'], 4);
+  const body = await jsonOf(await readActivity(app, env, { query: '?days=7' }));
+  const byDate = Object.fromEntries(body.reconcile.map((r) => [r.date, r]));
+  assert.equal(byDate['2026-12-04'].status, 'receiver_alive');
+  assert.equal(byDate['2026-12-04'].reason, 'no_site_collection_evidence');
+  assert.equal(byDate['2026-12-04'].site_collection_evidence, false);
+  assert.equal(byDate['2026-12-05'].status, 'not_closed');
+  assert.equal(byDate['2026-12-05'].reason, 'no_receiver_evidence');
+  assert.equal(byDate['2026-12-06'].status, 'receiver_alive');
+  assert.equal(body.reconcile_status, 'not_closed');
+  assert.equal(body.window_closed, false);
+  assert.equal(body.confirmed_zero, false, '구멍이 있는 창의 0은 확정 0이 아니다');
+});
+
+test('reconcile: 수신기 생존(하트비트)만으로는 확정 0이 되지 않는다 (P0 재검증 A·B)', async () => {
+  // P0-1 재현: 지난 하루, 하트비트 1, 수집 0 → 예전에는 partial_missing인데 confirmed_zero=true였다.
+  const env = makeEnv();
+  const app = makeApp();
+  await seedHeartbeats(env, [YESTERDAY], 1);
+  const one = await jsonOf(await readActivity(app, env, { query: '?days=2' }));
+  assert.equal(one.reconcile_status, 'partial_missing');
+  assert.equal(one.window_closed, false, 'partial_missing은 닫힘이 아니다');
+  assert.equal(one.confirmed_zero, false, '부분 누락인데 확정 0을 찍으면 안 된다');
+  assert.equal(one.confirmed_zero_reason, 'partial_missing');
+
+  // P0-2 재현: 수집기를 붙인 적 없는 slug, 지난 6일 하트비트 4 → 예전에는 complete + confirmed_zero=true였다.
+  const env2 = makeEnv();
+  const app2 = makeApp();
+  await seedHeartbeats(env2, Array.from({ length: 6 }, (_, i) => addDaysYmd(TODAY, -(i + 1))), 4);
+  const never = await jsonOf(await readActivity(app2, env2, { query: '?days=7', slug: 'never-seen-site' }));
+  assert.equal(never.reconcile_status, 'receiver_alive');
+  assert.equal(never.confirmed_zero, false, '수집 증거 없는 사이트의 0은 확정 0이 아니다');
+  assert.equal(never.confirmed_zero_reason, 'no_site_collection_evidence');
+});
+
+test('reconcile: 같은 시각에 몰아 찍은 하트비트 4개는 한 칸이다 (P0 재검증 D)', async () => {
+  const env = makeEnv();
+  const app = makeApp();
+  for (let i = 0; i < 4; i += 1) {
+    await store.bumpHeartbeat(env.DB, { dateYmd: YESTERDAY, at: `${YESTERDAY}T03:00:00.000Z` });
+  }
+  await store.bumpCount(env.DB, {
+    dateYmd: YESTERDAY, siteSlug: 'example-com', botId: 'gptbot', purpose: 'training', verificationStatus: 'verified_bot',
+  });
+  const body = await jsonOf(await readActivity(app, env, { query: '?days=2' }));
+  const day = body.reconcile.find((r) => r.date === YESTERDAY);
+  assert.equal(day.beats, 1, '같은 시각의 4회는 1칸이다');
+  assert.equal(day.status, 'partial_missing');
+  assert.equal(day.reason, 'heartbeat_gap');
+});
+
+test('reconcile: 사이트 A만 연결하고 B는 미연결이면 A만 complete·B는 미확인이다', async () => {
+  const env = makeEnv();
+  const app = makeApp();
+  await seedHeartbeats(env, [YESTERDAY], 4);
+  await store.bumpCount(env.DB, {
+    dateYmd: YESTERDAY, siteSlug: 'example-com', botId: 'gptbot', purpose: 'training', verificationStatus: 'verified_bot',
+  });
+  const a = await jsonOf(await readActivity(app, env, { query: '?days=2', slug: 'example-com' }));
+  const aDay = a.reconcile.find((r) => r.date === YESTERDAY);
+  assert.equal(aDay.status, 'complete');
+  assert.equal(aDay.site_collection_evidence, true);
+  assert.equal(a.confirmed_zero, false, 'A는 그날 1건이 있다');
+  assert.equal(a.confirmed_zero_reason, 'counts_present');
+
+  const b = await jsonOf(await readActivity(app, env, { query: '?days=2', slug: 'other-site' }));
+  const bDay = b.reconcile.find((r) => r.date === YESTERDAY);
+  assert.equal(bDay.status, 'receiver_alive', 'B는 수집 증거가 없다 — A의 수집을 B의 것으로 옮기지 않는다');
+  assert.equal(b.confirmed_zero, false);
+});
+
+test('reconcile: 조회 중 첫 수집이 끼어들어도 complete와 확정 0이 함께 나오지 않는다 (P0 재검증 E·rc3)', async () => {
+  // 사례 E — '전날 4칸, 수집 0'에서 조회하는 순간 첫 이벤트 1건이 저장되는 경합.
+  // 예전에는 summary(0건)와 일별 수집 증거(그날 1건)를 두 번의 조회로 따로 읽어,
+  // complete + confirmed_zero=true라는 모순이 가능했다. 이제 둘은 한 조회의 같은 행에서 나온다.
+  const env = makeEnv();
+  const app = makeApp();
+  await seedHeartbeats(env, [YESTERDAY], 4);
+  env.DB._hookOnce(SQL.sumCountsByDateAndGroup, 'after', () =>
+    store.bumpCount(env.DB, {
+      dateYmd: YESTERDAY, siteSlug: 'example-com', botId: 'gptbot', purpose: 'training', verificationStatus: 'verified_bot',
+    }),
+  );
+
+  // ① 집계 조회가 만들어진 직후에 저장된 경합 — 응답은 '수집 전' 스냅샷이어야 한다.
+  const before = await jsonOf(await readActivity(app, env, { query: '?days=2' }));
+  assert.equal(before.summary.training.total, 0, 'summary는 조회 시점 그대로다');
+  assert.equal(before.reconcile_status, 'receiver_alive', '수집 전에는 complete가 아니다');
+  assert.equal(before.window_closed, false);
+  assert.equal(before.confirmed_zero, false, '경합 중에도 확정 0은 나올 수 없다');
+  assert.equal(before.confirmed_zero_reason, 'no_site_collection_evidence');
+  const beforeDay = before.reconcile.find((r) => r.date === YESTERDAY);
+  assert.equal(beforeDay.status, 'receiver_alive');
+  assert.equal(beforeDay.site_collection_evidence, false, '총계 0과 같은 스냅샷이라 그날 증거도 false다');
+
+  // ② 다음 조회 — 이제 1건이 있으니 complete + 총계 1이고, 여전히 확정 0이 아니다.
+  const after = await jsonOf(await readActivity(app, env, { query: '?days=2' }));
+  assert.equal(after.reconcile_status, 'complete');
+  assert.equal(after.window_closed, true);
+  const total = Object.values(after.summary).reduce((sum, g) => sum + g.total, 0);
+  assert.equal(total, 1, 'summary 총계는 1건이다');
+  assert.equal(after.confirmed_zero, false);
+  assert.equal(after.confirmed_zero_reason, 'counts_present');
+  const afterDay = after.reconcile.find((r) => r.date === YESTERDAY);
+  assert.equal(afterDay.site_collection_evidence, true);
+  // summary 총계와 reconcile[]의 수집 증거 날짜가 같은 행 집합에서 나왔다.
+  assert.deepEqual(after.reconcile.filter((r) => r.site_collection_evidence).map((r) => r.date), [YESTERDAY]);
+
+  // 어느 응답도 'complete + 확정 0'이 아니다.
+  for (const body of [before, after]) {
+    assert.equal(body.window_closed && body.confirmed_zero, false, 'complete와 확정 0은 같은 응답에 올 수 없다');
+  }
+});
+
+test('read: 읽기 1회는 D1 4질의다 (집계·대사·하트비트·피드 — 집계는 한 번)', async () => {
+  // 집계를 summary용과 일별 증거용으로 나누면 5질의가 되고, 그 사이에 경합이 생긴다.
+  // 질의 수 자체를 고정해 두 번째 집계 조회가 다시 들어오지 못하게 한다(rc3 P0).
+  const env = makeEnv();
+  const app = makeApp();
+  const callsBefore = dbCalls(env);
+  const res = await readActivity(app, env, { query: '?days=7' });
+  assert.equal(res.status, 200);
+  assert.equal(dbCalls(env) - callsBefore, 4, 'Bearer 읽기(캐시 없음)는 집계·대사·하트비트·피드 4질의');
+});
+
+test('reconcile: 같은 이벤트를 두 번 보내면 지금은 2건으로 센다 (이벤트 ID는 v1.0 과제)', async () => {
+  const env = makeEnv();
+  const app = makeApp();
+  const body = makeEvent();
+  await post(app, env, body);
+  await post(app, env, body);
+  const read = await jsonOf(await readActivity(app, env, { query: '?days=1' }));
+  assert.equal(read.summary.training.total, 2, '안정적인 이벤트 ID가 없어 재전송은 중복으로 집계된다(문서화된 한계)');
+});
+
+test('reconcile: 판정 함수 — 하트비트 없음/부족/수집 증거 없음/완전 마감을 가른다 (회귀 규칙표)', () => {
+  const base = { date: YESTERDAY, todayYmd: TODAY, stale: 0, rateLimited: 0 };
+  // 오늘·미래
+  assert.equal(reconcileStatusOf({ ...base, date: TODAY, coverage: { coverage: 'full' } }).status, 'not_closed');
+  // 버린 줄 → 부분 누락
+  assert.deepEqual(reconcileStatusOf({ ...base, coverage: { coverage: 'full' }, stale: 1 }), { status: 'partial_missing', reason: 'stale_rejected' });
+  // 수신기 기록 자체가 없음 → 모름
+  assert.deepEqual(reconcileStatusOf({ ...base, coverage: { coverage: 'none' } }), { status: 'not_closed', reason: 'no_receiver_evidence' });
+  // 하트비트 칸 부족
+  assert.deepEqual(reconcileStatusOf({ ...base, coverage: { coverage: 'partial' } }), { status: 'partial_missing', reason: 'heartbeat_gap' });
+  // 수신기는 살았지만 사이트 수집 증거 없음 → 미확인(확정 0 금지)
+  assert.deepEqual(reconcileStatusOf({ ...base, coverage: { coverage: 'full' } }), { status: 'receiver_alive', reason: 'no_site_collection_evidence' });
+  // 수집 증거까지 있어야 완전 마감
+  assert.deepEqual(reconcileStatusOf({ ...base, coverage: { coverage: 'full' }, siteEvidence: true }), { status: 'complete', reason: 'closed' });
+
+  // 창 판정은 보수적인 것이 위다
+  assert.equal(aggregateReconcile(['complete', 'complete']), 'complete');
+  assert.equal(aggregateReconcile(['complete', 'receiver_alive']), 'receiver_alive');
+  assert.equal(aggregateReconcile(['receiver_alive', 'partial_missing']), 'partial_missing');
+  assert.equal(aggregateReconcile(['partial_missing', 'not_closed']), 'not_closed');
+  assert.equal(aggregateReconcile([]), 'not_closed');
+
+  // 확정 0은 '완전히 마감된 기간'에서만 — 그 판정 자체를 여기서 고정한다.
+  assert.equal(confirmedZeroReasonOf({ reconcileStatus: 'complete', closedDays: 6, totalCount: 0 }), 'verified');
+  assert.equal(confirmedZeroReasonOf({ reconcileStatus: 'complete', closedDays: 6, totalCount: 3 }), 'counts_present');
+  assert.equal(confirmedZeroReasonOf({ reconcileStatus: 'receiver_alive', closedDays: 6, totalCount: 0 }), 'no_site_collection_evidence');
+  assert.equal(confirmedZeroReasonOf({ reconcileStatus: 'partial_missing', closedDays: 6, totalCount: 0 }), 'partial_missing');
+  assert.equal(confirmedZeroReasonOf({ reconcileStatus: 'not_closed', closedDays: 6, totalCount: 0 }), 'day_not_closed');
+  assert.equal(confirmedZeroReasonOf({ reconcileStatus: 'complete', closedDays: 0, totalCount: 0 }), 'no_closed_day');
+});
+
+// ─────────────────────────────────────────────────────────────
+// 12. 잘못된 입력·정적 피드 신뢰기한
+// ─────────────────────────────────────────────────────────────
+test('slug: 깨진 퍼센트 인코딩(%E0)은 500이 아니라 400', async () => {
+  const env = makeEnv();
+  const res = await get(makeApp(), env, '/v1/sites/%E0/bot-activity', { headers: { authorization: `Bearer ${TOKEN}` } });
+  assert.equal(res.status, 400);
+  assert.equal((await jsonOf(res)).error, 'invalid_site_slug');
+});
+
+test('feed: 정적 스냅샷도 신뢰기한이 지나면 만료되고 검증이 not_checked로 내려간다', async () => {
+  const env = makeEnv();
+  const app = makeApp();
+  await app.scheduled({}, env); // 정적 피드 적재 (as_of 2026-12-10 + 14일)
+  const before = await jsonOf(await readActivity(app, env));
+  const yeti = before.feeds.find((f) => f.provider === 'naver-yeti');
+  assert.equal(yeti.source, 'static');
+  assert.equal(yeti.as_of, '2026-12-10', '정적 피드는 받은 날짜를 숨기지 않는다');
+  assert.equal(yeti.state, 'fresh');
+
+  // 신뢰기한(14일)을 넘긴 시점
+  const later = new Date(Date.parse('2026-12-25T03:00:00.000Z'));
+  const laterApp = makeApp({ now: () => later });
+  const after = await jsonOf(await readActivity(laterApp, env, { query: '?days=1' }));
+  const yetiLater = after.feeds.find((f) => f.provider === 'naver-yeti');
+  assert.equal(yetiLater.state, 'expired');
+  assert.equal(after.feed_status, 'stale_not_checked');
+
+  const res = await post(
+    laterApp,
+    env,
+    makeEvent({ ts: new Date(later.getTime() - 60000).toISOString(), ua: 'Mozilla/5.0 (compatible; Yeti/1.1)', bot: { claimed: 'Yeti' }, ip: '110.93.150.21' }),
+  );
+  const body = await jsonOf(res);
+  assert.equal(body.bot_id, 'naver_yeti');
+  assert.equal(body.purpose, 'search_engine');
+  assert.equal(body.verification_status, 'not_checked', '만료된 스냅샷으로 verified라고 하지 않는다');
+});
+
+test('ipv6: 한도 키는 /64로 묶는다 (주소만 바꿔 한도를 우회하지 못한다)', () => {
+  assert.equal(groupClientKey('2001:4860:4801:10::5'), '2001:4860:4801:10:0:0:0:0/64');
+  assert.equal(groupClientKey('2001:4860:4801:10::99'), '2001:4860:4801:10:0:0:0:0/64');
+  assert.notEqual(groupClientKey('2001:4860:4801:11::5'), groupClientKey('2001:4860:4801:10::5'));
+  assert.equal(groupClientKey('203.0.113.7'), '203.0.113.7');
+  assert.equal(groupClientKey('unknown'), 'unknown');
 });

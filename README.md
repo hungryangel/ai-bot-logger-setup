@@ -17,7 +17,7 @@ When it finishes, it also generates the **monitoring screen (a single HTML file)
 
 - Landing + open-source page — https://hungryangel.github.io/ai-bot-logger-setup/
 - Repository — https://github.com/hungryangel/ai-bot-logger-setup
-- Release — https://github.com/hungryangel/ai-bot-logger-setup/releases/tag/v0.5.1
+- Release — https://github.com/hungryangel/ai-bot-logger-setup/releases/tag/v0.5.2
 - Monitoring screen (sample) — https://hungryangel.github.io/ai-bot-logger-setup/demo/bot-monitor.html
 
 <p align="center">
@@ -55,7 +55,7 @@ An SEO/GEO checker such as `claude-seo` takes the baseline **before** the fix an
 | Install receipt | `apex 200 / www 308 not collected / 1 test request received / OAI-SearchBot 2 visits` |
 | Baseline file | `baseline.json` — the only reference for the comparison 7 days later |
 | Receiver (when you have none) | `templates/cloudflare-receiver/` — a free Worker + D1 + 6-hour cron, deployed to your account in a minute |
-| Monitoring screen | `templates/mini-app/bot-monitor.html` — a single HTML file that is done once 3 config values are replaced (v0.5.1) |
+| Monitoring screen | `templates/mini-app/bot-monitor.html` — a single HTML file that is done once 3 config values are replaced (v0.5.2) |
 
 ## Two tracks
 
@@ -100,8 +100,9 @@ grep -c '{{' velnoc-bot-monitor.html     # must be 0
 - **What it shows** — the AI citation headline (split into verified / outside range / not checked / not verifiable), training and traditional search on separate lines, visits per bot, a 7-day bar, and a copyable **activity receipt**.
 - **What it does not show** — summed purposes, per-page rankings, 403/429 blocks, hostile probes (`/.env` scans): the receiver stores no paths and no status codes, so the screen does not invent the missing numbers.
 - **Before connection** — the screen opens in `Sample · Not connected`: every card carries a `Sample` badge and a "not real records" banner. A sample is never made to look like a measurement.
-- **Sample / Live** — a `Sample / Live` switch reads either the built-in sample or a connected receiver. You can enter the receiver address and site slug on the screen itself; they stay only in that browser's local storage, and the file is not modified.
-- **Token** — never embedded in the HTML. You paste it once on the screen and it stays only in that device's browser storage.
+- **Sample / Live** — a `Sample / Live` switch reads either the built-in sample or a connected receiver. You can enter the receiver address and site slug on the screen itself; they stay only in that browser session, and the file is not modified.
+- **Token** — never embedded in the HTML. You paste it once on the screen; it is kept in `sessionStorage` under the exact HTTPS origin, refused for plain-HTTP addresses, and deleted when the address changes, public mode is switched on, or the connection is cleared. Public mode never sends an `Authorization` header.
+- **Language** — EN/KO switch, and every count is computed from the registry, so both languages say the same numbers (25 · 11 · 14 · 8).
 - **To read it from a browser** — add the page's origin to the receiver's `READ_CORS_ORIGINS` (exact match only, `*` is not allowed). Off by default.
 - **Environment** — in a place where outbound network is blocked, such as a mini-app screen inside the Pickle app, it cannot reach the API and stays `Sample · Not connected` (it does not invent numbers). In a normal browser or on static hosting it runs as is.
 
@@ -142,9 +143,9 @@ The same prompt is generated for you, with your own address filled in, by the wi
 
 | Group | Meaning | Bots |
 | --- | --- | --- |
-| **AI citation** | AI answers reading the page right now | OAI-SearchBot · ChatGPT-User · Claude-SearchBot · Claude-User · PerplexityBot · Perplexity-User · MistralAI-User · **Yeti** · GrokBot · YouBot · Google-CloudVertexBot · Shap-User (relay) |
+| **AI citation** | AI answers reading the page right now | OAI-SearchBot · ChatGPT-User · Claude-SearchBot · Claude-User · PerplexityBot · Perplexity-User · MistralAI-User · GrokBot · YouBot · Google-CloudVertexBot · Shap-User (relay) |
 | Training | Collection for model training. Not tied to today's answers | GPTBot · ClaudeBot · Meta-ExternalAgent · cohere-ai · AI2Bot · DeepSeekBot · Bytespider · QwenBot |
-| Traditional search | Index material | Googlebot · bingbot · Applebot |
+| Traditional search | Index material | Googlebot · bingbot · Applebot · **Yeti** |
 | Excluded | Ad collection, previews | Ads-Naver · Blueno |
 
 The report leads with **citation bots** and shows training on its own line. It never builds a combined figure like "12 AI visits."
@@ -174,7 +175,7 @@ The other fourteen — ClaudeBot, Claude-SearchBot, Claude-User, MistralAI-User,
 
 ## What it can and cannot audit
 
-**What v0.5.1 can audit:** bot identification, official-IP verification for bots with a public feed, 0 visits vs blocked (403/429), and robots allowed/blocked via `check_access.sh`.
+**What v0.5.2 can audit:** bot identification, official-IP verification for bots with a public feed, 0 visits vs blocked (403/429), robots allowed/blocked via `check_access.sh`, and — new in 0.5.2 — **whether a day was actually closed**. A 0 is only a confirmed zero on a day the receiver filled every 6-hour cron slot *and* that site's collection path actually ran that day (a visit was received), with nothing rejected. A day with heartbeats only is `receiver_alive` (*no collection evidence*), an unclosed day (installed mid-day, a missed cron, today) is *unknown*, and neither is ever shown as 0.
 
 **What it cannot audit:** intrusion detection, hostile-probe separation, page-level coverage, or WAF analysis — the receiver stores no paths and no status codes.
 
@@ -222,8 +223,8 @@ scripts/test_*.sh        regression tests (offline fixtures + SSRF blocking coun
 references/guides.md     Drain, middleware, Worker, nginx snippets + receiver auth + rollback
 references/report.md     report and dashboard formats, and sentence rules
 references/bot-purposes.json, bot-tokens.tsv   25 bot types by purpose
-templates/cloudflare-receiver/   free receiver, database, 6-hour cron (Worker + D1, npm test 63)
-templates/mini-app/            single-file monitoring screen + 23 tests (0 external dependencies)
+templates/cloudflare-receiver/   free receiver, database, 6-hour cron (Worker + D1, npm test 95)
+templates/mini-app/            single-file monitoring screen + 40 tests (0 external dependencies)
 docs/index.html               landing + open-source page (GitHub Pages root)
 docs/demo/bot-monitor.html    the demo screen in its pre-connection "Sample · Not connected" state
 examples/baseline.velnoc.com.json             a real site's baseline example — public information only, traffic null
@@ -235,13 +236,13 @@ examples/baseline.velnoc.com.json             a real site's baseline example —
 | --- | --- |
 | `test_detect_stack.sh` | 37/37 (14 verdicts + 15 SSRF blocks + 5 SSRF allows + 3 redirect bypasses); 40/40 including `--live` |
 | `test_check_access.sh` | 17/17 (robots, coverage, 403 · 9 + SSRF, sitemap guards · 7 + JSON · 1) |
-| Receiver `npm test` | **63/63** — 56 receiver (including 4 read-API CORS, 5 for the expanded bot registry, and 5 for public-read exact-match + rate limiting) + 7 real-SQLite parity (Node 22.11.0). Without `--experimental-sqlite`, 56 pass and 7 skip; with the flag, 63/63 |
-| Monitoring template `npm test` | **23/23** — static (0 external requests, 0 XSS sinks, placeholders) · model (real receiver response compatibility, per-purpose separation, trend gaps) · edges (sample, schema, HTTP, hostile strings) |
-| Total | **140 tests, all passing** (2026-12-11, Node 22.11.0 + `--experimental-sqlite`) |
+| Receiver `npm test` | **95/95** — 76 receiver (auth, privacy, verification states, honest day-closing: heartbeat-only days stay `receiver_alive`, windowed/partial days never `confirmed_zero`, cron-slot heartbeats, a single aggregate query so an ingest racing the read can never yield `complete` + `confirmed_zero`, 4-query read budget) + 9 real-SQLite parity (`node:sqlite`) + 10 doc↔code contract (collector regex covers all 25 bot types, documented Vector example sends the receiver's secret header and body, the documented request body is accepted as 202) |
+| Monitoring template `npm test` | **40/40** — static (0 external requests, 0 XSS sinks, placeholders) · model (real receiver response compatibility, per-purpose separation, trend gaps) · edges (sample, schema, HTTP, hostile strings) · registry counts · EN/KO · token binding · `not_closed`/`receiver_alive` · API→model→receipt race check (no confirmed zero while an ingest races the read) · v0.5.1 `localStorage` key purge |
+| Total | **189 tests, all passing** (2026-12-11, Node 24.24.0) |
 | Receiver runtime | wrangler 4.172.1 / workerd locally — `/health` 200 · POST without a secret 401 · `self_test` 200 `qa_test` · 20KB 413 · cron loads 8 feeds · read 200 `private, no-store` · `verified_bot` after cron |
 | `--live` | `velnoc.com` (vercel, www 308), `wordpress.org` (nginx), `github.com`, a domain that does not exist |
 
-Re-run on 2026-12-11 (Node 22.11.0, `node --experimental-sqlite --test`): 37 + 17 + 63 + 23 = **140/140**.
+Re-run on 2026-12-11 (Node 24.24.0): 37 + 17 + 95 + 40 = **189/189**.
 
 ## License
 

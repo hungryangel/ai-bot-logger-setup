@@ -15,7 +15,7 @@ URL 하나만 넣으면 무엇으로 만든 사이트인지 스스로 알아내�
 
 - 체험 + 오픈소스 안내 페이지 — https://hungryangel.github.io/ai-bot-logger-setup/
 - 저장소 — https://github.com/hungryangel/ai-bot-logger-setup
-- 릴리스 — https://github.com/hungryangel/ai-bot-logger-setup/releases/tag/v0.5.1
+- 릴리스 — https://github.com/hungryangel/ai-bot-logger-setup/releases/tag/v0.5.2
 - 모니터링 화면 체험(샘플) — https://hungryangel.github.io/ai-bot-logger-setup/demo/bot-monitor.html
 
 <p align="center">
@@ -53,7 +53,7 @@ URL 하나만 넣으면 무엇으로 만든 사이트인지 스스로 알아내�
 | 설치 영수증 | `apex 200 / www 308 미수집 / 시험 1건 수신 / OAI-SearchBot 2건` |
 | 기준선 파일 | `baseline.json` — 7일 뒤 비교의 유일한 기준 |
 | 수신기(없을 때) | `templates/cloudflare-receiver/` — 무료 Worker+D1+6시간 크론을 그 계정에 1분 배포 |
-| 모니터링 화면 | `templates/mini-app/bot-monitor.html` — 설정 3값만 치환하면 끝나는 단일 HTML (v0.5.1)
+| 모니터링 화면 | `templates/mini-app/bot-monitor.html` — 설정 3값만 치환하면 끝나는 단일 HTML (v0.5.2)
 
 ## 두 트랙
 
@@ -98,17 +98,19 @@ grep -c '{{' velnoc-bot-monitor.html     # 0 이어야 한다
 - **보여 주는 것** — AI 인용용 헤드라인(검증됨/대역 밖/검증 못 함/검증 수단 없음 분리), 학습용·전통검색 다른 줄, 봇별 방문, 7일 막대, 복사되는 **작업 기록 요약(Activity receipt)**.
 - **보여 주지 않는 것** — 목적 합산, 페이지별 순위, 403/429 차단, 적대적 접근(`/.env` 스캔) — 수신기가 경로·상태코드를 저장하지 않는다. 그래서 화면이 “없는 숫자”를 만들지 않는다.
 - **연결 전** — 모든 카드에 `샘플` 배지와 “실제 기록 아님” 배너. 샘플을 실측처럼 보이게 두지 않는다.
-- **토큰** — HTML에 심지 않는다. 화면에서 한 번 붙여넣고 그 기기 브라우저 저장소에만 남긴다.
+- **토큰** — HTML에 심지 않는다. 화면에서 한 번 붙여넣고 `sessionStorage`의 **그 HTTPS 주소별 키**에만 남긴다. `http://` 주소는 받지 않고, 주소 변경·공개 전환·연결 해제 때 즉시 지운다.
 - **브라우저에서 읽으려면** — 수신기 `READ_CORS_ORIGINS`에 그 페이지의 출처를 넣는다(정확히 일치만, `*` 불가). 기본은 꺼짐.
+- **0건의 뜻** — 수신기가 그날 6시간 크론 **칸**을 모두 채우고 **그 사이트의 수집 경로가 그날 실제로 돌았다는 증거(수집 건수)**가 있으며 거절한 줄이 없을 때만 그날의 0을 **확정 0**으로 쓴다. 하트비트만 있는 날은 `수집 미확인(receiver_alive)`, 설치한 날·크론을 놓친 날·아직 끝나지 않은 오늘은 `미마감(not_closed)`이고, 그 0은 0이 아니라 **모름**이다.
+- **공개 읽기(무인증)** — 기본은 꺼짐. 켜면 최근 7일 고정 창만 돌려주고(분당 20회, 60초 데이터센터 캐시), 무엇보다 **무료 한도는 계정 단위**라 사이트 전체 라우트 수집기와 같은 계정에서 켜면 수집까지 멈출 수 있다. 같은 계정에서는 켜지 않고, 수집기 라우트는 fail open으로 둔다.
 - **환경** — 피클 앱의 미니앱 화면처럼 외부 네트워크가 막힌 곳에서는 API에 직접 닿지 않아 `샘플 · 미연결`로 남는다(거짓 숫자를 만들지 않는다). 일반 브라우저·정적 호스팅에서는 그대로 돈다.
 
 ## 봇은 목적이 다르다 — 합치면 뜻이 없다
 
 | 그룹 | 뜻 | 봇 |
 | --- | --- | --- |
-| **AI 인용용** | 지금 AI 답변이 페이지를 읽으러 온다 | OAI-SearchBot · ChatGPT-User · Claude-SearchBot · Claude-User · PerplexityBot · Perplexity-User · MistralAI-User · **Yeti** · GrokBot · YouBot · Google-CloudVertexBot · Shap-User(중계) |
+| **AI 인용용** | 지금 AI 답변이 페이지를 읽으러 온다 | OAI-SearchBot · ChatGPT-User · Claude-SearchBot · Claude-User · PerplexityBot · Perplexity-User · MistralAI-User · GrokBot · YouBot · Google-CloudVertexBot · Shap-User(중계) |
 | 학습용 | 모델 학습용 수집. 오늘의 인용과 직접 연결되지 않는다 | GPTBot · ClaudeBot · Meta-ExternalAgent · cohere-ai · AI2Bot · DeepSeekBot · Bytespider · QwenBot |
-| 전통 검색 | 인덱스 재료 | Googlebot · bingbot · Applebot |
+| 전통 검색 | 인덱스 재료 | Googlebot · bingbot · Applebot · **Yeti** |
 | 집계 제외 | 광고 수집·미리보기 | Ads-Naver · Blueno |
 
 리포트는 **인용용을 헤드라인**으로, 학습용을 별도 줄로 쓴다. `AI 방문 12건` 같은 합산은 만들지 않는다.
@@ -168,8 +170,8 @@ scripts/test_*.sh        회귀 시험 (오프라인 픽스처 + SSRF 차단 반
 references/guides.md     Drain·middleware·Worker·nginx 스니펫 + 수신기 인증 + 원복
 references/report.md     리포트·대시보드 양식과 문장 규칙
 references/bot-purposes.json, bot-tokens.tsv   25종 목적 분류
-templates/cloudflare-receiver/   무료 수신기·DB·6시간 크론 (Worker + D1, npm test 63)
-templates/mini-app/            모니터링 단일 HTML + 시험 23 (외부 의존 0)
+templates/cloudflare-receiver/   무료 수신기·DB·6시간 크론 (Worker + D1, npm test 95)
+templates/mini-app/            모니터링 단일 HTML + 시험 40 (외부 의존 0)
 docs/index.html               체험 + 오픈소스 통합 안내 페이지 (GitHub Pages 루트)
 docs/demo/bot-monitor.html    연결 전 '샘플 · 미연결' 상태 그대로의 체험 화면
 examples/baseline.velnoc.com.json              실제 사이트 기준선 예시 — 공개 정보만, 트래픽은 null
@@ -181,13 +183,13 @@ examples/baseline.velnoc.com.json              실제 사이트 기준선 예시
 | --- | --- |
 | `test_detect_stack.sh` | 37/37 통과 (판정 14 + SSRF 차단 15 + SSRF 허용 5 + 리다이렉트 우회 3) `--live` 포함 40/40 |
 | `test_check_access.sh` | 17/17 통과 (robots·커버리지·403 9 + SSRF·sitemap 가드 7 + JSON 1) |
-| 수신기 `npm test` | **63/63** — 수신기 56(읽기 API CORS 4 + 확장 봇 레지스트리 5 + 공개 읽기 정확 일치·속도 제한 5 포함) + 진짜 SQLite 파리티 7 (Node 22.11.0). `--experimental-sqlite` 없이 56 통과·7 skip, 플래그를 주면 63/63 |
-| 모니터링 템플릿 `npm test` | **23/23** — 정적(외부 요청 0·XSS 싱크 0·플레이스홀더)·모델(실제 수신기 응답 호환·목적별 분리·추이 구멍)·경계(샘플·스키마·HTTP·적대 문자열) |
-| 합계 | **140개 시험 전수 통과** (2026-12-11, Node 22.11.0 + `--experimental-sqlite`) |
+| 수신기 `npm test` | **95/95** — 수신기 76(인증·개인정보 미저장·검증 4상태·정직한 마감: 하트비트만 있는 날은 `receiver_alive`, 부분/미마감 날은 `confirmed_zero` 금지, 크론 칸 하트비트, 조회 중 수집이 끼어드는 경합에서도 `complete`+`confirmed_zero` 불가, 읽기 질의 4회 고정) + 진짜 SQLite 파리티 9 + 문서↔코드 계약 10(수집기 정규식이 판정 25종을 모두 잡는지·문서의 Vector 예제가 수신기 시크릿 헤더와 계약 몸통을 보내는지·문서 예제 몸통이 실제로 202로 집계되는지) |
+| 모니터링 템플릿 `npm test` | **40/40** — 정적·모델·경계 + 레지스트리 산출값·EN/KO 동기화·토큰 origin 결박·`not_closed`/`receiver_alive`·API→모델→영수증 경합 확인(조회 중 수집이 끼어도 확정 0 없음)·v0.5.1 localStorage 열쇠 정리·미수집 표시 |
+| 합계 | **189개 시험 전수 통과** (2026-12-11, Node 24.24.0) |
 | 수신기 실런타임 | wrangler 4.172.1/workerd 로컬 — `/health` 200 · 무시크릿 POST 401 · `self_test` 200 `qa_test` · 20KB 413 · 크론이 피드 8종 적재 · 읽기 200 `private, no-store` · 크론 뒤 `verified_bot` |
 | `--live` | `velnoc.com`(vercel, www 308), `wordpress.org`(nginx), `github.com`, 없는 도메인 |
 
-2026-12-11 재실행(Node 22.11.0, `node --experimental-sqlite --test`): 37 + 17 + 63 + 23 = **140/140**.
+2026-12-11 재실행(Node 24.24.0): 37 + 17 + 95 + 40 = **189/189**.
 
 ## 라이선스
 

@@ -31,5 +31,7 @@ database_id = "REPLACE_WITH_D1_DATABASE_ID"
 #                                           # 예: "https://velnoc.com,https://내PC이름.local:8080" — 정확히 일치만, '*' 불가
 # PUBLIC_READ_SITES = ""                    # 토큰 없이 집계를 공개할 slug (예: "velnoc-com"). 기본 꺼짐
 #                                           # 목록 밖 slug는 401, 틀린 토큰은 403. 수집 문과는 무관
-# PUBLIC_READ_RATE_LIMIT = "60"             # 공개 읽기 IP당 분당 허용 요청 수. 넘으면 429 + Retry-After
+# PUBLIC_READ_RATE_LIMIT = "20"             # 공개 읽기 IP당 분당 허용 요청 수(IPv6는 /64). 넘으면 429 + Retry-After
 #                                           # 토큰 조회는 세지 않는다. "0"/"off"면 끔
+# PUBLIC_READ_CACHE_SECONDS = "60"          # 허용된 무인증 200만 데이터센터 내부 캐시. "0"/"off"면 끔
+# EXPECTED_CRON_BEATS_PER_DAY = "4"          # 6시간 크론이 하루에 도는 횟수 — 그날 마감(complete)의 근거

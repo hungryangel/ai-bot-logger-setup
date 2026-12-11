@@ -10,6 +10,11 @@
 
 export const FEED_TTL_HOURS = 24;
 
+// 정적 스냅샷의 신뢰기한 — 코드에 박힌 목록은 크론이 갱신해 주지 않는다.
+// 그 사실을 숨기지 않는다: as_of + 이 기간을 넘기면 그 피드는 'expired'가 되고
+// 그 피드로만 검증하던 봇은 not_checked로 내려간다(추측으로 verified라고 하지 않는다).
+export const STATIC_FEED_TRUST_HOURS = 24 * 14; // 14일
+
 export const REMOTE_FEEDS = [
   { provider: 'openai-gptbot', url: 'https://openai.com/gptbot.json', label: 'OpenAI GPTBot' },
   { provider: 'openai-searchbot', url: 'https://openai.com/searchbot.json', label: 'OpenAI OAI-SearchBot' },
@@ -33,6 +38,15 @@ export const NAVER_YETI_CIDRS = [
   '211.249.46.24/29', '211.249.46.32/27', '211.249.46.64/26', '211.249.46.128/26',
   '211.249.46.192/28', '211.249.46.208/29', '211.249.46.216/30', '211.249.46.220/32',
 ];
+
+/**
+ * 정적 피드의 만료 시각 — 스냅샷을 받은 날(as_of) + 신뢰기한.
+ * 크론이 다시 돌아도 이 값을 늘리지 않는다(늘리면 영원히 'fresh'가 되어 거짓 검증이 된다).
+ */
+export function staticFeedExpiresAt(asOfYmd, trustHours = STATIC_FEED_TRUST_HOURS) {
+  if (typeof asOfYmd !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(asOfYmd)) return null;
+  return new Date(Date.parse(`${asOfYmd}T00:00:00.000Z`) + trustHours * 3600000).toISOString();
+}
 
 export const STATIC_FEEDS = [
   {

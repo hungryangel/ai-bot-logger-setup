@@ -334,13 +334,14 @@ footer b{color:var(--ink-3)}
         </svg>
       </div>
       <div style="min-width:0">
-        <p class="eyebrow">AI bot visit log</p>
+        <p class="eyebrow" data-i18n="eyebrow">AI bot visit log</p>
         <h1 id="siteName">{{SITE_NAME}}</h1>
         <p class="sub" id="siteSub">Receiver aggregates · separated by purpose</p>
       </div>
     </div>
     <div class="top-actions">
       <span class="badge setup" id="stateBadge" role="status" aria-live="polite"><i class="led"></i><span id="stateBadgeText">Checking</span></span>
+      <button class="ghost" id="langBtn" type="button" aria-label="Switch language">한국어</button>
       <button class="ghost" id="refreshBtn" type="button">Refresh</button>
     </div>
   </header>
@@ -361,7 +362,7 @@ footer b{color:var(--ink-3)}
 
   <section class="card setup-panel" id="setupPanel" hidden>
     <h2 id="setupTitle">Not connected to a receiver yet</h2>
-    <p id="setupLead">Two ways to connect: type the receiver address here (it stays in this browser), or fill the config slots in the file before publishing. Until a receiver answers, every number shown is a <b>sample</b>.</p>
+    <p id="setupLead" data-i18n="setup.lead">Two ways to connect: type the receiver address here (it stays in this browser session), or fill the config slots in the file before publishing. Until a receiver answers, every number shown is a sample.</p>
     <ol id="setupSteps"></ol>
     <div class="tokenrow">
       <input id="endpointInput" type="text" inputmode="url" autocomplete="off" spellcheck="false" aria-label="Receiver base address" placeholder="Receiver base address, no trailing slash">
@@ -369,13 +370,14 @@ footer b{color:var(--ink-3)}
       <button class="ghost pri" id="connSave" type="button">Use this address</button>
       <button class="ghost" id="connClear" type="button" hidden>Clear address</button>
     </div>
-    <label class="chk"><input id="publicChk" type="checkbox"> <span>Public read address — no token needed</span></label>
+    <label class="chk"><input id="publicChk" type="checkbox"> <span data-i18n="setup.public">Public read address — no token needed</span></label>
     <div class="tokenrow">
       <input id="tokenInput" type="password" autocomplete="off" spellcheck="false" aria-label="Receiver read token (READ_API_TOKEN)" placeholder="Paste read token (READ_API_TOKEN)">
       <button class="ghost pri" id="tokenSave" type="button">Save token and connect</button>
       <button class="ghost" id="tokenClear" type="button" hidden>Clear token</button>
     </div>
-    <p class="hintline">The address, the token, and the mode stay in this device's browser only, and requests go to the address you typed and nowhere else. The token is never printed in the receipt or shared copy.</p>
+    <p class="hintline" data-i18n="setup.hint">The address, the token, and the mode stay in this device's browser only, and requests go to the address you typed and nowhere else. The token is never printed in the receipt or shared copy.</p>
+    <p class="hintline" id="demoNote" hidden></p>
     <div class="tokenrow">
       <button class="ghost" id="sampleBtn" type="button">View the sample screen</button>
     </div>
@@ -393,7 +395,7 @@ footer b{color:var(--ink-3)}
 
   <section class="card hero" id="heroPanel" hidden>
     <div>
-      <span class="kicker">Citation <span class="flag" id="heroFlag" hidden>Sample</span></span>
+      <span class="kicker"><span data-i18n="hero.kicker">Citation</span> <span class="flag" id="heroFlag" data-i18n="flag.sample" hidden>Sample</span></span>
       <div class="big"><b id="heroVisits">0</b><small>visits<span id="heroBots"></span></small></div>
       <p class="hero-sub" id="heroSub"></p>
       <p class="hero-prev" id="heroPrev"></p>
@@ -404,15 +406,15 @@ footer b{color:var(--ink-3)}
 
   <section id="groupSection" hidden>
     <div class="sec-head">
-      <h2>By purpose <span class="flag" id="groupFlag" hidden>Sample</span></h2>
-      <span class="hint">Bar vs. the largest line · never summed</span>
+      <h2><span data-i18n="purpose.title">By purpose</span> <span class="flag" id="groupFlag" data-i18n="flag.sample" hidden>Sample</span></h2>
+      <span class="hint" data-i18n="purpose.hint">Bar vs. the largest line · never summed</span>
     </div>
     <div class="card gtable" id="groupTable"></div>
   </section>
 
   <section id="botSection" hidden>
     <div class="sec-head">
-      <h2>Visits by bot <span class="flag" id="botFlag" hidden>Sample</span></h2>
+      <h2><span data-i18n="bots.title">Visits by bot</span> <span class="flag" id="botFlag" data-i18n="flag.sample" hidden>Sample</span></h2>
       <span class="hint" id="botHint"></span>
     </div>
     <div class="card blist" id="botList"></div>
@@ -420,52 +422,52 @@ footer b{color:var(--ink-3)}
 
   <section id="trendSection" hidden>
     <div class="sec-head">
-      <h2>Last 7 days <span class="flag" id="trendFlag" hidden>Sample</span></h2>
-      <span class="hint">Citation and training, separately</span>
+      <h2><span data-i18n="trend.title">Last 7 days</span> <span class="flag" id="trendFlag" data-i18n="flag.sample" hidden>Sample</span></h2>
+      <span class="hint" data-i18n="trend.hint">Citation and training, separately</span>
     </div>
     <div class="card chart" id="trendCard"></div>
   </section>
 
   <section id="receiptSection" hidden>
     <div class="sec-head">
-      <h2>Activity receipt <span class="flag" id="receiptFlag" hidden>Sample</span></h2>
-      <span class="hint">Copy or save it and send it as-is</span>
+      <h2><span data-i18n="receipt.title">Activity receipt</span> <span class="flag" id="receiptFlag" data-i18n="flag.sample" hidden>Sample</span></h2>
+      <span class="hint" data-i18n="receipt.hint">Copy or save it and send it as-is</span>
     </div>
     <div class="receipt" id="receiptCard"></div>
     <div class="receipt-actions" id="receiptActions"></div>
-    <p class="notprove">A summary for reference — unsigned, so it is not an official certificate. It records which bots visited, when, and — only for bots that publish a public IP feed — whether the visit matched the official range. It does not show human conversions, citation in a specific AI answer, or page-level coverage. The 8 types with no feed (Claude, Mistral, Applebot, Meta, Cohere, AI2) are always shown as Not verifiable.</p>
+    <p class="notprove" data-i18n="receipt.note">A summary for reference — unsigned, so it is not an official certificate. It records which bots visited, when, and — only for bots that publish a public IP feed — whether the visit matched the official range.</p>
   </section>
 
   <section id="auditSection" hidden>
     <div class="sec-head">
-      <h2>Access audit</h2>
-      <span class="hint">What this screen can and cannot check</span>
+      <h2 data-i18n="audit.title">Access audit</h2>
+      <span class="hint" data-i18n="audit.hint">What this screen can and cannot check</span>
     </div>
     <div class="card audit" id="auditCard">
-      <div class="arow"><div><b>robots.txt</b><p>Not read by this screen. Run check_access.sh with --seen for the robots verdict: which of the 25 bot types are allowed or blocked.</p></div><span class="astate">See diagnosis</span></div>
-      <div class="arow"><div><b>Blocked (403 / 429)</b><p>Not recorded by this receiver — it stores no status codes. Blocked is a different event from 0 visits.</p></div><span class="astate">Not recorded</span></div>
-      <div class="arow"><div><b>0 visits</b><p>Means &ldquo;not yet arrived&rdquo;, not &ldquo;blocked&rdquo;. A site with 0 citation visits may simply have no crawler traffic yet.</p></div><span class="astate">Not blocked</span></div>
-      <div class="arow"><div><b>IP verification coverage</b><p>11 of the 25 bot types have a public feed (OpenAI, Perplexity, Google, Bing, Naver). The other 14 — ClaudeBot, Claude-SearchBot, Claude-User, MistralAI-User, Applebot, Meta-ExternalAgent, cohere-ai, AI2Bot, DeepSeekBot, Bytespider, QwenBot, GrokBot, YouBot, Shap-User — publish no feed, so their visits stay not_verifiable.</p></div><span class="astate">11 of 25</span></div>
-      <div class="arow"><div><b>www redirect scope</b><p>Visits arriving via www can be missed when www redirects to apex. The receiver does not see the redirect itself.</p></div><span class="astate">Out of view</span></div>
+      <div class="arow"><div><b data-i18n="audit.robots.t">robots.txt</b><p data-i18n="audit.robots.b">Not read by this screen. Run check_access.sh with --seen for the robots verdict.</p></div><span class="astate" data-i18n="audit.robots.s">See diagnosis</span></div>
+      <div class="arow"><div><b data-i18n="audit.blocked.t">Blocked (403 / 429)</b><p data-i18n="audit.blocked.b">Not recorded by this receiver — it stores no status codes. Blocked is a different event from 0 visits.</p></div><span class="astate" data-i18n="audit.blocked.s">Not recorded</span></div>
+      <div class="arow"><div><b data-i18n="audit.zero.t">0 visits</b><p data-i18n="audit.zero.b">Means “not yet arrived”, not “blocked”.</p></div><span class="astate" data-i18n="audit.zero.s">Not blocked</span></div>
+      <div class="arow"><div><b data-i18n="audit.ip.t">IP verification coverage</b><p data-i18n="audit.ip.b">Only bots with a public IP feed can be checked.</p></div><span class="astate" data-i18n="audit.ip.s">11 of 25</span></div>
+      <div class="arow"><div><b data-i18n="audit.www.t">www redirect scope</b><p data-i18n="audit.www.b">Visits arriving via www can be missed when www redirects to apex.</p></div><span class="astate" data-i18n="audit.www.s">Out of view</span></div>
     </div>
   </section>
 
   <section id="benchSection">
     <div class="sec-head">
-      <h2>Benchmark <span class="flag" id="benchFlag">Opt-in · off</span></h2>
-      <span class="hint">Aggregated, anonymous — never required</span>
+      <h2><span data-i18n="bench.title">Benchmark</span> <span class="flag" id="benchFlag">Opt-in · off</span></h2>
+      <span class="hint" data-i18n="bench.hint">Aggregated, anonymous — never required</span>
     </div>
     <div class="card bench">
-      <p>Sharing aggregated, anonymous bot-traffic statistics unlocks a comparison of your site against the global median for sites on the same stack. It is off by default, shares no domains, raw IPs, user agents, or paths, and never gates any feature on this screen.</p>
-      <p id="benchPreview" hidden>Preview: with opt-in on, this card would show your citation visits next to the global median. Nothing is sent from this file — it makes no network requests.</p>
+      <p data-i18n="bench.body">Sharing aggregated, anonymous bot-traffic statistics unlocks a comparison of your site against the global median.</p>
+      <p id="benchPreview" hidden data-i18n="bench.preview">Preview: with opt-in on, this card would show your citation visits next to the global median. Nothing is sent from this file — it makes no network requests.</p>
       <button class="ghost" id="benchToggle" type="button" aria-expanded="false">Turn preview on</button>
     </div>
   </section>
 
   <footer>
-    <p><b>What this receiver does not store</b> — raw IP addresses, raw user agents, visit paths, or query strings. Only <b>counts</b> by site, date, bot, purpose, and verification state remain. That is why this screen has no per-page ranking and no 403/429 block counts.</p>
-    <p style="margin-top:6px"><b>How to read it</b> — 'Verified' means the visitor is inside the bot's official IP range; 'Outside range' means it claims to be that bot but the range does not match. Only bots with a public IP feed can be checked at all: 11 of the 25 types have one, and the other 14 (Claude, Mistral, Applebot, Meta, Cohere, AI2, DeepSeek, Bytespider, Qwen, Grok, YouBot, Shap-User) are always 'Not verifiable'. A relay agent (Shap-User, via Parallel) says a relay came — never which model asked. 0 visits means 'not yet arrived', which is different from blocked.</p>
-    <p style="margin-top:6px"><b>What it does not show</b> — hostile probing (<b class="mono">/.env</b> and <b class="mono">/wp-admin</b> scans) and 403/429 blocks are not counted separately by this receiver. That is the cost of not storing raw paths; those two questions are answered by <b class="mono">check_access.sh --seen</b> and your WAF logs.</p>
+    <p><b data-i18n="footer.storeT">What this receiver does not store</b><span data-i18n="footer.storeB"> — raw IP addresses, raw user agents, visit paths, or query strings. Only counts by site, date, bot, purpose, and verification state remain.</span></p>
+    <p style="margin-top:6px"><b data-i18n="footer.readT">How to read it</b><span data-i18n="footer.readB"> — “Verified” means the visitor is inside the bot’s official IP range; “Outside range” means it claims to be that bot but the range does not match.</span></p>
+    <p style="margin-top:6px"><b data-i18n="footer.notShowT">What it does not show</b><span data-i18n="footer.notShowB"> — hostile probing and 403/429 blocks are not counted separately by this receiver.</span></p>
   </footer>
 </div>
 
@@ -495,64 +497,444 @@ var BotMonitorModel = (function () {
 
   // Five purpose groups — same order and ids as the receiver (PURPOSE_LABELS). Never summed.
   var GROUPS = [
-    { id: 'ai_citation', label: 'Citation', short: 'Citation', tone: 'cite', note: 'Visits where an AI answer is reading the page right now.' },
-    { id: 'training', label: 'Training', short: 'Training', tone: 'train', note: 'Model training data collection. Not directly connected to today\'s citations.' },
-    { id: 'search_engine', label: 'Traditional Search', short: 'Search', tone: 'search', note: 'Google, Bing, and Apple indexes. Not counted as AI bots.' },
-    { id: 'excluded', label: 'Excluded', short: 'Excluded', tone: 'faint', note: 'Ad collection and link previews.' },
-    { id: 'unknown', label: 'Unknown', short: 'Unknown', tone: 'faint', note: 'A user agent outside the 25 classified bots.' }
+    { id: 'ai_citation', label: 'Citation', ko: 'AI 인용', short: 'Citation', tone: 'cite', note: 'Visits where an AI answer is reading the page right now.' },
+    { id: 'training', label: 'Training', ko: '학습용', short: 'Training', tone: 'train', note: 'Model training data collection. Not directly connected to today\'s citations.' },
+    { id: 'search_engine', label: 'Traditional Search', ko: '전통 검색', short: 'Search', tone: 'search', note: 'Google, Bing, Apple, and Naver indexes. Not counted as AI bots.' },
+    { id: 'excluded', label: 'Excluded', ko: '집계 제외', short: 'Excluded', tone: 'faint', note: 'Ad collection and link previews.' },
+    { id: 'unknown', label: 'Unknown', ko: '미등록', short: 'Unknown', tone: 'faint', note: 'A user agent outside the 25 classified bots.' }
   ];
   var GROUP_INDEX = {};
   GROUPS.forEach(function (g) { GROUP_INDEX[g.id] = g; });
 
   var VERIFICATIONS = [
-    { id: 'verified_bot', label: 'Verified', tone: 'on' },
-    { id: 'unverified', label: 'Outside range', tone: 'off' },
-    { id: 'not_checked', label: 'Not checked', tone: 'dash' },
-    { id: 'not_verifiable', label: 'Not verifiable', tone: 'dash' }
+    { id: 'verified_bot', label: 'Verified', ko: '검증됨', tone: 'on' },
+    { id: 'unverified', label: 'Outside range', ko: '대역 밖', tone: 'off' },
+    { id: 'not_checked', label: 'Not checked', ko: '검증 못 함', tone: 'dash' },
+    { id: 'not_verifiable', label: 'Not verifiable', ko: '검증 수단 없음', tone: 'dash' }
   ];
 
-  // Same 26 entries as the receiver src/bots.mjs (25 classified + CCBot for reference).
-  // An id not listed here is used as its own name.
-  var BOTS = {
-    gptbot: { name: 'GPTBot', vendor: 'OpenAI' },
-    oai_searchbot: { name: 'OAI-SearchBot', vendor: 'OpenAI' },
-    chatgpt_user: { name: 'ChatGPT-User', vendor: 'OpenAI' },
-    claude_bot: { name: 'ClaudeBot', vendor: 'Anthropic' },
-    claude_searchbot: { name: 'Claude-SearchBot', vendor: 'Anthropic' },
-    claude_user: { name: 'Claude-User', vendor: 'Anthropic' },
-    perplexitybot: { name: 'PerplexityBot', vendor: 'Perplexity' },
-    perplexity_user: { name: 'Perplexity-User', vendor: 'Perplexity' },
-    mistralai_user: { name: 'MistralAI-User', vendor: 'Mistral' },
-    naver_yeti: { name: 'Yeti', vendor: 'Naver' },
-    googlebot: { name: 'Googlebot', vendor: 'Google' },
-    bingbot: { name: 'bingbot', vendor: 'Microsoft' },
-    applebot: { name: 'Applebot', vendor: 'Apple' },
-    meta_external_agent: { name: 'Meta-ExternalAgent', vendor: 'Meta' },
-    cohere_ai: { name: 'cohere-ai', vendor: 'Cohere' },
-    ai2bot: { name: 'AI2Bot', vendor: 'AI2' },
-    unknown: { name: 'Unknown UA', vendor: 'Unidentified' },
-    ads_naver: { name: 'Ads-Naver', vendor: 'Naver' },
-    blueno: { name: 'Blueno', vendor: 'Naver' },
-    ccbot: { name: 'CCBot', vendor: 'Common Crawl' },
-    bytespider: { name: 'Bytespider', vendor: 'ByteDance' },
-    // Labels only. The receiver's src/bots.mjs registry decides what is classified;
-    // these rows can appear only if that classifier starts emitting the id.
-    deepseek: { name: 'DeepSeek', vendor: 'DeepSeek' },
-    qwen: { name: 'Qwen', vendor: 'Alibaba' },
-    grok: { name: 'Grok', vendor: 'xAI' },
-    gemini: { name: 'Gemini', vendor: 'Google' },
-    youbot: { name: 'YouBot', vendor: 'You.com' },
-    shap_user: { name: 'Shap-User', vendor: 'Parallel · relay' },
-    google_cloudvertexbot: { name: 'Google-CloudVertexBot', vendor: 'Google' }
+  // Registry — the same 25 classified bots (+ CCBot for reference) as the receiver src/bots.mjs.
+  // Every count this screen prints is computed from this list (registryStats). Never type a number.
+  // feed: the receiver's ip_feeds.provider, or null when the vendor publishes no public IP list.
+  var REGISTRY = [
+    { id: 'gptbot', name: 'GPTBot', vendor: 'OpenAI', group: 'training', feed: 'openai-gptbot' },
+    { id: 'oai_searchbot', name: 'OAI-SearchBot', vendor: 'OpenAI', group: 'ai_citation', feed: 'openai-searchbot' },
+    { id: 'chatgpt_user', name: 'ChatGPT-User', vendor: 'OpenAI', group: 'ai_citation', feed: 'openai-chatgpt-user' },
+    { id: 'claude_bot', name: 'ClaudeBot', vendor: 'Anthropic', group: 'training', feed: null },
+    { id: 'claude_searchbot', name: 'Claude-SearchBot', vendor: 'Anthropic', group: 'ai_citation', feed: null },
+    { id: 'claude_user', name: 'Claude-User', vendor: 'Anthropic', group: 'ai_citation', feed: null },
+    { id: 'perplexitybot', name: 'PerplexityBot', vendor: 'Perplexity', group: 'ai_citation', feed: 'perplexity-perplexitybot' },
+    { id: 'perplexity_user', name: 'Perplexity-User', vendor: 'Perplexity', group: 'ai_citation', feed: 'perplexity-perplexity-user' },
+    { id: 'mistralai_user', name: 'MistralAI-User', vendor: 'Mistral', group: 'ai_citation', feed: null },
+    { id: 'naver_yeti', name: 'Yeti', vendor: 'Naver', group: 'search_engine', feed: 'naver-yeti' },
+    { id: 'googlebot', name: 'Googlebot', vendor: 'Google', group: 'search_engine', feed: 'google-common-crawlers' },
+    { id: 'bingbot', name: 'bingbot', vendor: 'Microsoft', group: 'search_engine', feed: 'bing-bingbot' },
+    { id: 'applebot', name: 'Applebot', vendor: 'Apple', group: 'search_engine', feed: null },
+    { id: 'meta_external_agent', name: 'Meta-ExternalAgent', vendor: 'Meta', group: 'training', feed: null },
+    { id: 'cohere_ai', name: 'cohere-ai', vendor: 'Cohere', group: 'training', feed: null },
+    { id: 'ai2bot', name: 'AI2Bot', vendor: 'AI2', group: 'training', feed: null },
+    { id: 'ads_naver', name: 'Ads-Naver', vendor: 'Naver', group: 'excluded', feed: 'naver-yeti' },
+    { id: 'blueno', name: 'Blueno', vendor: 'Naver', group: 'excluded', feed: 'naver-yeti' },
+    { id: 'deepseek', name: 'DeepSeekBot', vendor: 'DeepSeek', group: 'training', feed: null },
+    { id: 'bytespider', name: 'Bytespider', vendor: 'ByteDance', group: 'training', feed: null },
+    { id: 'qwen', name: 'QwenBot', vendor: 'Alibaba', group: 'training', feed: null },
+    { id: 'grok', name: 'GrokBot', vendor: 'xAI', group: 'ai_citation', feed: null },
+    { id: 'youbot', name: 'YouBot', vendor: 'You.com', group: 'ai_citation', feed: null },
+    { id: 'google_cloudvertexbot', name: 'Google-CloudVertexBot', vendor: 'Google', group: 'ai_citation', feed: 'google-common-crawlers' },
+    { id: 'shap_user', name: 'Shap-User', vendor: 'Parallel · relay', group: 'ai_citation', feed: null },
+    { id: 'ccbot', name: 'CCBot', vendor: 'Common Crawl', group: 'training', feed: null, watchlist: true }
+  ];
+  var BOTS = { unknown: { name: 'Unknown UA', vendor: 'Unidentified' } };
+  REGISTRY.forEach(function (b) { BOTS[b.id] = { name: b.name, vendor: b.vendor }; });
+
+  /** Registry-derived counts. The only place these numbers come from. */
+  function registryStats() {
+    var classified = REGISTRY.filter(function (b) { return !b.watchlist; });
+    var feeds = {};
+    classified.forEach(function (b) { if (b.feed) feeds[b.feed] = true; });
+    return {
+      total: classified.length,
+      verifiable: classified.filter(function (b) { return Boolean(b.feed); }).length,
+      unlinked: classified.filter(function (b) { return !b.feed; }).length,
+      feeds: Object.keys(feeds).length,
+      watchlist: REGISTRY.length - classified.length,
+      ids: classified.map(function (b) { return b.id; }),
+      unlinkedIds: classified.filter(function (b) { return !b.feed; }).map(function (b) { return b.id; }),
+      unlinkedNames: classified.filter(function (b) { return !b.feed; }).map(function (b) { return b.name; })
+    };
+  }
+  var REGISTRY_STATS = registryStats();
+
+  /* ── Language ─────────────────────────────────────────── */
+  var STRINGS = {
+    en: {
+      'eyebrow': 'AI bot visit log',
+      'refresh': 'Refresh',
+      'connection': 'Connection',
+      'lang': '한국어',
+      'langTitle': 'Switch to Korean',
+      'source.sample': 'Sample values — not a real record',
+      'source.live': 'Receiver records · {start} ~ {end} ({days} days) · never summed',
+      'source.sampleLive': 'Sample view — a receiver is connected; switch to Live to read it',
+      'source.error': 'Could not connect — the reason is below',
+      'badge.checking': 'Checking',
+      'badge.notConnected': 'Not connected',
+      'badge.loading': 'Loading',
+      'badge.live': 'Live · connected',
+      'badge.liveDelayed': 'Live · verification delayed',
+      'badge.sample': 'Sample · Not connected',
+      'badge.error': 'Connection failed',
+      'purpose.title': 'By purpose',
+      'purpose.hint': 'Bar vs. the largest line · never summed',
+      'bots.title': 'Visits by bot',
+      'bots.count': '{n} · most first',
+      'bots.empty': 'No bots recorded in this period. Check first whether a collector is attached — 0 visits and a stopped collector are different things.',
+      'bots.notCollected': 'Not collected',
+      'bots.collectorNote': '{n} of {total} bot types are not sent by this collector — they are shown as “Not collected”, not 0.',
+      'trend.title': 'Last 7 days',
+      'trend.hint': 'Citation and training, separately',
+      'trend.scale': 'scale 0–{max} visits · one bar, one day, never summed',
+      'trend.missing': 'Daily responses for {n} day(s) did not arrive. The summary above is fine, but those bars are empty (missing, not 0).',
+      'trend.ok': 'The two bars count citation and training separately. Their sum is never shown.',
+      'trend.coverage': 'Sitemap coverage — not recorded by this receiver (it stores counts only, not paths). Compare sitemap URLs with bot visits using check_access.sh.',
+      'trend.closed': 'Days closed {closed}/{target} · no collection evidence {unconfirmed} · not closed {notClosed} (a 0 on these days is not a confirmed zero).',
+      'trend.publicFixed': 'A public read returns a fixed 7-day total only — it cannot be split by day, so no daily bars are drawn.',
+      'receipt.title': 'Activity receipt',
+      'receipt.hint': 'Copy or save it and send it as-is',
+      'receipt.note': 'A summary for reference — unsigned, so it is not an official certificate. It records which bots visited, when, and — only for bots that publish a public IP feed — whether the visit matched the official range. It does not show human conversions, citation in a specific AI answer, or page-level coverage. {verifiable} of the {total} classified bot types have a public feed; the other {unlinked} are always shown as Not verifiable.',
+      'audit.title': 'Access audit',
+      'audit.hint': 'What this screen can and cannot check',
+      'audit.robots.t': 'robots.txt',
+      'audit.robots.b': 'Not read by this screen. Run check_access.sh with --seen for the robots verdict: which of the {total} bot types are allowed or blocked.',
+      'audit.robots.s': 'See diagnosis',
+      'audit.blocked.t': 'Blocked (403 / 429)',
+      'audit.blocked.b': 'Not recorded by this receiver — it stores no status codes. Blocked is a different event from 0 visits.',
+      'audit.blocked.s': 'Not recorded',
+      'audit.zero.t': '0 visits',
+      'audit.zero.b': 'Means “not yet arrived”, not “blocked”. A closed day with 0 is a confirmed zero; an unclosed day with 0 is unknown.',
+      'audit.zero.s': 'Not blocked',
+      'audit.ip.t': 'IP verification coverage',
+      'audit.ip.b': '{verifiable} of the {total} bot types have a public feed. The other {unlinked} ({unlinkedNames}) publish no feed, so their visits stay not_verifiable.',
+      'audit.ip.s': '{verifiable} of {total}',
+      'audit.www.t': 'www redirect scope',
+      'audit.www.b': 'Visits arriving via www can be missed when www redirects to apex. The receiver does not see the redirect itself.',
+      'audit.www.s': 'Out of view',
+      'bench.title': 'Benchmark',
+      'bench.hint': 'Aggregated, anonymous — never required',
+      'bench.body': 'Sharing aggregated, anonymous bot-traffic statistics unlocks a comparison of your site against the global median for sites on the same stack. It is off by default, shares no domains, raw IPs, user agents, or paths, and never gates any feature on this screen.',
+      'bench.preview': 'Preview: with opt-in on, this card would show your citation visits next to the global median. Nothing is sent from this file — it makes no network requests.',
+      'bench.on': 'Turn preview on',
+      'bench.off': 'Turn preview off',
+      'bench.flagOff': 'Opt-in · off',
+      'bench.flagOn': 'Opt-in · preview',
+      'footer.storeT': 'What this receiver does not store',
+      'footer.storeB': ' — raw IP addresses, raw user agents, visit paths, or query strings. Only counts by site, date, bot, purpose, and verification state remain. That is why this screen has no per-page ranking and no 403/429 block counts.',
+      'footer.readT': 'How to read it',
+      'footer.readB': ' — “Verified” means the visitor is inside the bot’s official IP range; “Outside range” means it claims to be that bot but the range does not match. Only bots with a public IP feed can be checked at all: {verifiable} of the {total} types have one, and the other {unlinked} are always “Not verifiable”. A relay agent (Shap-User, via Parallel) says a relay came — never which model asked. 0 visits means “not yet arrived”, and a 0 on a day the receiver did not fully close is unknown, not zero.',
+      'footer.notShowT': 'What it does not show',
+      'footer.notShowB': ' — hostile probing (/.env and /wp-admin scans) and 403/429 blocks are not counted separately by this receiver. That is the cost of not storing raw paths; those two questions are answered by check_access.sh --seen and your WAF logs.',
+      'setup.titleEmpty': 'Not connected to a receiver yet',
+      'setup.titleToken': 'Paste in a read token',
+      'setup.titlePublic': 'Ready to read — press Live',
+      'setup.lead': 'Two ways to connect: type the receiver address here (it stays in this browser session), or fill the config slots in the file before publishing. Until a receiver answers, every number shown is a sample.',
+      'setup.step1': 'Type the receiver base address and the site slug below. They stay in this browser session only — the file is not changed. Only https addresses are accepted.',
+      'setup.step2': 'Publishing this file instead? Fill the {{API_BASE_URL}} slot before it goes out — an https address, no trailing slash.',
+      'setup.step3': 'The site slug is the value the receiver derives from the host (e.g. velnoc-com) — the {{SITE_SLUG}} slot in the file.',
+      'setup.step4': 'Tick “Public read address” only when the receiver answers without a token (PUBLIC_READ_SITES on the receiver). Otherwise paste its read token below; the token stays in this browser session and is sent only to that exact address.',
+      'setup.step5': 'The receiver must allow this page’s origin — add it to READ_CORS_ORIGINS. Until then the browser is blocked even when the address is right.',
+      'setup.addrPlaceholder': 'Receiver base address (https, no trailing slash)',
+      'setup.slugPlaceholder': 'Site slug (velnoc-com)',
+      'setup.saveAddress': 'Use this address',
+      'setup.clearAddress': 'Clear address',
+      'setup.public': 'Public read address — no token needed',
+      'setup.tokenPlaceholder': 'Paste read token (READ_API_TOKEN)',
+      'setup.tokenSaved': 'A token is saved for this address — type only to replace it',
+      'setup.saveToken': 'Save token and connect',
+      'setup.clearToken': 'Clear token',
+      'setup.hint': 'The address, the token, and the mode stay in this browser session only, keyed to that exact https address, and requests go there and nowhere else. The token is never printed in the receipt or shared copy.',
+      'setup.sampleBtn': 'View the sample screen',
+      'setup.demoNote': 'This is a public demo. Connection and token fields are disabled — the screen stays a sample.',
+      'setup.insecure': 'Address refused: use an HTTPS address. A plain HTTP address would send the token unencrypted.',
+      'error.title': 'Could not connect to the receiver',
+      'error.retry': 'Try again',
+      'error.sample': 'View the sample screen',
+      'hero.kicker': 'Citation',
+      'hero.visits': 'visits',
+      'hero.sub.sample': 'Sample values. Connect a receiver and real citation-bot visits will appear here.',
+      'hero.sub.zero': 'No citation-bot visits were recorded over closed days. 0 visits means “not yet arrived”, not blocked.',
+      'hero.sub.zeroUnclosed': 'No citation visits recorded yet — but {n} day(s) are not closed, so this 0 is not confirmed. It means “unknown”, not “blocked”.',
+      'hero.sub.zeroUnconfirmed': 'No citation visits recorded — but {n} day(s) have no site collection evidence, so this 0 is not confirmed. It means “unknown”, not “blocked”.',
+      'hero.sub.normal': 'Visits where an AI answer is reading the page. Never summed with training or traditional search.',
+      'hero.prev': 'Previous 7 days — No prior baseline yet.',
+      'hero.feed': 'IP feed',
+      'hero.feedFresh': 'Fresh',
+      'hero.feedDelayed': 'Delayed',
+      'hero.feedSample': 'Sample — not measured',
+      'hero.closed': 'Days closed',
+      'hero.closedValue': '{closed}/{target}',
+      'ver.verified_bot': 'Verified',
+      'ver.unverified': 'Outside range',
+      'ver.not_checked': 'Not checked',
+      'ver.not_verifiable': 'Not verifiable',
+      'group.ai_citation': 'Citation',
+      'group.training': 'Training',
+      'group.search_engine': 'Traditional Search',
+      'group.excluded': 'Excluded',
+      'group.unknown': 'Unknown',
+      'receipt.head': 'AI bot activity receipt',
+      'receipt.byPurpose': 'By purpose',
+      'receipt.topBots': 'Top bots',
+      'receipt.empty': 'No bot visits recorded in this period',
+      'receipt.emptyNote': '0 visits — not yet arrived (different from blocked)',
+      'receipt.generated': 'Receiver generated',
+      'receipt.issued': 'Issued',
+      'receipt.fingerprint': 'Response fingerprint',
+      'receipt.stale': 'Lines dropped because they arrived late',
+      'receipt.rateLimited': 'Lines not received because of the daily per-actor limit',
+      'receipt.closed': 'Days closed',
+      'receipt.unconfirmed': 'Days with no collection evidence',
+      'receipt.confirmedZero': 'Confirmed zero',
+      'receipt.yes': 'yes',
+      'receipt.no': 'no',
+      'zero.verified': 'verified',
+      'zero.counts_present': 'visits recorded',
+      'zero.day_not_closed': 'a day is not closed',
+      'zero.partial_missing': 'partial loss',
+      'zero.no_site_collection_evidence': 'no collection evidence',
+      'zero.no_closed_day': 'no closed day',
+      'receipt.source': 'Record source',
+      'receipt.coverageLabel': 'Coverage',
+      'receipt.coverageWww': 'www only — apex not collected',
+      'coverage.wwwOnly': 'Coverage: www only — apex visits are not collected (not 0)',
+      'receipt.fine': 'Raw IP addresses, user agents, and visit paths are not stored, so they are not in this receipt either. Citation, training, and traditional search are never summed. Unsigned summary for reference — not an official certificate.',
+      'receipt.copy': 'Copy receipt',
+      'receipt.save': 'Save .txt',
+      'receipt.show': 'Show text',
+      'receipt.hide': 'Hide text',
+      'receipt.copied': 'Copied',
+      'receipt.selected': 'Selected — press Cmd/Ctrl+C',
+      'receipt.downloaded': 'Downloaded',
+      'receipt.saveBlocked': 'Saving is blocked — copy from the box below',
+      'receipt.noBots': 'No bots recorded',
+      'demo.banner': 'Public demo — sample data only. This page never asks for or stores a read token, and it changes no file.',
+      'flag.sample': 'Sample',
+      'notprove': 'A summary for reference — unsigned, so it is not an official certificate.'
+    },
+    ko: {
+      'eyebrow': 'AI 봇 방문 기록',
+      'refresh': '새로고침',
+      'connection': '연결',
+      'lang': 'English',
+      'langTitle': '영어로 전환',
+      'source.sample': '샘플 값 — 실제 기록이 아닙니다',
+      'source.live': '수신 기록 · {start} ~ {end} ({days}일) · 합산하지 않음',
+      'source.sampleLive': '샘플 화면 — 수신기가 연결돼 있습니다. Live를 누르면 읽습니다',
+      'source.error': '연결하지 못했습니다 — 이유는 아래에 있습니다',
+      'badge.checking': '확인 중',
+      'badge.notConnected': '미연결',
+      'badge.loading': '불러오는 중',
+      'badge.live': '실측 연결됨',
+      'badge.liveDelayed': '실측 · 검증 지연',
+      'badge.sample': '샘플 · 미연결',
+      'badge.error': '연결 실패',
+      'purpose.title': '목적별',
+      'purpose.hint': '가장 큰 줄 기준 막대 · 절대 합산하지 않음',
+      'bots.title': '봇별 방문',
+      'bots.count': '{n} · 많은 순',
+      'bots.empty': '이 기간에 기록된 봇이 없습니다. 먼저 수집기가 붙어 있는지 확인하세요 — 0건과 멈춘 수집기는 다른 사건입니다.',
+      'bots.notCollected': '미수집',
+      'bots.collectorNote': '판정 {total}종 중 {n}종은 이 수집기가 보내지 않습니다 — 0이 아니라 “미수집”으로 표시합니다.',
+      'trend.title': '최근 7일',
+      'trend.hint': '인용용·학습용을 따로',
+      'trend.scale': '눈금 0–{max}건 · 막대 하나는 하루 하나, 합산하지 않음',
+      'trend.missing': '{n}일치 일별 응답을 받지 못했습니다. 위 요약은 정상이지만 그 막대는 비어 있습니다(0이 아니라 누락).',
+      'trend.ok': '두 막대는 인용용과 학습용을 따로 셉니다. 둘을 더한 값은 보여 주지 않습니다.',
+      'trend.coverage': '사이트맵 커버리지 — 이 수신기는 경로를 저장하지 않아 셀 수 없습니다. 사이트맵 URL과 봇 방문은 check_access.sh로 맞춰 보세요.',
+      'trend.closed': '마감된 날 {closed}/{target} · 수집 미확인 {unconfirmed} · 미마감 {notClosed} (이 날들의 0은 확정 0이 아닙니다).',
+      'trend.publicFixed': '공개 읽기는 고정 7일 합계만 돌려줍니다 — 일별로 나눌 수 없어 막대를 그리지 않습니다.',
+      'receipt.title': '작업 기록 요약',
+      'receipt.hint': '복사하거나 저장해 그대로 보내세요',
+      'receipt.note': '참고용 요약입니다 — 서명이 없어 공식 증명서가 아닙니다. 어떤 봇이 언제 왔는지, 그리고 공식 IP 피드를 공개한 봇에 한해 그 방문이 공식 대역과 일치했는지만 적습니다. 사람의 전환, 특정 AI 답변의 인용, 페이지별 커버리지는 보여 주지 않습니다. 판정 {total}종 중 {verifiable}종만 공개 피드가 있고, 나머지 {unlinked}종은 항상 “검증 수단 없음”입니다.',
+      'audit.title': '접근 감사',
+      'audit.hint': '이 화면이 확인하는 것과 못 하는 것',
+      'audit.robots.t': 'robots.txt',
+      'audit.robots.b': '이 화면은 읽지 않습니다. robots 판정(판정 {total}종 중 허용·차단)은 check_access.sh --seen으로 확인하세요.',
+      'audit.robots.s': '진단 보기',
+      'audit.blocked.t': '차단(403 / 429)',
+      'audit.blocked.b': '이 수신기는 상태코드를 저장하지 않아 기록하지 못합니다. 차단은 0건과 다른 사건입니다.',
+      'audit.blocked.s': '기록 없음',
+      'audit.zero.t': '0건',
+      'audit.zero.b': '“차단됐다”가 아니라 “아직 안 왔다”입니다. 닫힌 날의 0은 확정 0이고, 닫히지 않은 날의 0은 모름입니다.',
+      'audit.zero.s': '차단 아님',
+      'audit.ip.t': 'IP 검증 범위',
+      'audit.ip.b': '판정 {total}종 중 {verifiable}종만 공개 피드가 있습니다. 나머지 {unlinked}종({unlinkedNames})은 피드를 공개하지 않아 방문이 늘 검증 불가로 남습니다.',
+      'audit.ip.s': '{total}종 중 {verifiable}종',
+      'audit.www.t': 'www 리다이렉트 범위',
+      'audit.www.b': 'www가 apex로 리다이렉트하면 www로 온 방문을 놓칠 수 있습니다. 수신기는 그 리다이렉트 자체를 보지 못합니다.',
+      'audit.www.s': '시야 밖',
+      'bench.title': '벤치마크',
+      'bench.hint': '집계·익명 — 필수가 아닙니다',
+      'bench.body': '집계된 익명 봇 트래픽 통계를 공유하면 같은 스택 사이트의 전 세계 중간값과 비교할 수 있습니다. 기본은 꺼짐이고, 도메인·원문 IP·UA·경로를 보내지 않으며, 이 화면의 어떤 기능도 이 선택에 걸려 있지 않습니다.',
+      'bench.preview': '미리보기: 공유를 켜면 이 카드에 내 인용 방문과 전 세계 중간값이 나란히 표시됩니다. 이 파일은 아무것도 보내지 않습니다 — 네트워크 요청이 없습니다.',
+      'bench.on': '미리보기 켜기',
+      'bench.off': '미리보기 끄기',
+      'bench.flagOff': '선택 · 꺼짐',
+      'bench.flagOn': '선택 · 미리보기',
+      'footer.storeT': '이 수신기가 저장하지 않는 것',
+      'footer.storeB': ' — 원문 IP 주소, 원문 User-Agent, 방문 경로, 쿼리 문자열. 남는 것은 사이트·날짜·봇·목적·검증 상태별 건수뿐입니다. 그래서 이 화면에는 페이지별 순위도, 403/429 차단 수도 없습니다.',
+      'footer.readT': '읽는 법',
+      'footer.readB': ' — “검증됨”은 방문자가 그 봇의 공식 IP 대역 안에 있다는 뜻이고, “대역 밖”은 그 봇이라고 주장하지만 대역이 맞지 않는다는 뜻입니다. 공개 IP 피드가 있는 봇만 확인할 수 있습니다: 판정 {total}종 중 {verifiable}종이고, 나머지 {unlinked}종은 늘 “검증 수단 없음”입니다. 중계 에이전트(Shap-User, Parallel 경유)는 중계가 왔다는 것만 말하고 어느 모델이 시켰는지는 알려 주지 않습니다. 0건은 “아직 안 옴”이고, 수신기가 온전히 닫지 못한 날의 0은 모름입니다.',
+      'footer.notShowT': '보여 주지 않는 것',
+      'footer.notShowB': ' — 적대적 접근(/.env·/wp-admin 스캔)과 403/429 차단은 이 수신기가 따로 세지 않습니다. 경로를 저장하지 않는 대가입니다. 그 두 질문은 check_access.sh --seen과 WAF 로그가 답합니다.',
+      'setup.titleEmpty': '아직 수신기에 연결되지 않았습니다',
+      'setup.titleToken': '조회 토큰을 넣어 주세요',
+      'setup.titlePublic': '읽을 준비됨 — Live를 누르세요',
+      'setup.lead': '연결 방법은 둘입니다: 여기서 수신기 주소를 입력하거나(이 브라우저 세션에만 남습니다), 발행 전에 파일의 설정 자리를 채웁니다. 수신기가 응답하기 전까지 보이는 숫자는 모두 샘플입니다.',
+      'setup.step1': '아래에 수신기 기준 주소와 사이트 slug를 입력하세요. 이 브라우저 세션에만 남고 파일은 바뀌지 않습니다. https 주소만 받습니다.',
+      'setup.step2': '이 파일을 그대로 발행할 생각이라면 {{API_BASE_URL}} 자리를 채우세요 — https 주소, 끝 슬래시 없이.',
+      'setup.step3': '사이트 slug는 수신기가 host에서 만든 값입니다(예: velnoc-com). 파일의 {{SITE_SLUG}} 자리입니다.',
+      'setup.step4': '수신기가 토큰 없이 응답할 때만(PUBLIC_READ_SITES 설정) “공개 읽기 주소”를 켜세요. 아니면 아래에 조회 토큰을 넣습니다. 토큰은 이 브라우저 세션에만 남고 그 주소로만 전송됩니다.',
+      'setup.step5': '수신기가 이 페이지의 출처를 허용해야 합니다 — READ_CORS_ORIGINS에 넣으세요. 그 전에는 주소가 맞아도 브라우저가 막힙니다.',
+      'setup.addrPlaceholder': '수신기 기준 주소 (https, 끝 슬래시 없이)',
+      'setup.slugPlaceholder': '사이트 slug (velnoc-com)',
+      'setup.saveAddress': '이 주소 사용',
+      'setup.clearAddress': '주소 지우기',
+      'setup.public': '공개 읽기 주소 — 토큰 필요 없음',
+      'setup.tokenPlaceholder': '조회 토큰 붙여넣기 (READ_API_TOKEN)',
+      'setup.tokenSaved': '이 주소에 토큰이 저장돼 있습니다 — 바꿀 때만 입력하세요',
+      'setup.saveToken': '토큰 저장하고 연결',
+      'setup.clearToken': '토큰 지우기',
+      'setup.hint': '주소·토큰·모드는 이 브라우저 세션에만, 그 https 주소별로 남습니다. 요청은 그 주소로만 나갑니다. 토큰은 영수증·공유본에 절대 찍히지 않습니다.',
+      'setup.sampleBtn': '샘플 화면 보기',
+      'setup.demoNote': '공개 데모입니다. 연결·토큰 입력은 꺼져 있고 화면은 샘플로 남습니다.',
+      'setup.insecure': '주소를 받지 않았습니다: HTTPS 주소를 쓰세요. 평문 HTTP 주소는 토큰을 암호화 없이 보냅니다.',
+      'error.title': '수신기에 연결하지 못했습니다',
+      'error.retry': '다시 시도',
+      'error.sample': '샘플 화면 보기',
+      'hero.kicker': 'AI 인용',
+      'hero.visits': '건',
+      'hero.sub.sample': '샘플 값입니다. 수신기를 연결하면 실제 AI 인용 봇 방문이 여기에 나타납니다.',
+      'hero.sub.zero': '닫힌 날들에 AI 인용 봇 방문이 기록되지 않았습니다. 0건은 “아직 안 옴”이고 차단과 다릅니다.',
+      'hero.sub.zeroUnclosed': '아직 인용 방문이 없지만 {n}일이 마감되지 않았습니다. 이 0은 확정이 아니라 모름이며, 차단과도 다릅니다.',
+      'hero.sub.zeroUnconfirmed': '인용 방문이 없지만 {n}일은 이 사이트의 수집 증거가 없습니다. 이 0은 확정이 아니라 모름이며, 차단과도 다릅니다.',
+      'hero.sub.normal': 'AI 답변이 페이지를 읽는 방문입니다. 학습용·전통 검색과 절대 합산하지 않습니다.',
+      'hero.prev': '이전 7일 — 아직 비교 기준이 없습니다.',
+      'hero.feed': 'IP 피드',
+      'hero.feedFresh': '최신',
+      'hero.feedDelayed': '지연',
+      'hero.feedSample': '샘플 — 측정 안 함',
+      'hero.closed': '마감된 날',
+      'hero.closedValue': '{closed}/{target}',
+      'ver.verified_bot': '검증됨',
+      'ver.unverified': '대역 밖',
+      'ver.not_checked': '검증 못 함',
+      'ver.not_verifiable': '검증 수단 없음',
+      'group.ai_citation': 'AI 인용',
+      'group.training': '학습용',
+      'group.search_engine': '전통 검색',
+      'group.excluded': '집계 제외',
+      'group.unknown': '미등록',
+      'receipt.head': 'AI 봇 활동 요약',
+      'receipt.byPurpose': '목적별',
+      'receipt.topBots': '상위 봇',
+      'receipt.empty': '이 기간에 기록된 봇 방문이 없습니다',
+      'receipt.emptyNote': '0건 — 아직 안 옴 (차단과 다름)',
+      'receipt.generated': '수신기 생성',
+      'receipt.issued': '발급',
+      'receipt.fingerprint': '응답 지문',
+      'receipt.stale': '늦게 도착해 버린 줄',
+      'receipt.rateLimited': '행위자 하루 한도로 받지 못한 줄',
+      'receipt.closed': '마감된 날',
+      'receipt.unconfirmed': '수집 증거가 없는 날',
+      'receipt.confirmedZero': '확정 0',
+      'receipt.yes': '예',
+      'receipt.no': '아니오',
+      'zero.verified': '확인됨',
+      'zero.counts_present': '방문 기록 있음',
+      'zero.day_not_closed': '마감 안 된 날 있음',
+      'zero.partial_missing': '부분 누락',
+      'zero.no_site_collection_evidence': '수집 증거 없음',
+      'zero.no_closed_day': '마감된 날 없음',
+      'receipt.source': '기록 출처',
+      'receipt.coverageLabel': '커버리지',
+      'receipt.coverageWww': 'www만 — apex 미수집',
+      'coverage.wwwOnly': '커버리지: www만 수집 — apex 방문은 미수집(0이 아님)',
+      'receipt.fine': '원문 IP 주소·User-Agent·방문 경로는 저장하지 않으므로 이 요약에도 없습니다. 인용용·학습용·전통 검색은 절대 합산하지 않습니다. 서명 없는 참고용 요약이며 공식 증명서가 아닙니다.',
+      'receipt.copy': '요약 복사',
+      'receipt.save': '.txt 저장',
+      'receipt.show': '본문 보기',
+      'receipt.hide': '본문 숨기기',
+      'receipt.copied': '복사됨',
+      'receipt.selected': '선택됨 — Cmd/Ctrl+C를 누르세요',
+      'receipt.downloaded': '저장됨',
+      'receipt.saveBlocked': '저장이 막혔습니다 — 아래 칸에서 복사하세요',
+      'receipt.noBots': '기록된 봇 없음',
+      'demo.banner': '공개 데모 — 샘플 데이터만 보여 줍니다. 이 화면은 조회 토큰을 묻지도 저장하지도 않고, 파일을 바꾸지도 않습니다.',
+      'flag.sample': '샘플',
+      'notprove': '참고용 요약 — 서명이 없어 공식 증명서가 아닙니다.'
+    }
   };
+  var LANG = 'en';
+
+  function setLang(lang) { LANG = lang === 'ko' ? 'ko' : 'en'; return LANG; }
+  function getLang() { return LANG; }
+
+  /** 확정 0이 아닌 이유 한 조각 — 영수증·화면이 '왜'를 말할 때 쓴다. */
+  function zeroReasonLabel(reason, lang) {
+    var key = 'zero.' + str(reason);
+    var l = lang === 'ko' || lang === 'en' ? lang : LANG;
+    var table = STRINGS[l] || STRINGS.en;
+    return table[key] || STRINGS.en[key] || '';
+  }
+  function t(key, vars, langOverride) {
+    var l = langOverride === 'ko' || langOverride === 'en' ? langOverride : LANG;
+    var table = STRINGS[l] || STRINGS.en;
+    var s = table[key];
+    if (s === undefined || s === null) s = STRINGS.en[key];
+    if (s === undefined || s === null) s = key;
+    if (vars) {
+      for (var k in vars) {
+        if (Object.prototype.hasOwnProperty.call(vars, k)) s = s.split('{' + k + '}').join(String(vars[k]));
+      }
+    }
+    return s;
+  }
+  function botsText(n, lang) {
+    var l = lang || LANG;
+    return l === 'ko' ? n + '종' : n + ' ' + (n === 1 ? 'bot' : 'bots');
+  }
+  function visitsText(n, lang) {
+    var l = lang || LANG;
+    return l === 'ko' ? n + '건' : n + ' ' + (n === 1 ? 'visit' : 'visits');
+  }
+  function groupLabel(id, lang) { return t('group.' + id, null, lang); }
+  function verLabel(id, lang) { return t('ver.' + id, null, lang); }
 
   var CODES = {
-    offline: { title: 'Could not reach the receiver', text: 'Check that the address is right and that you are online, then try again. If the browser blocks the request (CORS), the receiver must allow this screen\'s origin.' },
-    unauthorized: { title: 'A read token is required', text: 'Paste in the receiver\'s READ_API_TOKEN to read records. The token is never printed on screen.' },
-    forbidden: { title: 'The read token does not match', text: 'Clear the token and enter it again. If the receiver\'s READ_API_TOKEN changed, this screen needs the new token value.' },
-    not_found: { title: 'Nothing answers at that read path', text: 'The address, path or site slug is wrong (or this is another service). A receiver that is alive answers the read path with 401 — a 404 on /health does not mean the receiver is missing; /health is an optional path this template adds.' },
-    server: { title: 'The receiver could not answer', text: 'Check the receiver logs (Workers dashboard). A missing D1 binding or secret returns 503.' },
-    schema: { title: 'The response format does not match this screen', text: 'This screen reads receiver responses with schema_version 1.0. Check the receiver first.' }
+    offline: {
+      en: { title: 'Could not reach the receiver', text: 'Check that the address is right and that you are online, then try again. If the browser blocks the request (CORS), the receiver must allow this screen\'s origin.' },
+      ko: { title: '수신기에 닿지 못했습니다', text: '주소가 맞는지, 온라인인지 확인하고 다시 시도하세요. 브라우저가 요청을 막았다면(CORS) 수신기가 이 화면의 출처를 허용해야 합니다.' }
+    },
+    unauthorized: {
+      en: { title: 'A read token is required', text: 'Paste in the receiver\'s READ_API_TOKEN to read records. The token is never printed on screen.' },
+      ko: { title: '조회 토큰이 필요합니다', text: '기록을 읽으려면 수신기의 READ_API_TOKEN을 넣으세요. 토큰은 화면에 찍히지 않습니다.' }
+    },
+    forbidden: {
+      en: { title: 'The read token does not match', text: 'Clear the token and enter it again. If the receiver\'s READ_API_TOKEN changed, this screen needs the new token value.' },
+      ko: { title: '조회 토큰이 맞지 않습니다', text: '토큰을 지우고 다시 넣으세요. 수신기의 READ_API_TOKEN이 바뀌었다면 새 값을 넣어야 합니다.' }
+    },
+    not_found: {
+      en: { title: 'Nothing answers at that read path', text: 'The address, path or site slug is wrong (or this is another service). A receiver that is alive answers the read path with 401 — a 404 on /health does not mean the receiver is missing; /health is an optional path this template adds.' },
+      ko: { title: '그 읽기 경로에 응답이 없습니다', text: '주소·경로·사이트 slug가 틀렸거나 다른 서비스입니다. 살아 있는 수신기는 읽기 경로에 401로 답합니다 — /health의 404는 수신기가 없다는 뜻이 아닙니다(/health는 이 템플릿이 더한 선택 경로).' }
+    },
+    server: {
+      en: { title: 'The receiver could not answer', text: 'Check the receiver logs (Workers dashboard). A missing D1 binding or secret returns 503.' },
+      ko: { title: '수신기가 응답하지 못했습니다', text: '수신기 로그(Workers 대시보드)를 확인하세요. D1 바인딩이나 시크릿이 없으면 503입니다.' }
+    },
+    schema: {
+      en: { title: 'The response format does not match this screen', text: 'This screen reads receiver responses with schema_version 1.0. Check the receiver first.' },
+      ko: { title: '응답 형식이 이 화면과 다릅니다', text: '이 화면은 schema_version 1.0 응답을 읽습니다. 수신기를 먼저 확인하세요.' }
+    }
   };
 
   /* ── Value helpers ────────────────────────────────────── */
@@ -560,9 +942,23 @@ var BotMonitorModel = (function () {
   function num(v) { var n = Number(v); return Number.isFinite(n) && n > 0 ? Math.round(n) : 0; }
   function hasPlaceholder(v) { return str(v).indexOf('{{') !== -1; }
 
-  function sameOrigin(u) {
+  /**
+   * Only https addresses are accepted. A plain http receiver would send the read token
+   * unencrypted, so the screen refuses it and says why (there is no "local test" exception:
+   * file:// has no origin to key a token to).
+   */
+  function httpsOrigin(u) {
     if (typeof URL !== 'function') return null;
-    try { var p = new URL(u); return p.protocol === 'https:' || p.protocol === 'http:' ? p : null; } catch (e) { return null; }
+    try {
+      var p = new URL(u);
+      return p.protocol === 'https:' ? p : null;
+    } catch (e) { return null; }
+  }
+
+  /** scheme + host + port — the key a token is bound to. Empty when the scheme is not https. */
+  function originOf(u) {
+    var p = httpsOrigin(u);
+    return p ? p.protocol + '//' + p.host : '';
   }
 
   /** Config JSON (string or object) -> {configured, problems, siteName, siteSlug, apiBaseUrl, windowDays} */
@@ -574,35 +970,59 @@ var BotMonitorModel = (function () {
     if (!data || typeof data !== 'object') data = {};
     var siteName = str(data.site_name).trim();
     var siteSlug = str(data.site_slug).trim();
-    var apiBaseUrl = str(data.api_base_url).trim().replace(/\/+$/, '');
+    var rawBase = str(data.api_base_url).trim();
+    var apiBaseUrl = rawBase.replace(/\/+$/, '');
     var windowDays = WINDOW_OPTIONS.indexOf(Number(data.window_days)) === -1 ? 7 : Number(data.window_days);
     var publicRead = data.public_read === true;
+    var demo = data.demo_mode === true;
+    // 커버리지: 트랙 A + Next middleware는 www만 본다 — apex 방문을 0으로 읽지 않게 표시한다.
+    var coverage = data.coverage === 'www_only' ? 'www_only' : 'all';
+    var lang = data.lang === 'ko' ? 'ko' : data.lang === 'en' ? 'en' : '';
+    var collectorBots = null;
+    if (Array.isArray(data.collector_bots)) {
+      var wanted = data.collector_bots.map(function (v) { return String(v || '').trim().toLowerCase(); });
+      var known = wanted.filter(function (id) { return REGISTRY_STATS.ids.indexOf(id) !== -1; });
+      if (known.length) collectorBots = known;
+    }
     var problems = [];
+    var insecureScheme = false;
     if (!siteName || hasPlaceholder(siteName)) problems.push('site_name');
     if (!/^[a-z0-9][a-z0-9-]{0,63}$/.test(siteSlug) || hasPlaceholder(siteSlug)) problems.push('site_slug');
-    if (hasPlaceholder(apiBaseUrl) || !sameOrigin(apiBaseUrl)) problems.push('api_base_url');
+    if (hasPlaceholder(apiBaseUrl) || !httpsOrigin(apiBaseUrl)) {
+      problems.push('api_base_url');
+      insecureScheme = /^http:\/\//i.test(rawBase);
+    }
     return {
       siteName: hasPlaceholder(siteName) ? '' : siteName,
       siteSlug: problems.indexOf('site_slug') === -1 ? siteSlug : '',
       apiBaseUrl: problems.indexOf('api_base_url') === -1 ? apiBaseUrl : '',
       windowDays: windowDays,
       publicRead: publicRead,
+      demo: demo,
+      coverage: coverage,
+      lang: lang,
+      collectorBots: collectorBots,
       problems: problems,
+      insecureScheme: insecureScheme,
       configured: problems.length === 0,
       // Raw values are kept so a browser-local connection can fill only the empty slots.
       raw: {
         site_name: str(siteName),
         site_slug: str(siteSlug),
-        api_base_url: str(data.api_base_url).trim(),
+        api_base_url: rawBase,
         window_days: windowDays,
-        public_read: publicRead
+        public_read: publicRead,
+        demo_mode: demo,
+        coverage: coverage,
+        lang: lang,
+        collector_bots: collectorBots
       }
     };
   }
 
   /** Host of a receiver address (used only as a label, e.g. 'Live (velnoc.com)'). */
   function hostOf(url) {
-    var p = sameOrigin(url);
+    var p = httpsOrigin(url);
     return p ? p.host : '';
   }
 
@@ -625,7 +1045,11 @@ var BotMonitorModel = (function () {
       site_slug: slug,
       api_base_url: endpoint,
       window_days: b.window_days,
-      public_read: publicRead
+      public_read: publicRead,
+      demo_mode: b.demo_mode === true,
+      coverage: b.coverage,
+      lang: b.lang,
+      collector_bots: b.collector_bots
     });
   }
 
@@ -640,6 +1064,89 @@ var BotMonitorModel = (function () {
     var url = config.apiBaseUrl + '/v1/sites/' + encodeURIComponent(config.siteSlug) + '/bot-activity?days=' + num(days || 1);
     if (date) url += '&date=' + encodeURIComponent(date);
     return url;
+  }
+
+  /**
+   * Token storage policy (2026-12-11). One key per exact https origin, in sessionStorage.
+   * - a plain-HTTP or file origin never gets a key (nothing is stored)
+   * - changing the address, switching to public, or disconnecting clears every saved copy
+   */
+  var TOKEN_PREFIX = 'bot-monitor:token:';
+
+  function tokenKeyFor(origin) {
+    var o = originOf(origin);
+    return o ? TOKEN_PREFIX + o : '';
+  }
+
+  function createTokenVault(storage) {
+    function safe(fn, fallback) { try { return fn(); } catch (e) { return fallback; } }
+    function load(origin) {
+      var key = tokenKeyFor(origin);
+      if (!key || !storage) return '';
+      return safe(function () { return String(storage.getItem(key) || ''); }, '');
+    }
+    function save(origin, token) {
+      var key = tokenKeyFor(origin);
+      if (!key || !storage || !token) return false;
+      safe(function () { storage.setItem(key, String(token)); }, null);
+      return true;
+    }
+    function clearOrigin(origin) {
+      var key = tokenKeyFor(origin);
+      if (key && storage) safe(function () { storage.removeItem(key); }, null);
+    }
+    function clearAll() {
+      if (!storage) return 0;
+      var keys = safe(function () {
+        var out = [];
+        for (var i = 0; i < storage.length; i += 1) {
+          var k = storage.key(i);
+          if (k && k.indexOf(TOKEN_PREFIX) === 0) out.push(k);
+        }
+        return out;
+      }, []);
+      keys.forEach(function (k) { safe(function () { storage.removeItem(k); }, null); });
+      return keys.length;
+    }
+    return { load: load, save: save, clearOrigin: clearOrigin, clearAll: clearAll };
+  }
+
+  /**
+   * v0.5.1이 같은 출처 localStorage에 남긴 열쇠를 지운다(2026-12-11 교차 레드팀 P0).
+   * 값은 읽지 않는다 — 열쇠 이름만 훑어 지운다. 토큰이 새 화면으로 넘어오는 길을 끊는 것이 목적이다.
+   * @param {{localStorage?: Storage}} win
+   * @returns {number} 지운 열쇠 수
+   */
+  var LEGACY_KEYS = ['bot-monitor:read-token', 'bot-monitor:local'];
+
+  function purgeLegacyStorage(win) {
+    var ls = win && win.localStorage;
+    if (!ls) return 0;
+    var stale = [];
+    try {
+      for (var i = 0; i < ls.length; i += 1) {
+        var k = ls.key(i);
+        if (k && LEGACY_KEYS.indexOf(k) !== -1) stale.push(k);
+      }
+      stale.forEach(function (key) { ls.removeItem(key); });
+    } catch (e) {
+      return stale.length; // 저장소가 막혔으면 지울 것도 없다
+    }
+    return stale.length;
+  }
+
+  /** The only place an Authorization header is made. Public mode never carries one. */
+  function authHeaders(token, publicRead) {
+    if (publicRead || !token) return {};
+    return { authorization: 'Bearer ' + token };
+  }
+
+  /** Which registry bots this collector sends — the rest are 'Not collected', not 0. */
+  function collectorState(config) {
+    var ids = REGISTRY_STATS.ids;
+    var configured = config && Array.isArray(config.collectorBots) ? config.collectorBots : null;
+    var notCollected = configured ? ids.filter(function (id) { return configured.indexOf(id) === -1; }) : [];
+    return { configured: Boolean(configured), ids: configured || ids, notCollected: notCollected };
   }
 
   /** Response check — needs schema_version 1.0 and the 5 summary groups. */
@@ -660,8 +1167,10 @@ var BotMonitorModel = (function () {
     return 'server';
   }
 
-  function codeInfo(code) {
-    return CODES[code] || CODES.server;
+  function codeInfo(code, lang) {
+    var entry = CODES[code] || CODES.server;
+    var l = lang === 'ko' ? 'ko' : 'en';
+    return entry[l] || entry.en;
   }
 
   /* ── Response -> model ────────────────────────────────── */
@@ -678,7 +1187,7 @@ var BotMonitorModel = (function () {
     var counted = 0;
     VERIFICATIONS.forEach(function (v) { counted += counts[v.id]; });
     return {
-      id: id, label: g.label, short: g.short, tone: g.tone, note: g.note,
+      id: id, label: g.label, ko: g.ko || g.label, short: g.short, tone: g.tone, note: g.note,
       total: total > 0 ? total : counted,
       counts: counts,
       bots: bots,
@@ -746,7 +1255,8 @@ var BotMonitorModel = (function () {
     bots.sort(function (a, b) { return b.visits - a.visits || a.name.localeCompare(b.name); });
 
     var end = str(body.window && body.window.end);
-    var dates = lastDates(end, MAX_TREND_DAYS);
+    var fixedWindow = body.window && body.window.fixed === true;
+    var dates = fixedWindow ? [] : lastDates(end, MAX_TREND_DAYS);
     var byDate = {};
     dailies.forEach(function (d) { if (d && d.date) byDate[d.date] = d.body || null; });
     var trend = dates.map(function (date) {
@@ -769,11 +1279,32 @@ var BotMonitorModel = (function () {
     var feeds = Array.isArray(body.feeds) ? body.feeds : [];
     var feedStatus = str(body.feed_status) || 'unknown';
     var staleFeeds = feeds.filter(function (f) { return f && f.state && f.state !== 'fresh'; }).length;
-    var reconcile = Array.isArray(body.reconcile) ? body.reconcile : [];
+
+    // Reconcile — one entry per date in the window, including dates nothing happened.
+    var reconcileRows = Array.isArray(body.reconcile) ? body.reconcile : [];
+    var dayStatus = {};
+    reconcileRows.forEach(function (r) {
+      if (!r || !r.date) return;
+      dayStatus[str(r.date)] = {
+        status: str(r.status) || 'unknown',
+        reason: str(r.reason),
+        coverage: str(r.coverage),
+        stale: num(r.stale_rejected_lines),
+        rateLimited: num(r.rate_limited_lines)
+      };
+    });
+    var declared = body.reconcile_days && typeof body.reconcile_days === 'object' ? body.reconcile_days : null;
+    var closedTarget = reconcileRows.filter(function (r) { return r && str(r.date) && str(r.date) < end; }).length;
+    var closedDays = declared ? num(declared.complete) : reconcileRows.filter(function (r) { return r && r.status === 'complete'; }).length;
+    var receiverAliveDays = declared ? num(declared.receiver_alive) : reconcileRows.filter(function (r) { return r && r.status === 'receiver_alive'; }).length;
+    var partialDays = declared ? num(declared.partial_missing) : reconcileRows.filter(function (r) { return r && r.status === 'partial_missing'; }).length;
+    var notClosedDays = declared ? num(declared.not_closed) : reconcileRows.filter(function (r) { return r && r.status === 'not_closed'; }).length;
+    var windowClosed = body.window_closed === true;
 
     return {
       state: totalAll > 0 ? 'live' : 'live_empty',
       config: config,
+      demo: config.demo === true,
       now: now,
       generatedAt: str(body.generated_at),
       site: str(body.site) || config.siteSlug || '',
@@ -781,7 +1312,8 @@ var BotMonitorModel = (function () {
         days: num(body.window && body.window.days) || num(config.windowDays) || 7,
         start: str(body.window && body.window.start),
         end: end,
-        timezone: str(body.window && body.window.timezone) || 'Asia/Seoul'
+        timezone: str(body.window && body.window.timezone) || 'Asia/Seoul',
+        fixed: body.window && body.window.fixed === true
       },
       groups: groups,
       headline: {
@@ -793,13 +1325,22 @@ var BotMonitorModel = (function () {
       others: groups.slice(1),
       bots: bots,
       trend: trend,
+      trendAvailable: !fixedWindow,
       trendMax: trendMax,
-      feed: { status: feedStatus, stale: staleFeeds, total: feeds.length },
+      feed: { status: feedStatus, stale: staleFeeds, total: feeds.length, feeds: feeds },
+      collector: collectorState(config),
       reconcile: {
         status: str(body.reconcile_status) || 'unknown',
-        partial: reconcile.filter(function (r) { return r && r.status && r.status !== 'complete'; }).length
+        windowClosed: windowClosed,
+        confirmedZero: body.confirmed_zero === true,
+        // 왜 확정 0이 아닌지 — 화면·영수증이 '왜'를 말할 수 있게 한다(없으면 빈 문자열).
+        confirmedZeroReason: str(body.confirmed_zero_reason),
+        closedUntil: str(body.window && body.window.closed_until),
+        days: { complete: closedDays, receiver_alive: receiverAliveDays, partial_missing: partialDays, not_closed: notClosedDays, target: closedTarget },
+        byDate: dayStatus
       },
       staleRejected: num(body.stale_rejected_attempt_lines),
+      rateLimited: num(body.rate_limited_lines),
       purposeNote: str(body.purpose_separation && body.purpose_separation.rule),
       checksum: ''
     };
@@ -813,55 +1354,89 @@ var BotMonitorModel = (function () {
     return t.getUTCFullYear() + '-' + pad2(t.getUTCMonth() + 1) + '-' + pad2(t.getUTCDate()) + ' ' +
       pad2(t.getUTCHours()) + ':' + pad2(t.getUTCMinutes()) + ' KST';
   }
-  function verLine(counts) {
+  function verLine(counts, lang) {
     var parts = [];
     VERIFICATIONS.forEach(function (v) {
-      if (num(counts[v.id]) > 0) parts.push(v.label + ' ' + num(counts[v.id]));
+      if (num(counts[v.id]) > 0) parts.push(verLabel(v.id, lang) + ' ' + num(counts[v.id]));
     });
     return parts.length ? parts.join(' · ') : '0';
   }
 
-  /** One-glance summary for copy/share. Numbers come from the model only; purposes are never summed. */
-  function receiptText(model) {
+  function pluralDays(n, lang) {
+    var l = lang || LANG;
+    return l === 'ko' ? n + '일' : n + ' ' + (n === 1 ? 'day' : 'days');
+  }
+
+  /**
+   * One-glance summary for copy/share. Numbers come from the model only; purposes are never summed.
+   * lang: 'en' | 'ko' (defaults to the screen language).
+   */
+  function receiptText(model, lang) {
+    var l = lang === 'ko' || lang === 'en' ? lang : LANG;
     var lines = [];
     var win = model.window || {};
     var groups = model.groups || [];
-    lines.push('AI bot activity receipt — ' + (model.site || ''));
-    lines.push('Summary only: unsigned, not an official certificate.');
-    lines.push('Period ' + (win.start || '?') + ' ~ ' + (win.end || '?') + ' (' + (win.days || 7) + ' days · ' + (win.timezone || 'Asia/Seoul') + ')');
-    lines.push('Receiver generated at ' + (model.generatedAt || '—'));
+    var rec = model.reconcile || { days: {} };
+    var head = l === 'ko' ? 'AI 봇 활동 요약 — ' : 'AI bot activity receipt — ';
+    lines.push(head + (model.site || ''));
+    lines.push(l === 'ko' ? '참고용 요약: 서명이 없어 공식 증명서가 아닙니다.' : 'Summary only: unsigned, not an official certificate.');
+    lines.push((l === 'ko' ? '기간 ' : 'Period ') + (win.start || '?') + ' ~ ' + (win.end || '?') +
+      ' (' + pluralDays(win.days || 7, l) + ' · ' + (win.timezone || 'Asia/Seoul') + ')');
+    lines.push((l === 'ko' ? '수신기 생성 ' : 'Receiver generated at ') + (model.generatedAt || '—'));
     lines.push('');
     var printed = 0;
     groups.forEach(function (g) {
       if (!g.total) return; // groups with 0 visits are not listed on the receipt
       printed++;
-      var botWord = g.botCount === 1 ? ' bot' : ' bots';
-      var visitWord = g.total === 1 ? ' visit' : ' visits';
-      var head = g.label + ' ' + g.botCount + botWord + ' · ' + g.total + visitWord;
-      if (g.id === 'ai_citation') head = '[' + g.label + '] ' + g.botCount + botWord + ' · ' + g.total + visitWord;
-      lines.push(head);
-      lines.push('  ' + verLine(g.counts));
+      var head2 = groupLabel(g.id, l) + ' ' + botsText(g.botCount, l) + ' · ' + visitsText(g.total, l);
+      if (g.id === 'ai_citation') head2 = '[' + groupLabel(g.id, l) + '] ' + botsText(g.botCount, l) + ' · ' + visitsText(g.total, l);
+      lines.push(head2);
+      lines.push('  ' + verLine(g.counts, l));
       if (g.bots.length) {
         lines.push('  ' + g.bots.slice(0, 4).map(function (b) { return botLabel(b.id) + ' ' + b.visits; }).join(' · '));
       }
     });
-    if (!printed) lines.push('No bot visits recorded in this period (0 visits means "not yet arrived", not blocked).');
+    if (!printed) {
+      lines.push(l === 'ko'
+        ? '이 기간에 기록된 봇 방문이 없습니다 (0건은 "아직 안 옴"이고 차단과 다릅니다).'
+        : 'No bot visits recorded in this period (0 visits means "not yet arrived", not blocked).');
+    }
     lines.push('');
-    lines.push('Why there is no total: citation, training, and traditional search are different events.');
+    lines.push(l === 'ko'
+      ? '합계를 만들지 않는 이유: 인용용·학습용·전통 검색은 서로 다른 사건입니다.'
+      : 'Why there is no total: citation, training, and traditional search are different events.');
     if (model.state === 'sample') {
-      lines.push('IP feed: not applicable — sample data');
+      lines.push(l === 'ko' ? 'IP 피드: 해당 없음 — 샘플 데이터' : 'IP feed: not applicable — sample data');
     } else {
-      lines.push('IP feed: ' + (model.feed && model.feed.status === 'fresh' ? '8 feeds fresh (verification possible)' : 'delayed (some visits unverifiable)'));
+      lines.push((l === 'ko' ? 'IP 피드: ' : 'IP feed: ') + (model.feed && model.feed.status === 'fresh'
+        ? (l === 'ko' ? model.feed.total + '개 피드 최신 (검증 가능)' : model.feed.total + ' feed(s) fresh (verification possible)')
+        : (l === 'ko' ? '지연 — 일부 방문은 검증 불가' : 'delayed (some visits unverifiable)')));
     }
-    if (model.staleRejected > 0) lines.push('Lines dropped from the count because they arrived late: ' + model.staleRejected);
+    var daysObj = rec.days || {};
+    var target = num(daysObj.target) || 0;
+    lines.push((l === 'ko' ? '마감: ' : 'Days closed: ') + num(daysObj.complete) + '/' + target +
+      ' · ' + (l === 'ko' ? '수집 미확인 ' : 'no collection evidence ') + num(daysObj.receiver_alive) +
+      ' · ' + (l === 'ko' ? '미마감 ' : 'not closed ') + num(daysObj.not_closed) +
+      ' · ' + (l === 'ko' ? '부분 ' : 'partial ') + num(daysObj.partial_missing) +
+      ' · ' + (l === 'ko' ? '확정 0: ' : 'confirmed zero: ') + (rec.confirmedZero
+        ? (l === 'ko' ? '예' : 'yes')
+        : (l === 'ko' ? '아니오' : 'no') + (rec.confirmedZeroReason ? ' (' + zeroReasonLabel(rec.confirmedZeroReason, l) + ')' : ' (0 = unknown)')));
+    if (model.staleRejected > 0) lines.push((l === 'ko' ? '늦게 도착해 버린 줄: ' : 'Lines dropped from the count because they arrived late: ') + model.staleRejected);
+    if (model.rateLimited > 0) lines.push((l === 'ko' ? '행위자 하루 한도로 받지 못한 줄: ' : 'Lines not received because of the daily per-actor limit: ') + model.rateLimited);
     if (model.config && model.config.apiBaseUrl) {
-      lines.push('Record source ' + model.config.apiBaseUrl + '/v1/sites/' + model.config.siteSlug + '/bot-activity?days=' + (win.days || 7));
+      lines.push((l === 'ko' ? '기록 출처 ' : 'Record source ') + model.config.apiBaseUrl + '/v1/sites/' + model.config.siteSlug + '/bot-activity?days=' + (win.days || 7));
     }
-    if (model.checksum) lines.push('Response fingerprint sha256:' + model.checksum);
-    lines.push('Issued ' + kstStamp(model.now instanceof Date ? model.now : new Date()));
+    // 트랙 A + Next middleware는 www만 본다 — apex의 0을 '없음'으로 읽지 않게 영수증에 적는다.
+    if (model.config && model.config.coverage === 'www_only') lines.push(t('coverage.wwwOnly', null, l));
+    if (model.checksum) lines.push((l === 'ko' ? '응답 지문 sha256:' : 'Response fingerprint sha256:') + model.checksum);
+    lines.push((l === 'ko' ? '발급 ' : 'Issued ') + kstStamp(model.now instanceof Date ? model.now : new Date()));
     lines.push('');
-    lines.push('Stored items: counts by site, date, bot, purpose, and verification state. Raw IP addresses, user agents, and paths are not stored.');
-    if (model.state === 'sample') lines.push('This is a sample screen. It is not a real receiver record.');
+    lines.push(l === 'ko'
+      ? '저장 항목: 사이트·날짜·봇·목적·검증 상태별 건수. 원문 IP·User-Agent·경로는 저장하지 않습니다.'
+      : 'Stored items: counts by site, date, bot, purpose, and verification state. Raw IP addresses, user agents, and paths are not stored.');
+    if (model.state === 'sample') {
+      lines.push(l === 'ko' ? '이것은 샘플 화면입니다. 실제 수신기 기록이 아닙니다.' : 'This is a sample screen. It is not a real receiver record.');
+    }
     return lines.join('\n');
   }
 
@@ -886,8 +1461,24 @@ var BotMonitorModel = (function () {
       feed_status: 'stale_not_checked',
       feeds: [],
       reconcile_status: 'partial_missing',
-      reconcile: [],
-      stale_rejected_attempt_lines: 0
+      window_closed: false,
+      confirmed_zero: false,
+      confirmed_zero_reason: 'partial_missing',
+      reconcile_days: { complete: 5, receiver_alive: 0, partial_missing: 1, not_closed: 1, target: 6 },
+      reconcile: lastDates(endYmd, 7).map(function (d, i, all) {
+        // Sample shape: the last day is still open, one day has a gap, the rest are closed.
+        var status = i === all.length - 1 ? 'not_closed' : i === 3 ? 'partial_missing' : 'complete';
+        return {
+          date: d,
+          status: status,
+          reason: status === 'not_closed' ? 'day_open' : status === 'partial_missing' ? 'heartbeat_gap' : 'closed',
+          coverage: status === 'complete' ? 'full' : status === 'partial_missing' ? 'partial' : 'none',
+          stale_rejected_lines: 0,
+          rate_limited_lines: 0
+        };
+      }),
+      stale_rejected_attempt_lines: 0,
+      rate_limited_lines: 0
     };
     var dailies = lastDates(endYmd, 7).map(function (d, i) {
       return {
@@ -913,11 +1504,32 @@ var BotMonitorModel = (function () {
     WINDOW_OPTIONS: WINDOW_OPTIONS,
     GROUPS: GROUPS,
     VERIFICATIONS: VERIFICATIONS,
+    REGISTRY: REGISTRY,
+    REGISTRY_STATS: REGISTRY_STATS,
+    registryStats: registryStats,
+    BOTS: BOTS,
+    STRINGS: STRINGS,
+    setLang: setLang,
+    getLang: getLang,
+    zeroReasonLabel: zeroReasonLabel,
+    t: t,
+    botsText: botsText,
+    visitsText: visitsText,
+    pluralDays: pluralDays,
+    groupLabel: groupLabel,
+    verLabel: verLabel,
     readConfig: readConfig,
     withLocal: withLocal,
     hostOf: hostOf,
+    originOf: originOf,
     liveLabel: liveLabel,
     activityUrl: activityUrl,
+    tokenKeyFor: tokenKeyFor,
+    createTokenVault: createTokenVault,
+    purgeLegacyStorage: purgeLegacyStorage,
+    LEGACY_KEYS: LEGACY_KEYS,
+    authHeaders: authHeaders,
+    collectorState: collectorState,
     validateResponse: validateResponse,
     httpCode: httpCode,
     codeInfo: codeInfo,
@@ -941,9 +1553,14 @@ if (typeof window !== 'undefined') { window.BotMonitorModel = BotMonitorModel; }
   var M = window.BotMonitorModel;
   if (!M) return;
 
-  var TOKEN_KEY = 'bot-monitor:read-token';
   var LOCAL_KEY = 'bot-monitor:local';
+  var LANG_KEY = 'bot-monitor:lang';
   var TIMEOUT_MS = 12000;
+
+  var vault = M.createTokenVault(window.sessionStorage);
+
+  function storeGet(key) { try { return String(window.sessionStorage.getItem(key) || ''); } catch (e) { return ''; } }
+  function storeSet(key, value) { try { if (value) window.sessionStorage.setItem(key, value); else window.sessionStorage.removeItem(key); } catch (e) { /* blocked: this session only */ } }
 
   var el = {
     siteName: document.getElementById('siteName'),
@@ -951,6 +1568,7 @@ if (typeof window !== 'undefined') { window.BotMonitorModel = BotMonitorModel; }
     badge: document.getElementById('stateBadge'),
     badgeText: document.getElementById('stateBadgeText'),
     refresh: document.getElementById('refreshBtn'),
+    langBtn: document.getElementById('langBtn'),
     modeSampleBtn: document.getElementById('modeSampleBtn'),
     modeLiveBtn: document.getElementById('modeLiveBtn'),
     connToggle: document.getElementById('connToggle'),
@@ -971,6 +1589,7 @@ if (typeof window !== 'undefined') { window.BotMonitorModel = BotMonitorModel; }
     tokenSave: document.getElementById('tokenSave'),
     tokenClear: document.getElementById('tokenClear'),
     sampleBtn: document.getElementById('sampleBtn'),
+    demoNote: document.getElementById('demoNote'),
     error: document.getElementById('errorPanel'),
     errorCode: document.getElementById('errorCode'),
     errorTitle: document.getElementById('errorTitle'),
@@ -1002,7 +1621,21 @@ if (typeof window !== 'undefined') { window.BotMonitorModel = BotMonitorModel; }
     auditSection: document.getElementById('auditSection')
   };
 
-  var state = { config: null, base: null, local: null, token: '', days: 7, model: null, view: 'setup', mode: 'sample', busy: false };
+  var state = {
+    config: null,
+    base: null,
+    local: null,
+    token: '',
+    origin: '',
+    days: 7,
+    model: null,
+    view: 'setup',
+    mode: 'sample',
+    busy: false,
+    lastError: null
+  };
+
+  function t(key, vars) { return M.t(key, vars); }
 
   /* ── DOM helpers (no string building) ───────────────── */
   function node(tag, opts, kids) {
@@ -1031,11 +1664,7 @@ if (typeof window !== 'undefined') { window.BotMonitorModel = BotMonitorModel; }
     return s.replace(/\B(?=(\d{3})+(?!\d))/g, ',');
   }
 
-  /* ── Bot logos ────────────────────────────────────────────
-     Each service's mark is one <symbol> in the .sprite block at the top of this
-     file; a row points at it with <use>. Nothing is fetched — no image files, no
-     icon CDN, no external URL — and an id with no mark gets the plain bot glyph
-     rather than a brand it does not own. */
+  /* ── Bot logos ──────────────────────────────────────────── */
   var SVG_NS = 'http' + '://www.w3.org/2000/svg'; // split so this file holds no URL string
   var BOT_LOGO = {
     gptbot: 'lg-openai', oai_searchbot: 'lg-openai', chatgpt_user: 'lg-openai',
@@ -1046,12 +1675,11 @@ if (typeof window !== 'undefined') { window.BotMonitorModel = BotMonitorModel; }
     meta_external_agent: 'lg-meta', mistralai_user: 'lg-mistral', applebot: 'lg-apple',
     cohere_ai: 'lg-cohere', ai2bot: 'lg-ai2', ccbot: 'lg-commoncrawl',
     bytespider: 'lg-bytedance', bytedance: 'lg-bytedance',
-    deepseek: 'lg-deepseek', deepseekbot: 'lg-deepseek', deepseek_chat: 'lg-deepseek',
-    qwen: 'lg-qwen', qwenbot: 'lg-qwen', alibaba: 'lg-qwen', aliyun: 'lg-qwen',
-    grok: 'lg-xai', xai: 'lg-xai', gemini: 'lg-gemini', google_gemini: 'lg-gemini',
-    google_extended: 'lg-gemini', youbot: 'lg-you', you_com: 'lg-you', you: 'lg-you',
+    deepseek: 'lg-deepseek', deepseekbot: 'lg-deepseek',
+    qwen: 'lg-qwen', qwenbot: 'lg-qwen',
+    grok: 'lg-xai', xai: 'lg-xai', youbot: 'lg-you',
     shap_user: 'lg-relay', parallel: 'lg-relay', relay: 'lg-relay',
-    google_cloudvertexbot: 'lg-gemini',
+    google_cloudvertexbot: 'lg-gemini', gemini: 'lg-gemini', google_gemini: 'lg-gemini',
     unknown: 'lg-unknown'
   };
   function botLogo(id) {
@@ -1071,22 +1699,12 @@ if (typeof window !== 'undefined') { window.BotMonitorModel = BotMonitorModel; }
     return svg;
   }
 
-  /* ── Storage ──────────────────────────────────────────── */
-  function readToken() {
-    try { return String(window.localStorage.getItem(TOKEN_KEY) || ''); } catch (e) { return ''; }
-  }
-  function writeToken(v) {
-    try {
-      if (v) window.localStorage.setItem(TOKEN_KEY, v);
-      else window.localStorage.removeItem(TOKEN_KEY);
-    } catch (e) { /* storage blocked: this session only */ }
-  }
-
-  /* Local connection — a receiver address typed here wins for this browser only.
-     It is never written into the file. */
+  /* ── Storage ────────────────────────────────────────────
+     Token: sessionStorage, one key per exact https origin (model tokenKeyFor).
+     Address/slug/mode: this browser session only; never written into the file. */
   function readLocal() {
     try {
-      var raw = window.localStorage.getItem(LOCAL_KEY);
+      var raw = storeGet(LOCAL_KEY);
       if (!raw) return null;
       var d = JSON.parse(raw);
       if (!d || typeof d !== 'object') return null;
@@ -1094,22 +1712,38 @@ if (typeof window !== 'undefined') { window.BotMonitorModel = BotMonitorModel; }
     } catch (e) { return null; }
   }
   function writeLocal(v) {
-    try {
-      if (v && (v.endpoint || v.slug)) window.localStorage.setItem(LOCAL_KEY, JSON.stringify(v));
-      else window.localStorage.removeItem(LOCAL_KEY);
-    } catch (e) { /* storage blocked: this session only */ }
+    if (v && (v.endpoint || v.slug)) storeSet(LOCAL_KEY, JSON.stringify(v));
+    else storeSet(LOCAL_KEY, '');
   }
+
+  /** Drop the token from memory and from every stored copy. */
+  function purgeToken() {
+    state.token = '';
+    if (el.tokenInput) el.tokenInput.value = '';
+    try { vault.clearAll(); } catch (e) { /* nothing stored */ }
+  }
+
   function applyConfig() {
+    var previousOrigin = state.origin;
     state.config = state.local ? M.withLocal(state.base, state.local) : state.base;
     state.days = state.config.windowDays || 7;
+    var nextOrigin = M.originOf(state.config.apiBaseUrl);
+    if (nextOrigin !== previousOrigin && previousOrigin) {
+      // 주소(origin)가 바뀌면 이전 주소의 토큰은 메모리에서도 저장소에서도 즉시 지운다.
+      purgeToken();
+    }
+    state.origin = nextOrigin;
   }
 
   /* ── The only network exit ──────────────────────────── */
-  async function request(url) {
+  async function request(url, origin) {
     var controller = typeof AbortController === 'function' ? new AbortController() : null;
     var timer = controller ? setTimeout(function () { controller.abort(); }, TIMEOUT_MS) : null;
+    // 공개 모드에서는 Authorization을 절대 싣지 않는다(authHeaders가 보장).
+    // 토큰은 요청을 만든 그 주소(origin)에 묶인 것만 쓴다.
     var headers = { accept: 'application/json' };
-    if (state.token) headers.authorization = 'Bearer ' + state.token;
+    var auth = M.authHeaders(state.token, !!(state.config && state.config.publicRead));
+    if (auth.authorization && origin && state.origin === origin) headers.authorization = auth.authorization;
     var res;
     try {
       res = await fetch(url, {
@@ -1163,20 +1797,24 @@ if (typeof window !== 'undefined') { window.BotMonitorModel = BotMonitorModel; }
   /* Source switch — Sample is always available; Live only once a receiver is set. */
   function renderSource() {
     var cfg = state.config || {};
-    var live = !!cfg.configured;
+    var live = !!cfg.configured && !cfg.demo;
     el.modeSampleBtn.setAttribute('aria-pressed', state.mode === 'sample' ? 'true' : 'false');
     el.modeLiveBtn.setAttribute('aria-pressed', state.mode === 'live' ? 'true' : 'false');
     el.modeLiveBtn.textContent = live ? M.liveLabel(cfg) : 'Live';
     el.modeLiveBtn.disabled = !live;
     el.modeLiveBtn.title = live ? 'Read this receiver now' : 'Connect a receiver address first';
     if (state.view === 'error') {
-      el.sourceNote.textContent = 'Could not connect — the reason is below';
+      el.sourceNote.textContent = t('source.error');
     } else if (live && state.mode === 'live' && state.model && state.model.state !== 'sample') {
-      el.sourceNote.textContent = 'Receiver records · ' + (state.model.window.start || '?') + ' ~ ' + (state.model.window.end || '?') + ' (' + state.model.window.days + ' days) · never summed';
+      el.sourceNote.textContent = t('source.live', {
+        start: state.model.window.start || '?',
+        end: state.model.window.end || '?',
+        days: state.model.window.days
+      });
     } else if (live) {
-      el.sourceNote.textContent = 'Sample view — a receiver is connected; switch to Live to read it';
+      el.sourceNote.textContent = t('source.sampleLive');
     } else {
-      el.sourceNote.textContent = 'Sample values — not a real record';
+      el.sourceNote.textContent = t('source.sample');
     }
     el.connToggle.setAttribute('aria-expanded', el.setup.hidden ? 'false' : 'true');
   }
@@ -1199,45 +1837,71 @@ if (typeof window !== 'undefined') { window.BotMonitorModel = BotMonitorModel; }
     var local = state.local || {};
     el.siteName.textContent = cfg.siteName || 'AI Bot Monitor';
     el.siteSub.textContent = cfg.siteSlug ? ('slug ' + cfg.siteSlug + ' · receiver aggregates') : 'Receiver aggregates · separated by purpose';
-    setBadge('setup', 'Not connected');
-    setBanner('setup', 'Not connected',
-      missing.length
-        ? 'No receiver address yet. What you see now is not a real record.'
-        : (cfg.publicRead
-          ? 'Ready to read a public address — press Live. Until it answers, every number is a sample.'
-          : 'Paste in a read token to switch to live data. Until then, the numbers are samples.'));
+    setBadge('setup', t('badge.notConnected'));
+    if (cfg.demo) {
+      setBanner('setup', 'Demo', t('demo.banner'));
+    } else {
+      setBanner('setup', t('badge.notConnected'),
+        missing.length
+          ? (cfg.insecureScheme ? t('setup.insecure') : t('source.sample'))
+          : (cfg.publicRead ? t('setup.titlePublic') : t('setup.titleToken')));
+    }
 
     var steps = [];
-    steps.push(node('li', { text: 'Type the receiver base address and the site slug below. They stay in this browser only — the file is not changed.' }));
+    steps.push(node('li', { text: t('setup.step1') }));
     if (missing.indexOf('api_base_url') !== -1) {
-      steps.push(node('li', { text: 'Publishing this file instead? Fill the {{API_BASE_URL}} slot before it goes out — a workers.dev address, no trailing slash.' }));
+      steps.push(node('li', { text: t('setup.step2') }));
     }
     if (missing.indexOf('site_slug') !== -1) {
-      steps.push(node('li', { text: 'The site slug is the value the receiver derives from the host (e.g. velnoc-com) — the {{SITE_SLUG}} slot in the file.' }));
+      steps.push(node('li', { text: t('setup.step3') }));
     }
-    steps.push(node('li', { text: 'Tick “Public read address” only when the receiver answers without a token (PUBLIC_READ_SITES on the receiver). Otherwise paste its read token below; the token stays on this device.' }));
-    steps.push(node('li', { text: 'The receiver must allow this page\'s origin — add it to READ_CORS_ORIGINS. Until then the browser is blocked even when the address is right.' }));
+    steps.push(node('li', { text: t('setup.step4') }));
+    steps.push(node('li', { text: t('setup.step5') }));
     fill(el.setupSteps, steps);
-    el.setupTitle.textContent = missing.length ? 'Not connected to a receiver yet' : (cfg.publicRead ? 'Ready to read — press Live' : 'Paste in a read token');
+    el.setupTitle.textContent = cfg.demo
+      ? t('setup.titleEmpty')
+      : missing.length ? t('setup.titleEmpty') : (cfg.publicRead ? t('setup.titlePublic') : t('setup.titleToken'));
+    el.setupLead.hidden = !!cfg.demo;
+    el.setupSteps.hidden = !!cfg.demo;   // 데모에서는 연결 단계가 의미 없다(입력이 잠겨 있다).
     el.endpointInput.value = local.endpoint || (cfg.configured ? cfg.apiBaseUrl : '');
     el.slugInput.value = local.slug || cfg.siteSlug || '';
+    el.endpointInput.placeholder = t('setup.addrPlaceholder');
+    el.slugInput.placeholder = t('setup.slugPlaceholder');
+    el.connSave.textContent = t('setup.saveAddress');
+    el.connClear.textContent = t('setup.clearAddress');
     el.connClear.hidden = !state.local;
     el.publicChk.checked = cfg.publicRead === true;
-    el.tokenClear.hidden = !readToken();
-    el.tokenInput.placeholder = readToken() ? 'A token is saved — type only to replace it' : 'Paste read token (READ_API_TOKEN)';
+    el.tokenClear.hidden = !state.token;
+    el.tokenInput.placeholder = state.token ? t('setup.tokenSaved') : t('setup.tokenPlaceholder');
+    el.tokenSave.textContent = t('setup.saveToken');
+    el.tokenClear.textContent = t('setup.clearToken');
+    el.connToggle.textContent = t('connection');
+
+    // 데모: 연결·토큰 입력을 아예 쓰지 못하게 한다(방문자의 토큰이 공개 출처 저장소에 남지 않게).
+    var lockInputs = !!cfg.demo;
+    [el.endpointInput, el.slugInput, el.tokenInput, el.publicChk, el.connSave, el.connClear, el.tokenSave, el.tokenClear].forEach(function (n) {
+      if (n) n.disabled = lockInputs;
+    });
+    el.tokenInput.type = 'password';
+    el.tokenInput.setAttribute('autocomplete', 'off');
+    el.demoNote.hidden = !lockInputs;
+    if (lockInputs) el.demoNote.textContent = t('setup.demoNote');
     renderSource();
   }
 
   /* ── Error screen ─────────────────────────────────────── */
   function renderError(code, detail) {
-    var info = M.codeInfo(code);
+    state.lastError = { code: code, detail: detail };
+    var info = M.codeInfo(code, M.getLang());
     var auth = code === 'unauthorized' || code === 'forbidden';
     if (auth) renderSetup(); // the address and token fields have to stay reachable
-    setBadge('error', 'Connection failed');
+    setBadge('error', t('badge.error'));
     el.errorCode.textContent = code + (detail ? ' · ' + detail : '');
     el.errorTitle.textContent = info.title;
     el.errorText.textContent = info.text;
-    setBanner('error', 'Connection failed', info.title + ' — ' + info.text);
+    el.errorRetry.textContent = t('error.retry');
+    el.errorSample.textContent = t('error.sample');
+    setBanner('error', t('badge.error'), info.title + ' — ' + info.text);
     renderShell('error');
     if (auth) showSection('setup', true);
     renderSource();
@@ -1249,18 +1913,27 @@ if (typeof window !== 'undefined') { window.BotMonitorModel = BotMonitorModel; }
   function renderHero(model) {
     var h = model.headline;
     el.heroVisits.textContent = comma(h.visits);
-    el.heroBots.textContent = h.bots ? ' · ' + h.bots + (h.bots === 1 ? ' bot' : ' bots') : '';
-    el.heroSub.textContent = model.state === 'sample'
-      ? 'Sample values. Connect a receiver and real citation-bot visits will appear here.'
-      : (h.visits === 0
-        ? 'No citation-bot visits were recorded in this period. 0 visits means "not yet arrived", not blocked.'
-        : 'Visits where an AI answer is reading the page. Never summed with training or traditional search.');
-    el.heroPrev.textContent = 'Previous 7 days — No prior baseline yet.';
+    el.heroBots.textContent = h.bots ? ' · ' + M.botsText(h.bots) : '';
+    var rec = model.reconcile || { days: {} };
+    var notClosed = M.num(rec.days.not_closed);
+    var unconfirmed = M.num(rec.days.receiver_alive);
+    if (model.state === 'sample') {
+      el.heroSub.textContent = t('hero.sub.sample');
+    } else if (h.visits === 0) {
+      el.heroSub.textContent = notClosed > 0
+        ? t('hero.sub.zeroUnclosed', { n: notClosed })
+        : unconfirmed > 0
+          ? t('hero.sub.zeroUnconfirmed', { n: unconfirmed })
+          : t('hero.sub.zero');
+    } else {
+      el.heroSub.textContent = t('hero.sub.normal');
+    }
+    el.heroPrev.textContent = t('hero.prev');
 
     var cells = M.VERIFICATIONS.map(function (v) {
       var n = M.num(h.counts[v.id]);
       return node('div', null, [
-        node('div', { cls: 'k', text: v.label }),
+        node('div', { cls: 'k', text: M.verLabel(v.id) }),
         node('div', { cls: 'v' + (n ? '' : ' zero'), text: comma(n) })
       ]);
     });
@@ -1270,15 +1943,26 @@ if (typeof window !== 'undefined') { window.BotMonitorModel = BotMonitorModel; }
     var rows = model.others.map(function (g) {
       var cls = 'rowline' + (g.id === 'training' ? ' train' : (g.id === 'search_engine' ? ' search' : ''));
       return node('div', { cls: cls }, [
-        node('span', { cls: 'lbl' }, [node('i'), node('span', { text: g.label })]),
-        node('b', { text: g.botCount ? g.total + (g.total === 1 ? ' visit' : ' visits') + ' · ' + g.botCount + (g.botCount === 1 ? ' bot' : ' bots') : g.total + (g.total === 1 ? ' visit' : ' visits') })
+        node('span', { cls: 'lbl' }, [node('i'), node('span', { text: M.groupLabel(g.id) })]),
+        node('b', { text: g.botCount ? M.visitsText(g.total) + ' · ' + M.botsText(g.botCount) : M.visitsText(g.total) })
       ]);
     });
-    var foot = node('div', { cls: 'rowline' }, [
-      node('span', { cls: 'lbl', text: 'IP feed' }),
-      node('b', { text: model.state === 'sample' ? 'Sample — not measured' : (model.feed.status === 'fresh' ? 'Fresh' : 'Delayed') })
+    var days = rec.days || {};
+    var unconfirmed = M.num(days.receiver_alive);
+    var closedRow = node('div', { cls: 'rowline' }, [
+      node('span', { cls: 'lbl', text: t('hero.closed') }),
+      node('b', {
+        text: t('hero.closedValue', { closed: M.num(days.complete), target: M.num(days.target) }),
+        title: (M.getLang() === 'ko'
+          ? '수집 미확인 ' + unconfirmed + '일 · 미마감 ' + M.num(days.not_closed) + '일 · 부분 누락 ' + M.num(days.partial_missing) + '일 — 이 날들의 0은 확정 0이 아닙니다'
+          : 'no collection evidence ' + unconfirmed + ' · not closed ' + M.num(days.not_closed) + ' · partial ' + M.num(days.partial_missing) + ' — a 0 on these days is not a confirmed zero')
+      })
     ]);
-    fill(el.heroSide, rows.concat([foot]));
+    var foot = node('div', { cls: 'rowline' }, [
+      node('span', { cls: 'lbl', text: t('hero.feed') }),
+      node('b', { text: model.state === 'sample' ? t('hero.feedSample') : (model.feed.status === 'fresh' ? t('hero.feedFresh') : t('hero.feedDelayed')) })
+    ]);
+    fill(el.heroSide, rows.concat([closedRow, foot]));
   }
 
   function renderGroups(model) {
@@ -1290,19 +1974,19 @@ if (typeof window !== 'undefined') { window.BotMonitorModel = BotMonitorModel; }
       var cls = 'grow' + tone;
       var chips = M.VERIFICATIONS.filter(function (v) { return M.num(g.counts[v.id]) > 0; }).map(function (v) {
         return node('span', { cls: 'chip ' + v.tone }, [
-          node('span', { text: v.label + ' ' }),
+          node('span', { text: M.verLabel(v.id) + ' ' }),
           node('b', { text: comma(g.counts[v.id]) })
         ]);
       });
-      if (!chips.length) chips = [node('span', { cls: 'chip dash', text: g.total ? 'No verification state' : 'No records' })];
+      if (!chips.length) chips = [node('span', { cls: 'chip dash', text: g.total ? '—' : (M.getLang() === 'ko' ? '기록 없음' : 'No records') })];
       var barW = M.num(g.total) > 0 ? Math.max(2, Math.round((M.num(g.total) / maxTotal) * 100)) : 0;
       return node('div', { cls: cls }, [
-        node('div', { cls: 'name' }, [node('i'), node('span', { text: g.label })]),
+        node('div', { cls: 'name' }, [node('i'), node('span', { text: M.groupLabel(g.id) })]),
         node('div', { cls: 'num' }, [
           node('span', { text: comma(g.total) }),
-          node('small', { text: g.botCount + (g.botCount === 1 ? ' bot' : ' bots') })
+          node('small', { text: M.botsText(g.botCount) })
         ]),
-        node('div', { cls: 'gbar', title: g.label + ' · ' + g.total + ' visits — bar length is scaled to the largest line (' + maxTotal + '), not to a total of all lines' },
+        node('div', { cls: 'gbar', title: M.groupLabel(g.id) + ' · ' + M.visitsText(g.total) + ' — bar length is scaled to the largest line (' + maxTotal + '), not to a total of all lines' },
           M.num(g.total) > 0 ? [node('i', { attrs: { style: 'width:' + barW + '%' } })] : []),
         node('div', { cls: 'meta' }, chips)
       ]);
@@ -1310,37 +1994,59 @@ if (typeof window !== 'undefined') { window.BotMonitorModel = BotMonitorModel; }
     fill(el.groupTable, rows);
   }
 
+  function botRow(b, toneOverride) {
+    var tone = toneOverride || b.tone;
+    var cls = 'brow' + (tone === 'train' ? ' train' : (tone === 'search' ? ' search' : (tone === 'faint' ? ' faint' : '')));
+    return node('div', { cls: cls }, [
+      node('div', { cls: 'bwho' }, [
+        botLogo(b.id),
+        node('div', { cls: 'bwho-t' }, [
+          node('div', { cls: 'bname', text: b.name }),
+          node('div', { cls: 'bmeta' }, [
+            node('span', { cls: 'gtag ' + (tone === 'cite' ? 'cite' : (tone === 'train' ? 'train' : '')), text: M.groupLabel(b.group) }),
+            node('span', { text: b.vendor })
+          ])
+        ])
+      ]),
+      node('div', { cls: 'bnum' }, [
+        node('span', { text: b.notCollected ? t('bots.notCollected') : comma(b.visits) }),
+        b.notCollected || M.getLang() === 'ko' ? null : node('small', { text: b.visits === 1 ? ' visit' : ' visits' })
+      ]),
+      b.notCollected ? null : node('div', { cls: 'bar', title: b.name + ' · ' + M.visitsText(b.visits) }, [
+        node('i', { attrs: { style: 'width:' + Math.max(4, Math.round((b.visits / (botRow.max || 1)) * 100)) + '%' } })
+      ])
+    ]);
+  }
+
   function renderBots(model) {
     el.botFlag.hidden = !flagOf(model);
-    el.botHint.textContent = model.bots.length ? model.bots.length + ' bots · most first' : '';
-    if (!model.bots.length) {
-      fill(el.botList, [node('p', { cls: 'emptyline', text: 'No bots recorded in this period. Check first whether a collector is attached — 0 visits and a stopped collector are different things.' })]);
+    el.botHint.textContent = model.bots.length ? t('bots.count', { n: M.botsText(model.bots.length) }) : '';
+    if (!model.bots.length && !(model.collector && model.collector.notCollected.length)) {
+      fill(el.botList, [node('p', { cls: 'emptyline', text: t('bots.empty') })]);
       return;
     }
-    var max = model.bots[0].visits || 1;
-    var rows = model.bots.map(function (b) {
-      var cls = 'brow' + (b.tone === 'train' ? ' train' : (b.tone === 'search' ? ' search' : (b.tone === 'faint' ? ' faint' : '')));
-      var barW = Math.max(4, Math.round((b.visits / max) * 100));
-      return node('div', { cls: cls }, [
-        node('div', { cls: 'bwho' }, [
-          botLogo(b.id),
-          node('div', { cls: 'bwho-t' }, [
-            node('div', { cls: 'bname', text: b.name }),
-            node('div', { cls: 'bmeta' }, [
-              node('span', { cls: 'gtag ' + (b.tone === 'cite' ? 'cite' : (b.tone === 'train' ? 'train' : '')), text: b.groupLabel }),
-              node('span', { text: b.vendor })
-            ])
-          ])
-        ]),
-        node('div', { cls: 'bnum' }, [node('span', { text: comma(b.visits) }), node('small', { text: b.visits === 1 ? ' visit' : ' visits' })]),
-        node('div', { cls: 'bar', title: b.name + ' · ' + b.visits + (b.visits === 1 ? ' visit' : ' visits') + ' — bar length is relative to the busiest bot (' + max + ')' }, [node('i', { attrs: { style: 'width:' + barW + '%' } })])
-      ]);
-    });
+    botRow.max = model.bots.length ? model.bots[0].visits || 1 : 1;
+    var rows = model.bots.map(function (b) { return botRow(b); });
+    var notCollected = (model.collector && model.collector.notCollected) || [];
+    if (notCollected.length) {
+      rows.push(node('p', { cls: 'emptyline', text: t('bots.collectorNote', { n: notCollected.length, total: M.REGISTRY_STATS.total }) }));
+      notCollected.forEach(function (id) {
+        var entry = null;
+        M.REGISTRY.forEach(function (r) { if (r.id === id) entry = r; });
+        if (!entry) return;
+        rows.push(botRow({ id: entry.id, name: entry.name, vendor: entry.vendor, group: entry.group, visits: 0, notCollected: true }, 'faint'));
+      });
+    }
     fill(el.botList, rows);
   }
 
   function renderTrend(model) {
     el.trendFlag.hidden = !flagOf(model);
+    if (model.trendAvailable === false) {
+      // 공개 읽기는 고정 창 합계만 준다 — 일별로 나눈 척하지 않는다.
+      fill(el.trendCard, [node('p', { cls: 'cnote', text: t('trend.publicFixed') })]);
+      return;
+    }
     var missing = model.trend.filter(function (d) { return d.missing; }).length;
     var max = Math.max(1, model.trendMax);
     var plot = node('div', { cls: 'plot' });
@@ -1351,7 +2057,7 @@ if (typeof window !== 'undefined') { window.BotMonitorModel = BotMonitorModel; }
       var b = node('i', {
         cls: cls + (isMissing ? ' void' : ''),
         attrs: { style: 'height:' + h + '%' },
-        title: title + ' · ' + (isMissing ? 'no data' : value + (value === 1 ? ' visit' : ' visits'))
+        title: title + ' · ' + (isMissing ? 'no data' : M.visitsText(value))
       });
       if (!isMissing && value > 0) b.appendChild(node('span', { cls: 'v', text: String(value) }));
       return b;
@@ -1360,29 +2066,40 @@ if (typeof window !== 'undefined') { window.BotMonitorModel = BotMonitorModel; }
       var ai = d.ai_citation == null ? 0 : d.ai_citation;
       var tr = d.training == null ? 0 : d.training;
       var pair = node('div', { cls: 'pair' }, [
-        bar('', ai, !!d.missing, d.label + ' citation'),
-        bar('train', tr, !!d.missing, d.label + ' training')
+        bar('', ai, !!d.missing, d.label + ' ' + M.groupLabel('ai_citation')),
+        bar('train', tr, !!d.missing, d.label + ' ' + M.groupLabel('training'))
       ]);
       plot.appendChild(node('div', { cls: 'day' + (d.missing ? ' has-void' : '') }, [pair, node('span', { cls: 'dt', text: d.label })]));
     });
     var legend = node('div', { cls: 'legend' }, [
-      node('span', null, [node('i'), node('span', { text: 'Citation' })]),
-      node('span', null, [node('i', { cls: 'train' }), node('span', { text: 'Training' })]),
-      node('span', { cls: 'scale', text: 'scale 0–' + comma(max) + ' visits · one bar, one day, never summed' })
+      node('span', null, [node('i'), node('span', { text: M.groupLabel('ai_citation') })]),
+      node('span', null, [node('i', { cls: 'train' }), node('span', { text: M.groupLabel('training') })]),
+      node('span', { cls: 'scale', text: t('trend.scale', { max: comma(max) }) })
     ]);
-    var noteText = missing
-      ? 'Daily responses for ' + missing + ' day(s) did not arrive. The summary above is fine, but those bars are empty (missing, not 0).'
-      : 'The two bars count citation and training separately. Their sum is never shown.';
-    var coverageText = 'Sitemap coverage — not recorded by this receiver (it stores counts only, not paths). Compare sitemap URLs with bot visits using check_access.sh.';
-    fill(el.trendCard, [legend, plot, node('div', { cls: 'xaxis' }), node('p', { cls: 'cnote', text: noteText }), node('p', { cls: 'cnote', text: coverageText })]);
+    var rec = model.reconcile || { days: {} };
+    var days = rec.days || {};
+    var closedText = t('trend.closed', {
+      closed: M.num(days.complete),
+      target: M.num(days.target),
+      unconfirmed: M.num(days.receiver_alive),
+      notClosed: M.num(days.not_closed)
+    });
+    fill(el.trendCard, [
+      legend,
+      plot,
+      node('div', { cls: 'xaxis' }),
+      node('p', { cls: 'cnote', text: missing ? t('trend.missing', { n: missing }) : t('trend.ok') }),
+      node('p', { cls: 'cnote', text: closedText }),
+      node('p', { cls: 'cnote', text: t('trend.coverage') })
+    ]);
   }
 
   function renderReceipt(model) {
     el.receiptFlag.hidden = !flagOf(model);
     var win = model.window;
     var head = node('div', null, [
-      node('h3', { text: 'AI bot activity receipt' }),
-      node('p', { cls: 'rsub', text: (model.config.siteName || model.site) + ' · ' + win.start + ' ~ ' + win.end + ' (' + win.days + (win.days === 1 ? ' day)' : ' days)') })
+      node('h3', { text: t('receipt.head') }),
+      node('p', { cls: 'rsub', text: (model.config.siteName || model.site) + ' · ' + win.start + ' ~ ' + win.end + ' (' + M.pluralDays(win.days) + ')' })
     ]);
     var lines = [];
     var printed = 0;
@@ -1390,59 +2107,70 @@ if (typeof window !== 'undefined') { window.BotMonitorModel = BotMonitorModel; }
       if (!g.total) return;
       printed++;
       lines.push(node('div', { cls: 'rline' }, [
-        node('span', { text: g.label + ' · ' + g.botCount + (g.botCount === 1 ? ' bot' : ' bots') }),
-        node('b', { text: g.total + (g.total === 1 ? ' visit' : ' visits') })
+        node('span', { text: M.groupLabel(g.id) + ' · ' + M.botsText(g.botCount) }),
+        node('b', { text: M.visitsText(g.total) })
       ]));
       var ver = M.VERIFICATIONS.filter(function (v) { return M.num(g.counts[v.id]) > 0; }).map(function (v) {
-        return v.label + ' ' + g.counts[v.id];
+        return M.verLabel(v.id) + ' ' + g.counts[v.id];
       }).join(' · ');
       if (ver) lines.push(node('div', { cls: 'fine', text: ver }));
     });
     if (!printed) lines.push(node('div', { cls: 'rline' }, [
-      node('span', { text: 'Recorded in this period' }),
-      node('b', { text: '0 visits — not yet arrived (different from blocked)' })
+      node('span', { text: t('receipt.empty') }),
+      node('b', { text: t('receipt.emptyNote') })
     ]));
     var top = model.bots.slice(0, 5).map(function (b) {
-      return node('div', { cls: 'rline' }, [node('span', { text: b.name }), node('b', { text: b.visits + (b.visits === 1 ? ' visit' : ' visits') })]);
+      return node('div', { cls: 'rline' }, [node('span', { text: b.name }), node('b', { text: M.visitsText(b.visits) })]);
     });
+    var days = (model.reconcile && model.reconcile.days) || {};
     var meta = [
-      node('div', { cls: 'rline' }, [node('span', { text: 'IP feed' }), node('b', { text: model.state === 'sample' ? 'Sample — not measured' : (model.feed.status === 'fresh' ? 'Fresh' : 'Delayed') })]),
-      node('div', { cls: 'rline' }, [node('span', { text: 'Receiver generated' }), node('b', { text: model.generatedAt.slice(0, 16).replace('T', ' ') || '—' })]),
-      node('div', { cls: 'rline' }, [node('span', { text: 'Issued' }), node('b', { text: M.kstStamp(model.now) })])
+      node('div', { cls: 'rline' }, [node('span', { text: t('hero.feed') }), node('b', { text: model.state === 'sample' ? t('hero.feedSample') : (model.feed.status === 'fresh' ? t('hero.feedFresh') : t('hero.feedDelayed')) })]),
+      node('div', { cls: 'rline' }, [node('span', { text: t('receipt.closed') }), node('b', { text: t('hero.closedValue', { closed: M.num(days.complete), target: M.num(days.target) }) })]),
+      node('div', { cls: 'rline' }, [node('span', { text: t('receipt.confirmedZero') }), node('b', { text: model.reconcile && model.reconcile.confirmedZero
+        ? t('receipt.yes')
+        : t('receipt.no') + (model.reconcile && model.reconcile.confirmedZeroReason ? ' · ' + M.zeroReasonLabel(model.reconcile.confirmedZeroReason) : '') })]),
+      node('div', { cls: 'rline' }, [node('span', { text: t('receipt.generated') }), node('b', { text: model.generatedAt.slice(0, 16).replace('T', ' ') || '—' })]),
+      node('div', { cls: 'rline' }, [node('span', { text: t('receipt.issued') }), node('b', { text: M.kstStamp(model.now) })])
     ];
-    if (model.checksum) meta.push(node('div', { cls: 'rline' }, [node('span', { text: 'Response fingerprint' }), node('b', { text: 'sha256:' + model.checksum })]));
+    if (M.num(days.receiver_alive) > 0) meta.splice(2, 0, node('div', { cls: 'rline' }, [node('span', { text: t('receipt.unconfirmed') }), node('b', { text: String(M.num(days.receiver_alive)) })]));
+    if (model.config && model.config.coverage === 'www_only') {
+      meta.push(node('div', { cls: 'rline' }, [node('span', { text: t('receipt.coverageLabel') }), node('b', { text: t('receipt.coverageWww') })]));
+    }
+    if (model.staleRejected > 0) meta.push(node('div', { cls: 'rline' }, [node('span', { text: t('receipt.stale') }), node('b', { text: String(model.staleRejected) })]));
+    if (model.rateLimited > 0) meta.push(node('div', { cls: 'rline' }, [node('span', { text: t('receipt.rateLimited') }), node('b', { text: String(model.rateLimited) })]));
+    if (model.checksum) meta.push(node('div', { cls: 'rline' }, [node('span', { text: t('receipt.fingerprint') }), node('b', { text: 'sha256:' + model.checksum })]));
 
-    var fine = node('p', { cls: 'fine', text: 'Raw IP addresses, user agents, and visit paths are not stored, so they are not in this receipt either. Citation, training, and traditional search are never summed. Unsigned summary for reference — not an official certificate.' + (model.state === 'sample' ? ' This receipt is a sample.' : '') });
+    var fine = node('p', { cls: 'fine', text: t('receipt.fine') + (model.state === 'sample' ? (M.getLang() === 'ko' ? ' 이것은 샘플입니다.' : ' This receipt is a sample.') : '') });
 
     fill(el.receiptCard, [
       head,
       node('hr'),
-      node('div', { cls: 'rhead', text: 'By purpose' })
+      node('div', { cls: 'rhead', text: t('receipt.byPurpose') })
     ].concat(lines, [
       node('hr'),
-      node('div', { cls: 'rhead', text: 'Top bots' })
-    ], top.length ? top : [node('div', { cls: 'fine', text: 'No bots recorded' })], [
+      node('div', { cls: 'rhead', text: t('receipt.topBots') })
+    ], top.length ? top : [node('div', { cls: 'fine', text: t('receipt.noBots') })], [
       node('hr')
     ], meta, [fine]));
 
     var area = node('textarea', { attrs: { readonly: 'readonly', 'aria-label': 'Receipt text to copy', rows: '9' } });
-    area.value = M.receiptText(model);
+    area.value = M.receiptText(model, M.getLang());
     area.hidden = true; // only expanded on request — the receipt itself is read from the card above
-    var copyBtn = node('button', { cls: 'ghost pri', text: 'Copy receipt', attrs: { type: 'button' } });
-    var saveBtn = node('button', { cls: 'ghost', text: 'Save .txt', attrs: { type: 'button' } });
-    var textBtn = node('button', { cls: 'ghost', text: 'Show text', attrs: { type: 'button', 'aria-expanded': 'false' } });
+    var copyBtn = node('button', { cls: 'ghost pri', text: t('receipt.copy'), attrs: { type: 'button' } });
+    var saveBtn = node('button', { cls: 'ghost', text: t('receipt.save'), attrs: { type: 'button' } });
+    var textBtn = node('button', { cls: 'ghost', text: t('receipt.show'), attrs: { type: 'button', 'aria-expanded': 'false' } });
     var msg = node('span', { cls: 'msg' });
     copyBtn.addEventListener('click', async function () {
       var text = area.value;
       try {
         if (navigator.clipboard && navigator.clipboard.writeText) {
           await navigator.clipboard.writeText(text);
-          msg.textContent = 'Copied';
+          msg.textContent = t('receipt.copied');
         } else {
-          area.focus(); area.select(); msg.textContent = 'Selected — press Cmd/Ctrl+C';
+          area.focus(); area.select(); msg.textContent = t('receipt.selected');
         }
       } catch (e) {
-        area.focus(); area.select(); msg.textContent = 'Selected — press Cmd/Ctrl+C';
+        area.focus(); area.select(); msg.textContent = t('receipt.selected');
       }
       setTimeout(function () { msg.textContent = ''; }, 2600);
     });
@@ -1455,14 +2183,14 @@ if (typeof window !== 'undefined') { window.BotMonitorModel = BotMonitorModel; }
         document.body.appendChild(a);
         a.click();
         setTimeout(function () { URL.revokeObjectURL(a.href); a.remove(); }, 1500);
-        msg.textContent = 'Downloaded';
+        msg.textContent = t('receipt.downloaded');
       } catch (e) {
-        msg.textContent = 'Saving is blocked — copy from the box below';
+        msg.textContent = t('receipt.saveBlocked');
       }
     });
     textBtn.addEventListener('click', function () {
       area.hidden = !area.hidden;
-      textBtn.textContent = area.hidden ? 'Show text' : 'Hide text';
+      textBtn.textContent = area.hidden ? t('receipt.show') : t('receipt.hide');
       textBtn.setAttribute('aria-expanded', area.hidden ? 'false' : 'true');
       if (!area.hidden) area.focus();
     });
@@ -1473,19 +2201,25 @@ if (typeof window !== 'undefined') { window.BotMonitorModel = BotMonitorModel; }
   function renderModel(model) {
     state.model = model;
     var cfg = model.config || {};
+    // 연결 전 샘플은 안내판을 함께 보여 준다 — 안내판 문장도 지금 언어로 다시 그린다.
+    if (model.state === 'sample' && !cfg.configured) renderSetup();
     el.siteName.textContent = cfg.siteName || model.site || 'AI Bot Monitor';
-    el.siteSub.textContent = 'slug ' + (cfg.siteSlug || model.site) + ' · ' + model.window.days + (model.window.days === 1 ? ' day' : ' days') + ' · ' + (model.window.timezone || 'Asia/Seoul');
+    el.siteSub.textContent = 'slug ' + (cfg.siteSlug || model.site) + ' · ' + M.pluralDays(model.window.days) + ' · ' + (model.window.timezone || 'Asia/Seoul');
 
     if (model.state === 'sample') {
-      setBadge('sample', 'Sample · Not connected');
-      setBanner('sample', 'Sample', 'Not connected to a receiver. The numbers below are sample data for illustration, not real records.');
+      setBadge('sample', t('badge.sample'));
+      setBanner('sample', cfg.demo ? 'Demo' : 'Sample', cfg.demo ? t('demo.banner') : (M.getLang() === 'ko'
+        ? '수신기에 연결되지 않았습니다. 아래 숫자는 설명을 위한 샘플이며 실제 기록이 아닙니다.'
+        : 'Not connected to a receiver. The numbers below are sample data for illustration, not real records.'));
     } else {
       var delayed = model.feed.status !== 'fresh';
-      setBadge(delayed ? 'sample' : 'live', delayed ? 'Live · verification delayed' : 'Live · connected');
+      setBadge(delayed ? 'sample' : 'live', delayed ? t('badge.liveDelayed') : t('badge.live'));
       setBanner(delayed ? 'sample' : 'live', delayed ? 'Notice' : 'Live',
         delayed
-          ? 'The receiver answered, but the IP feed has not refreshed within 24 hours, so some visits could not be verified (they are not turned into 0).'
-          : 'Receiver records. Last response ' + (model.generatedAt.slice(11, 16) || '—') + 'Z');
+          ? (M.getLang() === 'ko'
+            ? '수신기는 응답했지만 IP 피드가 24시간 안에 갱신되지 않아 일부 방문을 검증하지 못했습니다(0으로 바꾸지 않습니다).'
+            : 'The receiver answered, but the IP feed has not refreshed within 24 hours, so some visits could not be verified (they are not turned into 0).')
+          : (M.getLang() === 'ko' ? '수신 기록입니다. 마지막 응답 ' + (model.generatedAt.slice(11, 16) || '—') + 'Z' : 'Receiver records. Last response ' + (model.generatedAt.slice(11, 16) || '—') + 'Z'));
     }
 
     renderHero(model);
@@ -1493,8 +2227,6 @@ if (typeof window !== 'undefined') { window.BotMonitorModel = BotMonitorModel; }
     renderBots(model);
     renderTrend(model);
     renderReceipt(model);
-    // An unconnected sample keeps the setup panel beside it; a connected sample (a deliberate
-    // switch back) closes it. The token field stays reachable through Live and through errors.
     renderShell(model.state === 'sample' && !state.config.configured ? 'setup' : 'model');
     renderSource();
   }
@@ -1502,24 +2234,28 @@ if (typeof window !== 'undefined') { window.BotMonitorModel = BotMonitorModel; }
   /* ── Loading ──────────────────────────────────────────── */
   async function load() {
     var cfg = state.config;
+    if (!cfg || cfg.demo) { showSample(); return; }
     if (!cfg.configured) { state.mode = 'sample'; renderSetup(); renderShell('setup'); renderSource(); if (el.endpointInput) el.endpointInput.focus(); return; }
     if (!state.token && !cfg.publicRead) { renderSetup(); renderShell('setup'); return; }
     if (state.busy) return;
     state.busy = true;
     state.mode = 'live';
     el.refresh.disabled = true;
-    setBadge('setup', 'Loading');
+    setBadge('setup', t('badge.loading'));
 
-    var main = await request(M.activityUrl(cfg, state.days));
+    var origin = M.originOf(cfg.apiBaseUrl);
+    var main = await request(M.activityUrl(cfg, state.days), origin);
     if (!main.ok) {
       state.busy = false;
       renderError(main.code, main.detail);
       return;
     }
     var end = String(main.body.window && main.body.window.end || '');
-    var dates = M.lastDates(end, 7);
+    // 공개 읽기는 days·date를 받지 않는다(고정 창) — 일별 조회를 보내도 같은 합계가 온다.
+    // 그래서 공개 모드에서는 일별 요청을 하지 않고, 화면이 그 사실을 말한다.
+    var dates = cfg.publicRead ? [] : M.lastDates(end, 7);
     var dailies = await Promise.all(dates.map(function (d) {
-      return request(M.activityUrl(cfg, 1, d)).then(function (r) {
+      return request(M.activityUrl(cfg, 1, d), origin).then(function (r) {
         return { date: d, body: r.ok ? r.body : null };
       }).catch(function () { return { date: d, body: null }; });
     }));
@@ -1538,6 +2274,49 @@ if (typeof window !== 'undefined') { window.BotMonitorModel = BotMonitorModel; }
     renderModel(model);
   }
 
+  /* ── Language ───────────────────────────────────────── */
+  var I18N_VARS = {
+    total: M.REGISTRY_STATS.total,
+    verifiable: M.REGISTRY_STATS.verifiable,
+    unlinked: M.REGISTRY_STATS.unlinked,
+    feeds: M.REGISTRY_STATS.feeds,
+    unlinkedNames: M.REGISTRY_STATS.unlinkedNames.join(', ')
+  };
+
+  function applyI18n() {
+    document.documentElement.lang = M.getLang();
+    var nodes = document.querySelectorAll('[data-i18n]');
+    for (var i = 0; i < nodes.length; i++) {
+      var key = nodes[i].getAttribute('data-i18n');
+      nodes[i].textContent = M.t(key, I18N_VARS);
+    }
+    if (benchToggle) benchToggle.textContent = benchPreview && benchPreview.hidden ? M.t('bench.on') : M.t('bench.off');
+    if (benchFlag) benchFlag.textContent = benchPreview && benchPreview.hidden ? M.t('bench.flagOff') : M.t('bench.flagOn');
+    var holders = document.querySelectorAll('[data-i18n-placeholder]');
+    for (var j = 0; j < holders.length; j++) {
+      holders[j].setAttribute('placeholder', M.t(holders[j].getAttribute('data-i18n-placeholder'), I18N_VARS));
+    }
+    el.langBtn.textContent = M.t('lang');
+    el.langBtn.title = M.t('langTitle');
+    el.langBtn.setAttribute('aria-label', M.t('langTitle'));
+    el.refresh.textContent = M.t('refresh');
+    // 다시 그린다 — 화면에 이미 있는 문장도 새 언어로.
+    // (샘플·실측 모델이 있으면 그 모델을 다시 그린다. renderShell이 안내판을 함께 여는 경우도 있다.)
+    if (state.view === 'error' && state.lastError) {
+      renderError(state.lastError.code, state.lastError.detail);
+    } else if (state.model) {
+      renderModel(state.model);
+    } else {
+      renderSetup();
+    }
+  }
+
+  function setLanguage(lang) {
+    M.setLang(lang);
+    storeSet(LANG_KEY, lang);
+    applyI18n();
+  }
+
   /* ── Events ─────────────────────────────────────────── */
   var benchToggle = document.getElementById('benchToggle');
   var benchPreview = document.getElementById('benchPreview');
@@ -1546,12 +2325,15 @@ if (typeof window !== 'undefined') { window.BotMonitorModel = BotMonitorModel; }
     benchToggle.addEventListener('click', function () {
       var on = benchPreview.hidden;
       benchPreview.hidden = !on;
-      benchToggle.textContent = on ? 'Turn preview off' : 'Turn preview on';
+      benchToggle.textContent = on ? t('bench.off') : t('bench.on');
       benchToggle.setAttribute('aria-expanded', on ? 'true' : 'false');
-      if (benchFlag) benchFlag.textContent = on ? 'Opt-in · preview' : 'Opt-in · off';
+      if (benchFlag) benchFlag.textContent = on ? t('bench.flagOn') : t('bench.flagOff');
     });
   }
 
+  el.langBtn.addEventListener('click', function () {
+    setLanguage(M.getLang() === 'ko' ? 'en' : 'ko');
+  });
   el.refresh.addEventListener('click', function () { load(); });
   el.errorRetry.addEventListener('click', function () { load(); });
   el.errorSample.addEventListener('click', function () { state.mode = 'sample'; showSample(); });
@@ -1569,6 +2351,14 @@ if (typeof window !== 'undefined') { window.BotMonitorModel = BotMonitorModel; }
     var endpoint = String(el.endpointInput.value || '').trim();
     var slug = String(el.slugInput.value || '').trim();
     if (!endpoint) { el.endpointInput.focus(); return; }
+    if (!M.originOf(endpoint)) {
+      // 평문 HTTP·file·형식 오류 — 저장하지 않고 이유를 보여 준다.
+      setBanner('error', 'Refused', t('setup.insecure'));
+      el.endpointInput.focus();
+      return;
+    }
+    var nextOrigin = M.originOf(endpoint);
+    if (nextOrigin !== state.origin) purgeToken();   // 주소가 바뀌면 이전 토큰은 즉시 버린다
     state.local = { endpoint: endpoint, slug: slug, name: String((state.local && state.local.name) || ''), public: el.publicChk.checked };
     writeLocal(state.local);
     applyConfig();
@@ -1579,25 +2369,36 @@ if (typeof window !== 'undefined') { window.BotMonitorModel = BotMonitorModel; }
     state.local = null;
     state.mode = 'sample';
     state.model = null;
+    purgeToken();
     writeLocal(null);
     applyConfig();
     renderSetup();
     showSample();
   });
   el.publicChk.addEventListener('change', function () {
-    if (!state.local) return;
+    if (!state.local) state.local = { endpoint: M.originOf(state.config.apiBaseUrl), slug: state.config.siteSlug, name: '', public: false };
     state.local.public = el.publicChk.checked;
     writeLocal(state.local);
+    // 공개 모드로 바꾸면 토큰은 메모리·저장소에서 바로 지운다(공개 요청에 Authorization을 싣지 않는다).
+    if (el.publicChk.checked) purgeToken();
     applyConfig();
   });
   el.tokenSave.addEventListener('click', function () {
     var v = el.tokenInput.value.trim();
     if (!v) { el.tokenInput.focus(); return; }
+    if (state.config && state.config.publicRead) {
+      // 공개 모드에서는 토큰을 받지 않는다.
+      el.tokenInput.value = '';
+      return;
+    }
+    var saved = vault.save(state.origin, v);
     state.token = v;
-    writeToken(v);
+    if (!saved) {
+      // https가 아닌 주소에는 저장하지 않는다(메모리에만 두고 그 사실을 알린다).
+      setBanner('error', 'Refused', t('setup.insecure'));
+    }
     el.tokenInput.value = '';
     if (!state.config.configured) {
-      // Token pasted before the placeholders were filled: show the setup guidance again instead of a sample.
       renderSetup();
       renderShell('setup');
       return;
@@ -1605,23 +2406,32 @@ if (typeof window !== 'undefined') { window.BotMonitorModel = BotMonitorModel; }
     load();
   });
   el.tokenClear.addEventListener('click', function () {
-    state.token = '';
+    purgeToken();
     state.model = null;
-    writeToken('');
     renderSetup();
     renderShell('setup');
   });
 
-  /* ── Start ────────────────────────────────────────────── */
+  /* ── Start ──────────────────────────────────────────────
+     v0.5.1의 localStorage 사본(토큰·주소)은 읽지 않고 먼저 지운다 — 새 화면은 sessionStorage만 쓴다. */
+  try { M.purgeLegacyStorage(window); } catch (e) { /* 저장소가 막혔으면 넘어간다 */ }
   var rawConfig = '';
   var configNode = document.getElementById('bot-monitor-config');
   if (configNode) rawConfig = configNode.textContent || '';
   state.base = M.readConfig(rawConfig);
   state.local = readLocal();
   applyConfig();
-  state.token = readToken();
+  // 언어: 저장된 선택 > 파일 설정 > 브라우저 언어
+  var savedLang = storeGet(LANG_KEY);
+  var pickedLang = savedLang === 'ko' || savedLang === 'en' ? savedLang : (state.config.lang || (String(navigator.language || '').toLowerCase().indexOf('ko') === 0 ? 'ko' : 'en'));
+  M.setLang(pickedLang);
+  // 토큰은 그 주소(origin)에 묶인 것만 읽는다.
+  state.token = state.config.demo ? '' : vault.load(state.origin || state.config.apiBaseUrl);
+  applyI18n();
 
-  if (state.config.configured && (state.token || state.config.publicRead)) {
+  if (state.config.demo) {
+    showSample();
+  } else if (state.config.configured && (state.token || state.config.publicRead)) {
     load();
   } else {
     renderSetup();
@@ -1629,5 +2439,6 @@ if (typeof window !== 'undefined') { window.BotMonitorModel = BotMonitorModel; }
   }
 })();
 </script>
+
 </body>
 </html>

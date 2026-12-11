@@ -15,7 +15,9 @@ import vm from 'node:vm';
 
 import { createApp } from '../../cloudflare-receiver/src/app.mjs';
 import { createMemoryD1 } from '../../cloudflare-receiver/test/helpers/memory-d1.mjs';
+import * as receiverStore from '../../cloudflare-receiver/src/store.mjs';
 import { kstDate, addDaysYmd } from '../../cloudflare-receiver/src/time.mjs';
+import { SQL } from '../../cloudflare-receiver/src/sql.mjs';
 
 const TEMPLATE = new URL('../bot-monitor.html', import.meta.url);
 const HTML = readFileSync(TEMPLATE, 'utf8');
@@ -212,8 +214,15 @@ test('정적: 연결 전 표시(샘플·미연결 배지)와 반응형·다크�
 test('정적: 시크릿을 파일에 심지 않는다 (토큰은 이름만, 입력으로 받는다)', () => {
   assert.equal(/[0-9a-f]{32,}/i.test(HTML), false, '긴 16진수 문자열(토큰·시크릿)이 파일에 있으면 안 된다');
   const ui = scriptBlock('bot-monitor-ui');
-  assert.match(ui, /TOKEN_KEY = 'bot-monitor:read-token'/);
-  assert.match(ui, /type="password"|'password'|tokenInput/);
+  const model = scriptBlock('bot-monitor-model');
+  assert.match(model, /TOKEN_PREFIX = 'bot-monitor:token:'/, '토큰은 주소별 키로만 저장한다');
+  assert.match(ui, /createTokenVault\(window\.sessionStorage\)/, '공용 localStorage가 아니라 sessionStorage를 쓴다');
+  // v0.5.1의 localStorage 사본은 남기지 않는다 — 열쇠 이름만 훑어 지우고 값은 읽지 않는다.
+  assert.equal(/localStorage\.(getItem|setItem)/.test(HTML), false, 'localStorage에서 토큰을 읽거나 새로 쓰지 않는다');
+  assert.match(HTML, /removeItem\(/, 'v0.5.1이 남긴 localStorage 열쇠를 지우는 경로가 있어야 한다');
+  assert.match(model, /LEGACY_KEYS = \['bot-monitor:read-token', 'bot-monitor:local'\]/, 'v0.5.1 열쇠 두 개를 지정한다');
+  assert.match(ui, /M\.purgeLegacyStorage\(window\)/, '화면을 열 때마다 먼저 지운다');
+  assert.match(ui, /type = 'password'|tokenInput/);
   assert.match(HTML, /The token is never printed in the receipt or shared copy\./);
 });
 
@@ -443,4 +452,372 @@ test('XSS: 화면 코드는 값을 createElement+textContent로만 붙인다', (
   const dyn = ui.match(/textContent\s*=\s*[^;]+/g) || [];
   assert.ok(dyn.length >= 10, 'textContent 대입이 충분히 있어야 한다');
   assert.ok(dyn.every((line) => !/<|innerHTML/.test(line.split('=').slice(1).join('='))), 'textContent에는 HTML 조각을 넣지 않는다');
+});
+
+// ─────────────────────────────────────────────────────────────
+// D. 레지스트리 산출값 · EN/KO · 토큰 결박 · 새 마감 상태 (v0.5.2)
+// ─────────────────────────────────────────────────────────────
+test('레지스트리: 화면 숫자는 코드에서 계산하고, 수신기 목록과 같다 (25·11·14·8)', async () => {
+  const stats = M.REGISTRY_STATS;
+  assert.equal(stats.total, 25, '판정 25종');
+  assert.equal(stats.verifiable, 11, '공식 IP 검증 11종');
+  assert.equal(stats.unlinked, 14, '미연결 14종');
+  assert.equal(stats.feeds, 8, '고유 피드 8개');
+  assert.equal(stats.watchlist, 1, '참고 CCBot 1종');
+
+  const { BOT_REGISTRY } = await import('../../cloudflare-receiver/src/bots.mjs');
+  const mine = JSON.parse(JSON.stringify(M.REGISTRY)).map((b) => ({ id: b.id, group: b.group, feed: b.feed, watchlist: b.watchlist === true }));
+  const theirs = BOT_REGISTRY.map((b) => ({ id: b.id, group: b.group, feed: b.feed, watchlist: b.watchlist === true }));
+  assert.deepEqual(mine, theirs, '미니앱 레지스트리가 수신기 bots.mjs와 갈라졌다');
+  // Yeti는 인용용이 아니라 전통 검색
+  assert.equal(mine.find((b) => b.id === 'naver_yeti').group, 'search_engine');
+});
+
+test('문구: 25·11·14·8이 EN·KO 양쪽에서 같은 값이고 “8종” 같은 옛 표기가 없다', () => {
+  const vars = { total: M.REGISTRY_STATS.total, verifiable: M.REGISTRY_STATS.verifiable, unlinked: M.REGISTRY_STATS.unlinked, unlinkedNames: M.REGISTRY_STATS.unlinkedNames.join(', '), feeds: M.REGISTRY_STATS.feeds };
+  try {
+    M.setLang('en');
+    assert.equal(M.t('audit.ip.s', vars), '11 of 25');
+    assert.match(M.t('audit.ip.b', vars), /11 of the 25/);
+    assert.match(M.t('audit.ip.b', vars), /14/);
+    assert.match(M.t('footer.readB', vars), /11 of the 25/);
+    M.setLang('ko');
+    assert.equal(M.t('audit.ip.s', vars), '25종 중 11종');
+    assert.match(M.t('audit.ip.b', vars), /14종/);
+    assert.match(M.t('footer.readB', vars), /25종 중 11종/);
+  } finally {
+    M.setLang('en');
+  }
+  assert.equal(/8 types with no feed/.test(HTML), false, '옛 “8종” 문구가 남아 있으면 안 된다');
+  assert.equal(/11 of the 25/.test(HTML) && /8 types/.test(HTML), false);
+});
+
+test('언어: EN/KO 키가 같고, 문장 안의 치환 자리도 같다', () => {
+  const en = Object.keys(M.STRINGS.en).sort();
+  const ko = Object.keys(M.STRINGS.ko).sort();
+  assert.deepEqual(ko, en, '한쪽 언어에만 있는 키가 있다');
+  const vars = (s) => [...String(s).matchAll(/\{([a-z]+)\}/g)].map((m) => m[1]).sort();
+  for (const key of en) {
+    assert.deepEqual(vars(M.STRINGS.ko[key]), vars(M.STRINGS.en[key]), `${key} 의 치환 자리가 다르다`);
+  }
+  // 언어 전환은 실제로 문장을 바꾼다
+  try {
+    M.setLang('ko');
+    assert.match(M.t('badge.live'), /실측/);
+    assert.match(M.t('hero.kicker'), /AI 인용/);
+    M.setLang('en');
+    assert.match(M.t('badge.live'), /Live/);
+  } finally {
+    M.setLang('en');
+  }
+});
+
+test('영수증: 한국어도 목적별로 갈라지고 합산 표기가 없다', async () => {
+  const { response, dailies } = await receiverFixture();
+  const model = M.buildModel({ config: config(), response, dailies, now: NOW });
+  const text = M.receiptText(model, 'ko');
+  assert.match(text, /AI 봇 활동 요약 — velnoc-com/);
+  assert.match(text, /\[AI 인용\] 2종 · 3건/);
+  assert.match(text, /학습용 2종 · 2건/);
+  assert.match(text, /전통 검색 1종 · 1건/);
+  assert.match(text, /마감: \d+\/6/);
+  assert.match(text, /확정 0: 아니오/);
+  assert.equal(/AI 방문 \d+/.test(text), false, '합산 표기를 만들면 안 된다');
+  assert.equal(/read-token-for-tests/.test(text), false);
+  // 기본(인자 없음)은 화면 언어를 따른다
+  assert.match(M.receiptText(model), /AI bot activity receipt/);
+});
+
+test('토큰: 정확한 HTTPS origin에만 저장하고, 주소 변경·해제 시 사본을 지운다', () => {
+  const fake = {
+    data: new Map(),
+    getItem(k) { return this.data.has(k) ? this.data.get(k) : null; },
+    setItem(k, v) { this.data.set(k, String(v)); },
+    removeItem(k) { this.data.delete(k); },
+    key(i) { return [...this.data.keys()][i] ?? null; },
+    get length() { return this.data.size; }
+  };
+  const vault = M.createTokenVault(fake);
+
+  // 평문 HTTP 주소에는 저장하지 않는다
+  assert.equal(vault.save('http://a.example', 'T1'), false);
+  assert.equal(fake.length, 0);
+
+  assert.equal(vault.save('https://a.example', 'T1'), true);
+  assert.equal(vault.load('https://a.example'), 'T1');
+  assert.equal(vault.load('https://b.example'), '', '다른 주소의 토큰을 읽지 않는다');
+  assert.equal(M.tokenKeyFor('http://a.example'), '', 'HTTP 주소에는 키 자체가 없다');
+
+  assert.equal(vault.save('https://b.example', 'T2'), true);
+  vault.clearOrigin('https://a.example');
+  assert.equal(vault.load('https://a.example'), '');
+  assert.equal(vault.load('https://b.example'), 'T2');
+
+  vault.clearAll();
+  assert.equal(fake.length, 0, 'clearAll은 저장된 사본을 전부 지운다');
+});
+
+test('토큰: 공개 모드에는 Authorization 헤더를 만들지 않는다', () => {
+  assert.equal('authorization' in M.authHeaders('TOKEN', true), false);
+  assert.equal(M.authHeaders('TOKEN', true).authorization, undefined);
+  assert.equal(M.authHeaders('', false).authorization, undefined);
+  assert.equal(M.authHeaders('TOKEN', false).authorization, 'Bearer TOKEN');
+});
+
+test('주소: 평문 HTTP는 설정되지 않고 이유(insecureScheme)를 남긴다', () => {
+  const http = M.readConfig({ site_name: 'x', site_slug: 'velnoc-com', api_base_url: 'http://logger.example.com' });
+  assert.equal(http.configured, false);
+  assert.equal(http.insecureScheme, true);
+  const https = M.readConfig({ site_name: 'x', site_slug: 'velnoc-com', api_base_url: 'https://logger.example.com' });
+  assert.equal(https.configured, true);
+  const local = M.withLocal(M.readConfig({}), { endpoint: 'http://127.0.0.1:8787', slug: 'velnoc-com' });
+  assert.equal(local.configured, false, '로컬 테스트도 평문 HTTP는 받지 않는다');
+});
+
+test('데모: demo_mode는 실측이 아니라 샘플로 남는다', () => {
+  const demo = M.readConfig({
+    site_name: 'Example site',
+    site_slug: '{{SITE_SLUG}}',
+    api_base_url: '{{API_BASE_URL}}',
+    demo_mode: true
+  });
+  assert.equal(demo.demo, true);
+  assert.equal(demo.configured, false);
+  assert.match(HTML, /demoNote/);
+  assert.match(scriptBlock('bot-monitor-ui'), /cfg\.demo/);
+});
+
+test('마감: not_closed 날이 섞이면 확정 0이 아니고, 닫힌 날만 0을 확정한다', async () => {
+  const { response, dailies } = await receiverFixture();
+  const open = M.buildModel({ config: config(), response, dailies, now: NOW });
+  assert.equal(open.reconcile.status, 'not_closed');
+  assert.equal(open.reconcile.confirmedZero, false);
+  assert.equal(open.reconcile.days.target, 6, '오늘을 뺀 지난 날이 마감 대상이다');
+  assert.equal(open.reconcile.days.not_closed >= 1, true);
+
+  const dates = M.lastDates(response.window.end, 7);
+  const closedBody = {
+    ...response,
+    reconcile_status: 'complete',
+    window_closed: true,
+    confirmed_zero: true,
+    reconcile_days: { complete: 6, partial_missing: 0, not_closed: 1 },
+    reconcile: dates.map((d, i) => ({
+      date: d,
+      status: i === 6 ? 'not_closed' : 'complete',
+      reason: i === 6 ? 'day_open' : 'closed',
+      coverage: i === 6 ? 'partial' : 'full',
+      stale_rejected_lines: 0,
+      rate_limited_lines: 0
+    }))
+  };
+  const closed = M.buildModel({ config: config(), response: closedBody, dailies, now: NOW });
+  assert.equal(closed.reconcile.status, 'complete');
+  assert.equal(closed.reconcile.windowClosed, true);
+  assert.equal(closed.reconcile.confirmedZero, true);
+  assert.equal(closed.reconcile.days.complete, 6);
+  assert.match(M.receiptText(closed, 'en'), /confirmed zero: yes/);
+});
+
+test('토큰: v0.5.1이 남긴 localStorage 열쇠를 값 없이 지운다', () => {
+  const fake = {
+    data: new Map([
+      ['bot-monitor:read-token', 'legacy-token-value'],
+      ['bot-monitor:local', '{"endpoint":"https://a.example"}'],
+      ['unrelated-key', 'keep-me']
+    ]),
+    removed: [],
+    getItem() { throw new Error('legacy values must not be read'); },
+    setItem() { throw new Error('legacy storage must not be written'); },
+    removeItem(k) { this.removed.push(k); this.data.delete(k); },
+    key(i) { return [...this.data.keys()][i] ?? null; },
+    get length() { return this.data.size; }
+  };
+  const removed = M.purgeLegacyStorage({ localStorage: fake });
+  assert.equal(removed, 2, 'v0.5.1 열쇠 두 개를 지운다');
+  assert.deepEqual(fake.removed.sort(), ['bot-monitor:local', 'bot-monitor:read-token']);
+  assert.equal(fake.data.has('bot-monitor:read-token'), false);
+  assert.equal(fake.data.has('bot-monitor:local'), false);
+  assert.equal(fake.data.get('unrelated-key'), 'keep-me', '다른 열쇠는 건드리지 않는다');
+  // 저장소가 막혔거나 없으면 조용히 0
+  assert.equal(M.purgeLegacyStorage({}), 0);
+  assert.equal(M.purgeLegacyStorage(null), 0);
+});
+
+test('마감: 수집 증거가 없는 날(receiver_alive)은 확정 0도 마감도 아니다', async () => {
+  const { response, dailies } = await receiverFixture();
+  const body = {
+    ...response,
+    reconcile_status: 'receiver_alive',
+    window_closed: false,
+    confirmed_zero: false,
+    confirmed_zero_reason: 'no_site_collection_evidence',
+    window: { ...response.window, closed_until: '2026-12-09', closed_days: 6, includes_open_day: true },
+    reconcile_days: { complete: 0, receiver_alive: 6, partial_missing: 0, not_closed: 1, target: 6 },
+    reconcile: M.lastDates(response.window.end, 7).map((d, i) => ({
+      date: d,
+      status: i === 6 ? 'not_closed' : 'receiver_alive',
+      reason: i === 6 ? 'day_open' : 'no_site_collection_evidence',
+      coverage: i === 6 ? 'none' : 'full',
+      site_collection_evidence: false,
+      stale_rejected_lines: 0,
+      rate_limited_lines: 0
+    }))
+  };
+  const model = M.buildModel({ config: config(), response: body, dailies, now: NOW });
+  assert.equal(model.reconcile.status, 'receiver_alive');
+  assert.equal(model.reconcile.windowClosed, false);
+  assert.equal(model.reconcile.confirmedZero, false);
+  assert.equal(model.reconcile.confirmedZeroReason, 'no_site_collection_evidence');
+  assert.equal(model.reconcile.closedUntil, '2026-12-09');
+  assert.equal(model.reconcile.days.receiver_alive, 6);
+  assert.equal(model.reconcile.days.target, 6);
+  const text = M.receiptText(model, 'ko');
+  assert.match(text, /수집 미확인 6/);
+  assert.match(text, /확정 0: 아니오 \(수집 증거 없음\)/);
+  const en = M.receiptText(model, 'en');
+  assert.match(en, /confirmed zero: no \(no collection evidence\)/);
+});
+
+test('마감: 부분 누락·미마감이면 이유를 영수증에 적고 확정 0을 만들지 않는다', async () => {
+  const { response, dailies } = await receiverFixture();
+  const partial = {
+    ...response,
+    reconcile_status: 'partial_missing',
+    window_closed: false,
+    confirmed_zero: false,
+    confirmed_zero_reason: 'partial_missing',
+    reconcile_days: { complete: 4, receiver_alive: 1, partial_missing: 1, not_closed: 1, target: 6 }
+  };
+  const model = M.buildModel({ config: config(), response: partial, dailies, now: NOW });
+  assert.match(M.receiptText(model, 'en'), /confirmed zero: no \(partial loss\)/);
+  assert.match(M.receiptText(model, 'en'), /no collection evidence 1/);
+  // 영수증은 'yes'를 만들지 않는다
+  assert.equal(/confirmed zero: yes/.test(M.receiptText(model, 'en')), false);
+});
+
+test('커버리지: www_only 설정은 영수증에 apex 미수집을 적는다', async () => {
+  const { response, dailies } = await receiverFixture();
+  const cfg = config({ coverage: 'www_only' });
+  assert.equal(cfg.coverage, 'www_only');
+  assert.equal(config().coverage, 'all', '기본은 전체 수집' );
+  const model = M.buildModel({ config: cfg, response, dailies, now: NOW });
+  const text = M.receiptText(model, 'ko');
+  assert.match(text, /커버리지: www만 수집 — apex 방문은 미수집\(0이 아님\)/, 'apex의 0을 0으로 읽지 않게 적는다');
+  assert.match(M.receiptText(model, 'en'), /Coverage: www only/);
+  assert.equal(/Coverage: www only/.test(M.receiptText(M.buildModel({ config: config(), response, dailies, now: NOW }), 'en')), false, '전체 수집이면 이 줄이 없다');
+  // 로컬 연결로 설정을 덮어써도 커버리지 설정은 남는다
+  const local = M.withLocal(cfg, { endpoint: 'https://other.example', slug: 'example-com' });
+  assert.equal(local.coverage, 'www_only');
+});
+
+test('API→영수증: 하트비트만 있는 6일은 "미확인"으로 적고 확정 0을 만들지 않는다', async () => {
+  // 실제 수신기를 띄우고(Cron 하트비트만) 응답을 그대로 화면 모델에 넣는다 — 계약 드리프트까지 한 번에 본다.
+  const env = makeEnv();
+  const app = createApp({ now: () => NOW, fetchImpl: fixtureFetch() });
+  for (let i = 1; i <= 6; i += 1) {
+    const date = addDaysYmd(TODAY, -i);
+    for (const hour of ['00', '06', '12', '18']) {
+      await receiverStore.bumpHeartbeat(env.DB, { dateYmd: date, at: `${date}T${hour}:00:00.000Z` });
+    }
+  }
+  const res = await app.fetch(
+    new Request('https://logger.example.com/v1/sites/velnoc-com/bot-activity?days=7', {
+      headers: { authorization: `Bearer ${TOKEN}` },
+    }),
+    env,
+  );
+  assert.equal(res.status, 200);
+  const body = await res.json();
+  assert.equal(body.reconcile_status, 'receiver_alive');
+  assert.equal(body.window_closed, false);
+  assert.equal(body.confirmed_zero, false);
+  assert.equal(body.confirmed_zero_reason, 'no_site_collection_evidence');
+
+  const model = M.buildModel({ config: config(), response: body, dailies: [], now: NOW });
+  assert.equal(model.reconcile.days.receiver_alive, 6);
+  assert.equal(model.reconcile.days.complete, 0);
+  assert.equal(model.reconcile.confirmedZero, false);
+  const ko = M.receiptText(model, 'ko');
+  assert.match(ko, /수집 미확인 6/);
+  assert.match(ko, /확정 0: 아니오 \(수집 증거 없음\)/);
+  assert.equal(/확정 0: 예/.test(ko), false, '수집 증거가 없으면 확정 0을 만들지 않는다');
+});
+
+test('API→영수증: 조회 중 첫 수집이 끼어들어도 영수증이 확정 0을 만들지 않는다 (rc3 사례 E)', async () => {
+  // 전날 4칸 수신·수집 0에서 조회하는 순간 첫 이벤트가 저장되는 경합을 실제 수신기 응답으로 만든다.
+  const env = makeEnv();
+  const app = createApp({ now: () => NOW, fetchImpl: fixtureFetch() });
+  for (const hour of ['00', '06', '12', '18']) {
+    await receiverStore.bumpHeartbeat(env.DB, { dateYmd: addDaysYmd(TODAY, -1), at: `${addDaysYmd(TODAY, -1)}T${hour}:00:00.000Z` });
+  }
+  env.DB._hookOnce(SQL.sumCountsByDateAndGroup, 'after', () =>
+    receiverStore.bumpCount(env.DB, {
+      dateYmd: addDaysYmd(TODAY, -1), siteSlug: 'velnoc-com', botId: 'gptbot', purpose: 'training', verificationStatus: 'verified_bot',
+    }),
+  );
+  const read = async () => {
+    const res = await app.fetch(
+      new Request('https://logger.example.com/v1/sites/velnoc-com/bot-activity?days=2', {
+        headers: { authorization: `Bearer ${TOKEN}` },
+      }),
+      env,
+    );
+    assert.equal(res.status, 200);
+    return res.json();
+  };
+
+  // ① 수집 전 스냅샷 — 영수증은 '미확인'이고 확정 0이 아니다.
+  const before = M.buildModel({ config: config(), response: await read(), dailies: [], now: NOW });
+  assert.equal(before.reconcile.status, 'receiver_alive');
+  assert.equal(before.reconcile.confirmedZero, false);
+  const beforeText = M.receiptText(before, 'ko');
+  assert.match(beforeText, /확정 0: 아니오 \(수집 증거 없음\)/);
+  assert.equal(/확정 0: 예/.test(beforeText), false);
+
+  // ② 수집 후 — 완전 마감 + 총계 1, 역시 확정 0이 아니다. 영수증 숫자가 응답과 같다.
+  const after = M.buildModel({ config: config(), response: await read(), dailies: [], now: NOW });
+  assert.equal(after.reconcile.status, 'complete');
+  assert.equal(after.reconcile.windowClosed, true);
+  assert.equal(after.reconcile.confirmedZero, false);
+  assert.equal(after.groups.find((g) => g.id === 'training').total, 1, 'summary 총계 1건이 영수증까지 온다');
+  const afterText = M.receiptText(after, 'ko');
+  assert.match(afterText, /확정 0: 아니오 \(방문 기록 있음\)/);
+  assert.match(afterText, /학습용[^\n]*1건/);
+  assert.equal(/확정 0: 예/.test(afterText), false);
+});
+
+test('공개 읽기: 고정 창이면 일별 막대를 그리지 않고, 화면이 그 이유를 말한다', async () => {
+  const { response, dailies } = await receiverFixture();
+  const fixed = { ...response, window: { ...response.window, fixed: true } };
+  const model = M.buildModel({ config: config(), response: fixed, dailies, now: NOW });
+  assert.equal(model.trendAvailable, false);
+  assert.equal(model.trend.length, 0, '공개 창을 일별로 나눈 척하지 않는다');
+  assert.match(M.t('trend.publicFixed'), /fixed 7-day total/);
+  // 공개 모드에서는 일별 요청 자체를 보내지 않는다(보내도 같은 합계가 온다).
+  const ui = scriptBlock('bot-monitor-ui');
+  assert.match(ui, /cfg\.publicRead \? \[\] : M\.lastDates\(end, 7\)/);
+  try {
+    M.setLang('ko');
+    assert.match(M.t('trend.publicFixed'), /공개 읽기/);
+  } finally {
+    M.setLang('en');
+  }
+});
+
+test('수집기: 설정한 목록 밖의 봇은 0이 아니라 “미수집”으로 표시한다', () => {
+  const cfg = config({ collector_bots: ['gptbot', 'oai_searchbot'] });
+  const model = M.buildModel({
+    config: cfg,
+    response: { schema_version: '1.0', window: { days: 7, end: TODAY }, summary: {} },
+    dailies: [],
+    now: NOW
+  });
+  assert.equal(model.collector.configured, true);
+  assert.equal(model.collector.notCollected.length, 23);
+  assert.ok(model.collector.notCollected.includes('claude_bot'));
+  assert.equal(model.collector.notCollected.includes('gptbot'), false);
+  // 목록을 안 적으면 전부 수집 대상이다(기본: 문서의 25종 정규식)
+  const all = M.buildModel({ config: config(), response: { schema_version: '1.0', window: { days: 7, end: TODAY }, summary: {} }, dailies: [], now: NOW });
+  assert.equal(all.collector.notCollected.length, 0);
 });

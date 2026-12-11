@@ -50,3 +50,16 @@ export function daysBetweenYmd(fromYmd, toYmd) {
   const b = Date.parse(`${toYmd}T00:00:00Z`);
   return Math.round((b - a) / DAY_MS);
 }
+
+/**
+ * 6시간 크론의 '칸' 번호 — UTC 0·6·12·18시가 0·1·2·3이다.
+ * 하루에 몇 번 찍혔나(호출 수)가 아니라 몇 개의 칸이 채워졌나를 세기 위해 쓴다:
+ * 같은 시각에 몰아 찍은 하트비트 4개는 한 칸이다(2026-12-11 교차 레드팀 P0).
+ */
+export function cronSlotOf(input, slotsPerDay = 4) {
+  const d = parseTimestamp(input);
+  const n = Number.isFinite(Number(slotsPerDay)) && Number(slotsPerDay) > 0 ? Math.floor(Number(slotsPerDay)) : 4;
+  if (!d) return 0;
+  const slot = Math.floor((d.getUTCHours() * n) / 24);
+  return Math.min(n - 1, Math.max(0, slot));
+}

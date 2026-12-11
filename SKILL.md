@@ -13,7 +13,7 @@ description: >-
   template (templates/cloudflare-receiver/) that runs without any server of the user's own.
   Finishes by generating the user's own one-file AI bot monitoring mini-app/dashboard
   (templates/mini-app/bot-monitor.html) from that receiver's read API.
-version: 0.5.1
+version: 0.5.2
 license: MIT
 ---
 
@@ -118,7 +118,7 @@ URL 하나만 받으면 무엇으로 만든 사이트인지 스스로 알아내�
 
 수집 엔드포인트를 인증 없이 열지 않는다. 트랙 B(Worker)는 `x-bot-logger-secret`을 **매 POST에** 붙이고, 수신기는 검증해 틀리면 **401**. 설치 영수증에 "시크릿 없이 POST → 401" 시험을 넣는다(Step 2). 시크릿 값은 화면·문서·영수증·스크린샷에 찍지 않는다. 스니펫: `references/guides.md` §3-3.
 
-모니터링 화면의 조회 토큰(`READ_API_TOKEN`)도 마찬가지다. **HTML 파일에 심지 않는다** — 화면에서 한 번 입력받아 그 기기 브라우저 저장소에만 남기고, 영수증·공유본에는 절대 넣지 않는다. 파일에 심으면 그 파일을 받은 사람이 다 읽는다. 어느 저장소(`localStorage` / `sessionStorage`)에 두는지는 **화면을 몇 사람이 쓰는지**로 갈린다 — 함께 쓰는 미니앱이면 `sessionStorage`(3-5).
+모니터링 화면의 조회 토큰(`READ_API_TOKEN`)도 마찬가지다. **HTML 파일에 심지 않는다** — 화면에서 한 번 입력받아 **`sessionStorage`에, 정확한 HTTPS origin별 키로** 남기고, 영수증·공유본에는 절대 넣지 않는다. 파일에 심으면 그 파일을 받은 사람이 다 읽는다. 주소를 바꾸거나 공개 모드로 전환하거나 연결을 끊으면 **메모리와 저장 사본을 즉시 지운다**(3-5). `http://` 주소는 받지 않는다 — 평문 전송이 가능하다.
 
 ---
 
@@ -143,6 +143,24 @@ URL 하나만 받으면 무엇으로 만든 사이트인지 스스로 알아내�
 
 둘 다 무해한 GET만 한다. 결과는 화면에만 나오고 아무것도 저장하지 않는다.
 내부 주소·비-HTTP(S) 스킴은 요청 전에 거부되고 `exit 2`로 끝난다(로컬 빌드 포함 — 위 보안 §2). 거부되면 그 주소는 진단하지 않고, 왜 거부되었는지 한 줄로 말한다.
+
+### 0-2-b. 수집기 × 수신기 지원 조합 — 붙이기 전에 맞춰 본다
+
+수집기와 수신기는 별개다. 인증 헤더와 본문 형식이 맞지 않으면 로그는 **401·400으로 거절되고**, 수집기는 그 실패를 삼킨다(`.catch(() => {})`). 그 상태의 화면은 영원히 0이다 — "AI가 안 왔다"가 아니라 "보낸 것이 전부 거절됐다"다. 그래서 표에 없는 조합은 붙이지 않는다.
+
+| 수집기 | 인증 | 본문 | `templates/cloudflare-receiver` | 다른 수신기 |
+| --- | --- | --- | --- | --- |
+| Cloudflare Worker | `x-bot-logger-secret` | `velnoc.bot_event.v1` 1건 | ✅ | 필드만 맞추면 됨 |
+| Next.js middleware (**www만** — apex는 수집하지 않는다) | `x-bot-logger-secret` | `velnoc.bot_event.v1` 1건 | ✅ (커버리지 `www_only`) | 같다 |
+| nginx 접속 로그 + Vector | `x-bot-logger-secret` | `velnoc.bot_event.v1` 1건 | ⚠️ **예시만 — 이번 판에서 실 vector 실행으로 검증하지 않았다** | 확인 전에는 설치 완료로 말하지 않는다 |
+| Vercel Log Drain | `x-vercel-signature`(HMAC-SHA1) | Vercel 로그 **배열** | ❌ **미지원** | 수신기에 Drain 어댑터가 있어야 함 |
+| 본문 HMAC 서명(`x-bot-logger-signature`) | 헤더 아닌 본문 서명 | 1건 | ❌ 미지원 | 수신기 수정 필요 |
+
+**미지원 조합이면 그 자리에서 멈춘다.** 수집기만 붙이고 "설치 완료"라고 말하지 않는다. 영수증에 `collector_receiver: not_supported`와 이유 한 줄(예: `drain signature not verified by receiver`)을 적고, 길을 하나 제시한다 — ① 수신기에 그 인증·형식 어댑터를 추가 ② 수집기를 `x-bot-logger-secret` 방식으로 바꾼다 ③ 이 템플릿 수신기를 새로 배포.
+
+**커버리지(`coverage`) — 0으로 보이지만 0이 아닌 것.** Next middleware는 `www` 요청만 본다(apex는 Vercel 도메인 리다이렉트가 코드보다 먼저 끝난다). 그래서 트랙 A + 이 템플릿 조합의 영수증에는 `coverage: www_only`를 적고, 화면·영수증에서 **apex 방문을 `0`이 아니라 `미수집`으로** 표시한다. apex까지 세려면 트랙 B(Cloudflare Worker 라우트 두 개)로 가거나 Drain을 함께 붙인다 — middleware만으로는 apex를 볼 수 없다.
+
+또 하나: **수집기가 보내지 않는 봇**은 0이 아니라 '미수집'이다. 문서의 수집기 예제 정규식은 판정 25종 전체를 잡으므로 기본은 문제가 없지만, 기존 설치본이 예전 8종 정규식을 쓰고 있다면 미니앱 `collector_bots`에 그 목록을 적어 화면이 `미수집`으로 표시하게 한다.
 
 ### 0-3. 진단 카드 — 이 여섯 줄로 말한다
 
@@ -247,13 +265,13 @@ grep -l "proxy_pass\|server_name" /etc/nginx/nginx.conf 2>/dev/null
 | 조건 | 방법 | 무엇을 얻나 | 못 얻는 것 |
 | --- | --- | --- | --- |
 | Vercel Pro·Enterprise | **Log Drain** | 원 IP·UA·경로·상태 (정적 포함) | `www` 308 (실측 0/6) |
-| Vercel + www가 308 | **middleware.ts** (www만) | www 리다이렉트의 IP·UA | apex는 Drain 몫 |
+| Vercel + www가 308 | **middleware.ts** (www만) | `www` 리다이렉트의 IP·UA | **apex는 수집하지 않는다**(미수집으로 표시, `coverage: www_only`) |
 | 자체 서버 | **nginx access log + 포워더** | 전부 | 없음(설정·회전 부담) |
 
 **A-3. 붙인다** — 스니펫은 `references/guides.md` §1~§4에 있다. 요약:
 
-- Drain: Settings → Drains → Custom endpoint, 포맷 JSON, Sources **Static+Edge+Lambda**, **Sampling 100%**, `x-vercel-signature`(HMAC-SHA1) 검증.
-- middleware: **Vercel 도메인의 www 자동 리다이렉트를 먼저 끄고**, middleware가 기록 후 308을 돌려준다. 순서를 바꾸면 리다이렉트가 코드보다 먼저 끝나 아무것도 못 잡는다.
+- Drain: Settings → Drains → Custom endpoint, 포맷 JSON, Sources **Static+Edge+Lambda**, **Sampling 100%**, `x-vercel-signature`(HMAC-SHA1) 검증. **주의 — Drain은 이 패키지 템플릿 수신기와 직결되지 않는다**(서명·배열 형식 미지원, 0-2-b). 템플릿을 쓸 계획이면 Drain 대신 아래 middleware 최소 구현(`x-bot-logger-secret`)으로 가거나, 수신기에 Drain 어댑터를 먼저 넣는다.
+- middleware: **www만 본다**(apex는 Vercel 도메인 리다이렉트가 먼저 끝나 코드가 못 본다). **Vercel 도메인의 www 자동 리다이렉트를 먼저 끄고**, middleware가 기록 후 308을 돌려준다. 순서를 바꾸면 리다이렉트가 코드보다 먼저 끝나 아무것도 못 잡는다. 영수증 `coverage: www_only`.
 - nginx: `log_format` JSON + `real_ip`(Cloudflare 뒤일 때) + vector 포워더.
 
 **A-4. 승인과 원복** — 파일을 고치기 전에 무엇이 바뀌는지 한 줄로 말하고 동의를 받는다. 커밋·푸시는 하지 않는다. 원복 방법을 같은 메시지에 적는다(파일 삭제·Drain 끄기·설정 한 줄 주석).
@@ -344,9 +362,12 @@ www         308 → https://velnoc.com/            [Drain 수신: 없음 — 예
 실제 봇      OAI-SearchBot 2건 · GPTBot 1건 (24h)  [수신 로그 기준]
 robots      25종 중 차단 0 · Google-Extended 허용
 sitemap     8개 URL / 방문 확인 0개 → 미측정
+마감         12-09 closed 0일 · 수집 미확인(receiver_alive) 1 / not_closed 0 · confirmed_zero false
 모니터링 화면  bot-monitor.html → 실측 연결됨 (slug velnoc-com, 7일)
 판정        수집 작동. www는 미수집(설계상). 커버리지는 7일 뒤 측정.
 ```
+
+**`0건`을 쓰기 전에 마감 상태를 본다.** 수신기 응답의 `reconcile_status`가 `complete`이고 `window_closed`가 `true`인 창의 0만 "0건"이다. `not_closed`(설치 전·크론 누락·아직 안 끝난 오늘)·`receiver_alive`(수신기는 살았지만 이 사이트의 수집 증거가 없는 날)·`partial_missing`(0이 아닐 수 있음)은 모두 0이 아니라 **모름**이다 — 영수증에는 `미마감(not_closed)`·`수집 미확인(receiver_alive)`으로 적고 0을 확정해서 쓰지 않는다. 네 상태를 확인하는 표는 3-2-0에 있다.
 
 상태는 네 가지뿐이다: `received` / `not_received` / `not_connected` / `not_verifiable`.
 **`not_verifiable`(수신기 조회 권한이 없어 내가 확인 못 함)을 `received`로 바꾸지 않는다.** 사용자가 화면에서 확인해야 하면 그렇게 말한다.
@@ -399,8 +420,14 @@ sitemap     8개 URL / 방문 확인 0개 → 미측정
 | `summary.<그룹>.{verified_bot, unverified, not_checked, not_verifiable}` | 정수 | 검증 4상태 분해 |
 | `summary.<그룹>.by_bot` | `{봇id: 건수}` | 봇별 막대 |
 | `feed_status` | `fresh` / `stale_not_checked` | `실측 · 검증 지연` 표시 |
-| `reconcile_status` | `complete` / `partial_missing` | 수신 누락 표시 |
-| `generated_at` · `feeds` · `reconcile` · `notes` | — | 화면은 읽지 않는다(사람이 보는 참고용) |
+| `feeds[]` | `{provider, state, source, as_of, fetched_at, expires_at, prefixes}` | 정적 스냅샷은 `source: static`·`as_of`(받은 날)를 보여 준다. `as_of`+14일이 지나면 `expired`(검증 불가) |
+| `reconcile_status` | `complete` / `receiver_alive` / `partial_missing` / `not_closed` | 마감 표시. **`complete`인 날의 0만 확정 0**이다. `receiver_alive`는 수신기 생존만 확인되고 이 사이트의 수집 증거가 없는 날 → 0이 아니라 모름 |
+| `window_closed` · `confirmed_zero` · `confirmed_zero_reason` | 불리언·문자열 | 창의 지난 날이 **전부 complete**인가(partial·receiver_alive는 닫힘이 아니다) / 그 기간 총계가 0인가 / 왜 아닌가(`counts_present`·`day_not_closed`·`partial_missing`·`no_site_collection_evidence`·`no_closed_day`·`verified`) |
+| `reconcile_days` | `{complete, receiver_alive, partial_missing, not_closed, target}` | 며칠이 닫혔고/수집 증거가 없고/부분 누락이고/모름인가 |
+| `reconcile[]` | `{date, status, reason, coverage, beats, site_collection_evidence, stale_rejected_lines, rate_limited_lines}` | 날짜별 근거. `reason`: `day_open`·`no_site_collection_evidence`·`no_receiver_evidence`·`heartbeat_gap`·`stale_rejected`·`rate_limited`·`closed`. `beats`는 그날 채워진 6시간 크론 **칸** 수 |
+| `stale_rejected_attempt_lines` · `rate_limited_lines` | 정수 | 버린 줄(오래된 타임스탬프 / 행위자 하루 한도 429). `rate_limited_lines`는 `rate_actors`에 사이트 열이 없어 계정 단위다 |
+| `window.fixed` · `window.closed_until` · `window.closed_days` | 불리언·날짜·정수 | 공개 읽기(무인증)면 `true` — `days`·`date`를 받지 않고 최근 7일 고정 / 마감 판정이 실제로 본 마지막 날(창에 오늘이 있으면 어제) / **판정 대상 지난 날 수**(`reconcile_days.target`과 같은 값. 창 `days`와 다르다 — 창에 오늘이 들어가면 `days`보다 1 작다) |
+| `generated_at` · `notes` | — | 사람이 보는 참고용. `x-bot-logger-cache: hit/miss/bypass` 헤더는 내부 60초 캐시 상태 |
 
 - 화면이 **필수로 보는 것**은 `schema_version`과 `summary` 둘이다. 둘 중 하나가 없으면 그리지 않고 멈춘다.
 - **다른 수신기는 같은 `"1.0"`을 달고 다른 키를 줄 수 있다.** velnoc.com 실서비스 수신기 기록에서 본 이름은 `not_ai`·`verified_bot`·`status: partial_missing`·`measured_verified_ai_requests`·`top_pages`·`coverage`였고, 그 응답 본문은 토큰 없이는 확인하지 못했다. 그때는 숫자를 지어내지 말고 **받은 키 목록을 그대로 보여 주고** 어댑터를 쓴다 — 화면과 프록시는 `schema` 실패에 `keys`를 함께 돌려준다.
@@ -415,9 +442,10 @@ sitemap     8개 URL / 방문 확인 0개 → 미측정
    - `{{API_BASE_URL}}` — 수신기 주소 (예: `https://velnoc-bot-logger.<계정>.workers.dev`, 끝 슬래시 없이)
    - 확인: `grep -c '{{' <파일>` → `0`. 0이 아니면 화면은 정직하게 `샘플 · 미연결`로 남는다.
    - `0`은 “주소를 채웠다”는 뜻일 뿐이다. 배지가 `실측 연결됨`이 되려면 읽기 응답이 **200**이어야 한다. 0인데 `샘플`이면 ① 공개 읽기가 꺼졌거나 ② 토큰이 없거나 ③ 스키마가 다른 것 중 하나다 — 화면이 그 이유를 말한다.
-3. **토큰은 파일에 심지 않는다.** 화면에서 한 번 붙여넣으면 그 기기 브라우저 저장소에만 남는다(`READ_API_TOKEN`). 파일에 심으면 그 파일을 받은 사람이 전부 읽는다.
-4. 브라우저에서 읽게 하려면 수신기에 **이 페이지의 출처**를 알려 준다: `READ_CORS_ORIGINS`(정확히 일치만, `*` 불가). 꺼 두면(기본) 브라우저는 읽지 못하고, 화면이 `연결 실패`로 이유를 말한다.
-5. 첫 화면 배지가 **`실측 연결됨`**인지 확인한다. `샘플 · 미연결`이면 화면이 이유를 말해 준다 — `api_base_url`(치환 누락)·`unauthorized`(토큰 없음)·`forbidden`(토큰 틀림)·`schema`(다른 수신기)·`offline`(주소·CORS).
+3. **화면 언어** — 기본은 브라우저 언어(ko면 한국어), 오른쪽 위 버튼으로 EN/KO를 바꾼다. 숫자·문구는 레지스트리 산출값(25·11·14·8)을 쓰고, `collector_bots`에 수집기가 보내는 봇 목록을 적으면 나머지는 0이 아니라 `미수집`으로 표시된다. 트랙 A(Next middleware)처럼 **www만 수집**하는 구성이면 설정 블록에 `"coverage": "www_only"`를 넣는다 — 영수증이 apex 방문을 `0`이 아니라 **미수집**으로 적는다.
+4. **토큰은 파일에 심지 않는다.** 화면에서 한 번 붙여넣으면 그 세션(`sessionStorage`)·그 HTTPS 주소에만 남는다(`READ_API_TOKEN`). 파일에 심으면 그 파일을 받은 사람이 전부 읽는다. 주소 변경·공개 전환·연결 해제 시 저장 사본이 지워지는지 3-5로 확인한다.
+5. 브라우저에서 읽게 하려면 수신기에 **이 페이지의 출처**를 알려 준다: `READ_CORS_ORIGINS`(정확히 일치만, `*` 불가). 꺼 두면(기본) 브라우저는 읽지 못하고, 화면이 `연결 실패`로 이유를 말한다.
+6. 첫 화면 배지가 **`실측 연결됨`**인지 확인한다. `샘플 · 미연결`이면 화면이 이유를 말해 준다 — `api_base_url`(치환 누락)·`unauthorized`(토큰 없음)·`forbidden`(토큰 틀림)·`schema`(다른 수신기)·`offline`(주소·CORS).
    - **`not_found`는 “수신기가 없다”는 뜻이 아니다.** 수신기 생존은 `GET /v1/sites/:slug/bot-activity`의 **401**로 확인한다 — 401은 살아 있고 문이 잠겼다는 뜻이다. `/health`는 수신기 템플릿에만 있는 **선택 경로**이고, 다른 런타임(예: Vercel에 올린 velnoc 실서비스 수신기)에서는 **404**다(2026-12-11 재확인: `/` 200 · `/health` 404 · 읽기 401). `/health` 404를 “수신기 없음”으로 읽지 않는다.
 
 ```sh
@@ -437,7 +465,20 @@ npx wrangler deploy
 | 3 | 공개 읽기면 **Public read address** 체크, 아니면 토큰을 비밀번호 칸에 직접 입력 | 토큰을 채팅·노션·화면 캡처·파일에 남기지 않는다 |
 | 4 | `Live (호스트)`를 누른다 | 응답이 `schema_version 1.0`인지, 배지가 `실측 연결됨`인지 확인 |
 
-- 공개 페이지(누구나 열 수 있는 데모·랜딩)는 토큰을 심을 수 없다. 수신기 `PUBLIC_READ_SITES = "velnoc-com"`으로 **읽기만** 열고 화면에서 Public read address를 켠다. 수집 문(`POST /api/ingest`)은 그대로 잠겨 있다. 목록은 **정확히 같은 slug**만 통과하고(`velnoc-com`을 적어도 `velnoc`·`com`은 401), 공개 읽기는 IP당 분당 60회(`PUBLIC_READ_RATE_LIMIT`)를 넘으면 **429 + `Retry-After`**다. 토큰을 실은 조회는 이 한도를 쓰지 않는다.
+- 공개 페이지(누구나 열 수 있는 데모·랜딩)는 토큰을 심을 수 없다. 수신기 `PUBLIC_READ_SITES = "velnoc-com"`으로 **읽기만** 열고 화면에서 Public read address를 켠다. 수집 문(`POST /api/ingest`)은 그대로 잠겨 있다. 목록은 **정확히 같은 slug**만 통과하고(`velnoc-com`을 적어도 `velnoc`·`com`은 401), 공개 읽기는 IP당 분당 20회(`PUBLIC_READ_RATE_LIMIT`)를 넘으면 **429 + `Retry-After`**다. 토큰을 실은 조회는 이 한도를 쓰지 않는다.
+- 공개 읽기는 **`days`·`date`를 받지 않고 최근 7일 고정 창**만 돌려준다(`window.fixed: true`). 요청마다 D1 읽기 양이 달라지면 한 IP가 하루 수만 번으로 무료 읽기 한도를 태울 수 있기 때문이다. 잘못된 값(소수 `days`·미래 `date`)은 무시하지 않고 **400**으로 돌려준다.
+- 허용된 무인증 **200만** Cloudflare `caches.default`에 **60초** 담는다(`PUBLIC_READ_CACHE_SECONDS`). Bearer 조회·비공개·오류는 캐시하지 않고 `private, no-store`를 유지하며, CORS·429 헤더는 매 요청 새로 만든다. **이 캐시와 메모리 카운터는 데이터센터·인스턴스별**이라 전역 상한이 아니다 — 한도 우회 가능성을 없앨 수 없다.
+
+**공개 읽기를 켜기 전에 반드시 말한다** (2026-12-11 교차 레드팀 P0-3): 무료 한도는 **계정 단위**다. 사이트 전체 라우트에 수집기를 걸었는데 수신기·공개 읽기가 **같은 무료 계정**이면, 공개 조회가 D1 읽기·Workers 요청을 함께 태워 **수집까지 멈출 수 있다**. 그래서
+
+1. **사이트 전체 라우트 수집기와 같은 무료 계정에서는 공개 읽기를 켜지 않는다.** 시연이 필요하면 미리 만들어 둔 샘플·정적 스냅샷 파일로 보여 준다.
+2. 불가피하면 수신기를 **다른 무료 계정**에 두고(한도가 계정 단위라 분리만으로 사이트가 보호된다) 공개 읽기를 켠다.
+3. 수집기 라우트는 **fail open**(한도를 넘으면 Worker를 건너뛰고 오리진으로)으로 둔다 — 수집은 멈춰도 사이트는 뜬다. 그날은 마감이 `partial_missing`·`receiver_alive`·`not_closed`로 남는다.
+4. 한도 계산에 **사이트 트래픽 + 수신기 수집 + 공개 읽기**를 함께 넣는다. Workers 요청과 D1 행은 따로 센다(같은 합계로 더하지 않는다):
+   - Workers 요청/일 ≈ 페이지뷰 2,000 × 요청 20 = 40,000(수집기 라우트) + 공개 조회 1,000회 = 41,000 / 상한 100,000
+   - D1 행/일 ≈ 봇 1,000건 × (쓰기 2·읽기 9) = 11,000 + 공개 조회 1,000회 × (조회당 4질의, 7일 창이면 수십~수백 행) ≈ 30,000~80,000 / 상한 읽기 5,000,000·쓰기 100,000
+   - 질의 수(4회)와 행 수를 같은 숫자로 적지 않는다 — D1 무료 한도는 **행**으로 센다. 위 값은 계산 예시이고 실측이 아니다.
+5. 실측 전에는 "D1이 고갈된다"를 사실로 말하지 않는다. 가능성과 예산으로 말한다.
 - 응답 형식이 다르면(다른 수신기·다른 `schema_version`) 화면은 `응답 형식이 다름`으로 멈춘다. 없는 숫자를 채워 넣지 않는다.
 - 연결 진단 순서: `offline`(주소·CORS) → `unauthorized`(토큰 없음·공개 아님) → `forbidden`(토큰 틀림) → `not_found`(수신기·경로가 없거나 다른 서비스 주소) → `schema`(다른 수신기).
 
@@ -477,33 +518,41 @@ from flask import Flask, jsonify, request
 
 app = Flask(__name__)
 
-ALLOWED = (".vercel.app", ".workers.dev")   # 커스텀 도메인 수신기면 그 호스트를 여기에 더한다
+# 운영자가 지정한 **정확한 origin**만. '.workers.dev' 같은 접미사를 허용하면
+# 같은 호스팅의 남의 수신기로도 토큰이 따라간다.
+ALLOWED_ORIGINS = {
+    "https://velnoc-bot-logger.<계정>.workers.dev",
+    "https://logger.example.com",
+}
 
 
 def _allowed(url):
     p = urlparse.urlparse(url)
-    return p.scheme == "https" and (p.hostname or "").lower().endswith(ALLOWED)
+    origin = f"{p.scheme}://{p.netloc}".lower()
+    return p.scheme == "https" and p.path in ("", "/") and origin in ALLOWED_ORIGINS
 
 
-class _Guarded(urlreq.HTTPRedirectHandler):     # 리다이렉트도 홉마다 같은 검사를 다시
-    def redirect_request(self, req, fp, code, msg, headers, newurl):
-        if not _allowed(newurl):
-            raise _Blocked(newurl)
-        return super().redirect_request(req, fp, code, msg, headers, newurl)
-
-
-class _Blocked(Exception):                       # 허용 밖 리다이렉트 — 상태 0(연결 실패)과 구분한다
+class _Blocked(Exception):                       # 허용 밖 주소·리다이렉트 — 상태 0(연결 실패)과 구분한다
     pass
 
 
+class _NoRedirect(urlreq.HTTPRedirectHandler):    # 리다이렉트는 전부 거절한다.
+    # 이유: urllib는 리다이렉트를 따라가며 헤더를 새 요청에 옮길 수 있다.
+    # 수신기 주소가 다른 곳으로 30x를 주면 토큰이 그쪽으로 새는 길이 열린다.
+    # 필요하면 홉마다 _allowed(newurl)을 다시 검사해 허용하되, 기본은 거절이다.
+    def redirect_request(self, req, fp, code, msg, headers, newurl):
+        raise _Blocked(newurl)
+
+
 BLOCKED = -2
-_OPENER = urlreq.build_opener(_Guarded)
+_OPENER = urlreq.build_opener(_NoRedirect)
 
 
 def _fetch(url, token=None):
     req = urlreq.Request(url, headers={"accept": "application/json"})
     if token:
-        req.add_header("authorization", "Bearer " + token)
+        # add_unredirected_header: 설령 리다이렉트를 허용하게 바꿔도 이 헤더는 새 요청에 복사되지 않는다.
+        req.add_unredirected_header("authorization", "Bearer " + token)
     try:
         with _OPENER.open(req, timeout=3) as r:
             return r.status, r.read(200_000)
@@ -520,11 +569,11 @@ def board():
     token = (request.headers.get("X-Token") or "").strip()
     public = request.headers.get("X-Public") == "1"
     if not _allowed(receiver) or not slug:
-        return jsonify(ok=False, code="endpoint")
+        return jsonify(ok=False, code="endpoint")     # 허용 목록 밖 주소는 요청을 만들지 않는다
     if not token and not public:
         return jsonify(ok=False, code="unauthorized")
     base = receiver + "/v1/sites/" + urlparse.quote(slug, safe="") + "/bot-activity?days=7"
-    status, raw = _fetch(base, None if public else token)
+    status, raw = _fetch(base, None if public else token)   # 공개 모드에는 Authorization을 싣지 않는다
     if status != 200:
         code = {401: "unauthorized", 403: "forbidden", 404: "not_found", BLOCKED: "endpoint"}.get(status, "offline")
         return jsonify(ok=False, code=code)
@@ -561,18 +610,22 @@ def board():
 
 ### 3-5. 토큰을 어디에 두는가
 
-토큰은 **그 화면을 쓰는 사람 수**에 따라 자리가 다르다. 잘못 두면 같이 쓰는 사람에게 토큰이 넘어간다.
+템플릿(`templates/mini-app/bot-monitor.html`)은 **`sessionStorage` + 정확한 HTTPS origin 키** 하나만 쓴다(2026-12-11 교체). 이전처럼 공용 `localStorage` 키 하나에 두면 ① 같은 출처를 쓰는 사람과 토큰이 공유되고 ② 주소를 바꿔도 예전 토큰이 그대로 남아 새 주소로 전송된다.
 
-| 환경 | 두는 곳 | 왜 |
+| 상황 | 두는 곳 | 보장 |
 | --- | --- | --- |
-| 내 PC에서 여는 단일 HTML(`file://`·로컬 서버) | `localStorage` — 그 브라우저에만 | 한 사람의 기기다. 닫아도 남아 편하다 |
-| 정적 호스팅에 올린 화면(한 사람·한 팀) | `localStorage` | 같다. 단 그 출처를 쓰는 사람은 모두 같은 값을 본다 |
-| **피클 등 함께 쓰는 미니앱(3-2-b)** | `sessionStorage`, 혹은 **저장 안 함** | `localStorage`는 미니앱을 함께 쓰는 **모든 사람과 공유**된다 — 초대한 사람에게 토큰이 넘어간다. 대가는 “화면을 닫으면 다시 넣기” |
-| 공개 페이지(누구나 여는 데모) | 두지 않는다 | 수신기 `PUBLIC_READ_SITES`로 읽기만 열고 화면에서 공개 읽기를 켠다(3-2-1) |
+| 정상 연결 (HTTPS 수신기) | `sessionStorage` `bot-monitor:token:<scheme://host>` — **주소(origin)마다 다른 키** | 화면을 닫으면 사라진다. 다른 주소로 바꾸면 그 키를 읽지 않는다 |
+| `http://` 주소 | **거부** | 평문 전송이 가능한 주소에는 토큰을 넣지 않는다(입력 단계에서 막고 이유를 말한다) |
+| `file://`로 연 화면 | 저장하지 않음 | 샘플 화면으로만 동작한다 — 실측은 HTTPS 정적 호스팅이나 프록시(3-2-b)로 |
+| 공개 읽기 모드 | 저장하지 않음, **`Authorization` 헤더를 절대 싣지 않는다** | 공개 주소에 토큰이 섞여 나가지 않는다 |
+| 주소 변경 · 공개 모드 전환 · 연결 해제 | **메모리와 저장 사본을 즉시 삭제** | 인수 기준: 그 뒤 이전 토큰 전송 **0건** |
+| 피클 등 함께 쓰는 미니앱(3-2-b) | 위와 같다(요청 헤더로만 전달, 서버는 저장하지 않음) | `localStorage`는 함께 쓰는 모든 사람과 공유된다 — 쓰지 않는다 |
 
-- 입력 칸은 `type="password"`, `autocomplete="off"`. 붙여넣은 값은 화면·영수증·캡처·저장값 어디에도 남기지 않는다.
-- 지워야 할 때는 화면의 “연결 지우기”로 저장소 키를 함께 지운다(`localStorage`·`sessionStorage` 둘 다).
+- 입력 칸은 `type="password"`, `autocomplete="off"`. 붙여넣은 값은 화면·영수증·캡처·로그 어디에도 남기지 않는다.
+- **v0.5.1에서 올라온 화면은 시작할 때 `localStorage`의 `bot-monitor:read-token`·`bot-monitor:local`을 읽지 않고 지운다**(2026-12-11 교차 레드팀 P0). 값은 읽거나 전송하지 않고 열쇠 이름만 찾아 지우므로, 예전 화면에 남은 토큰이 새 화면으로 넘어오는 길이 끊긴다. 공개 데모도 같은 코드를 쓴다.
+- 지워야 할 때는 화면의 "Clear token / Clear address"로 저장 키를 함께 지운다. 주소만 지우고 토큰을 남기지 않는다.
 - 토큰을 잃으면 새로 꺼낼 수 없다 — 시크릿은 write-only다(3-2-1 복구 절차).
+- 공개 데모(`docs/demo/bot-monitor.html`)는 **샘플 전용**이다. 토큰 입력·연결 저장 UI를 비활성화해, 방문자가 토큰을 넣어 공개 Pages 출처 저장소에 남기는 일을 막는다.
 
 ---
 
@@ -582,14 +635,14 @@ def board():
 
 | 그룹 | 뜻 | 봇 (판정 25종 중) |
 | --- | --- | --- |
-| **AI 인용용** (헤드라인) | 지금 AI 답변을 만들 때 페이지를 읽으러 온다 | OAI-SearchBot · ChatGPT-User · Claude-SearchBot · Claude-User · PerplexityBot · Perplexity-User · MistralAI-User · **Yeti** · GrokBot · YouBot · Google-CloudVertexBot · Shap-User(중계) |
+| **AI 인용용** (헤드라인) | 지금 AI 답변을 만들 때 페이지를 읽으러 온다 | OAI-SearchBot · ChatGPT-User · Claude-SearchBot · Claude-User · PerplexityBot · Perplexity-User · MistralAI-User · GrokBot · YouBot · Google-CloudVertexBot · Shap-User(중계) |
 | 학습용 | 모델 학습 데이터로 수집. 오늘의 인용과 직접 연결되지 않는다 | GPTBot · ClaudeBot · Meta-ExternalAgent · cohere-ai · AI2Bot · DeepSeekBot · Bytespider · QwenBot |
-| 전통 검색 | 구글·빙·애플 인덱스. AI 개요의 재료지만 AI 봇으로 세지 않는다 | Googlebot · bingbot · Applebot |
+| 전통 검색 | 구글·빙·애플·네이버 인덱스. AI 개요의 재료지만 AI 봇으로 세지 않는다 | Googlebot · bingbot · Applebot · **Yeti** |
 | 집계 제외 | 광고 수집·링크 미리보기 | Ads-Naver · Blueno |
 
 정본 목록과 근거는 `references/bot-purposes.json`, 기계용 목록은 `references/bot-tokens.tsv`.
 
-**판정 25종 = 정본 18종 + 2026-12 확장 7종**이다(0-5와 같은 이름). 벤더가 목적을 공개하지 않은 봇(DeepSeekBot·Bytespider·QwenBot·GrokBot·YouBot)은 레지스트리에 `assumed: true`로 표시돼 있으니 리포트에 "추정 배치"라고 적는다. **`Shap-User/0.1.0`은 중계형**이다 — AI 에이전트로는 잡지만 `relay: true`이고, 어느 모델이 시켰는지(DeepSeek인지 GPT인지)는 UA 하나로 갈리지 않으므로 개별 모델로 쪼개지 않는다.
+**판정 25종 = 정본 18종 + 2026-12 확장 7종**이다(0-5와 같은 이름). **Yeti(네이버 검색 수집)는 2026-12-11에 인용용에서 전통 검색으로 옮겼다** — 네이버는 그 요청이 답변 인용에 쓰였다고 알려 주지 않으므로 인용 헤드라인에 넣으면 없는 근거를 만든다. 벤더가 목적을 공개하지 않은 봇(DeepSeekBot·Bytespider·QwenBot·GrokBot·YouBot)은 레지스트리에 `assumed: true`로 표시돼 있으니 리포트에 "추정 배치"라고 적는다. **`Shap-User/0.1.0`은 중계형**이다 — AI 에이전트로는 잡지만 `relay: true`이고, 어느 모델이 시켰는지(DeepSeek인지 GPT인지)는 UA 하나로 갈리지 않으므로 개별 모델로 쪼개지 않는다.
 
 **리포트 문장 규칙**
 
@@ -662,13 +715,12 @@ def board():
 | `scripts/detect_stack.sh` | URL → 플랫폼·엣지·www·트랙 판정 (GET 1~2회) |
 | `scripts/check_access.sh` | robots 25종 판정 + sitemap 커버리지 갭 + 403/429 계수 |
 | `scripts/lib/ssrf_guard.sh` | 요청 전 목적지 검사 — 사설·루프백·메타데이터·비-HTTP(S) 거부(`exit 2`) |
-| `templates/cloudflare-receiver/` | 무료 수신기·DB·6시간 크론 (Worker + D1). 없을 때 사용자 계정에 배포 — 1분, `npm test` 63 (수신기 56 + SQLite 7) |
-| `templates/mini-app/bot-monitor.html` | 모니터링 미니앱 — 단일 HTML, 외부 의존 0, 설정 3값 치환. `[5/5]`에서 사용 |
-| `templates/mini-app/test/` | 템플릿 시험 23 — 정적(외부 요청·XSS 싱크)·모델(실제 수신기 응답 호환)·경계(샘플·스키마·HTTP) |
+| `templates/cloudflare-receiver/` | 무료 수신기·DB·6시간 크론 (Worker + D1). 없을 때 사용자 계정에 배포 — 1분, `npm test` 95 (수신기 76 + SQLite 9 + 계약 10) |
+| `templates/mini-app/bot-monitor.html` | 모니터링 미니앱 — 단일 HTML, 외부 의존 0, 설정 3값 치환, EN/KO 전환. `[5/5]`에서 사용 |
+| `templates/mini-app/test/` | 템플릿 시험 40 — 정적(외부 요청·XSS 싱크)·모델(실제 수신기 응답 호환)·경계(샘플·스키마·HTTP)·레지스트리 산출값·EN/KO·토큰 결박·`not_closed`/`receiver_alive`·조회 중 수집 경합(확정 0 금지)·레거시 localStorage 정리 |
 | `scripts/test_detect_stack.sh`, `scripts/test_check_access.sh` | 회귀 시험 (오프라인 픽스처) |
 | `references/guides.md` | Drain·middleware·Worker·nginx 스니펫과 원복 |
 | `references/bot-purposes.json` | 25종 봇 목적 분류·수집 규칙 |
 | `references/bot-tokens.tsv` | 기계용 봇 목록(UA 토큰·그룹) |
 | `references/report.md` | 리포트·대시보드 양식과 문장 규칙 |
 | `examples/baseline.velnoc.com.json` | 실제 사이트(velnoc.com)로 만든 기준선 예시 — 수신 기록은 `null`로 둔 정직한 형태 |
-| `examples/velnoc.com-runbook.md` | velnoc.com에 오늘 바로 적용하는 실행 카드 (Drain 확인·기준선·7일 뒤 재측정) |

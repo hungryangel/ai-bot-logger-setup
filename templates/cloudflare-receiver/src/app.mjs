@@ -5,14 +5,14 @@
 
 import * as store from './store.mjs';
 import { classifyBot, PURPOSE_LABELS, PURPOSES, feedProviders } from './bots.mjs';
-import { REMOTE_FEEDS, STATIC_FEEDS, parseFeedJson, FEED_TTL_HOURS } from './feeds.mjs';
+import { REMOTE_FEEDS, STATIC_FEEDS, parseFeedJson, FEED_TTL_HOURS, staticFeedExpiresAt } from './feeds.mjs';
 import { parseIp, parseCidrList, matchAnyCidr } from './ip.mjs';
 import { actorHmac, timingSafeEqual, sha256Hex } from './crypto.mjs';
-import { kstDate, addDaysYmd, addHours, parseTimestamp, isoString, isYmd } from './time.mjs';
-import { createRateLimiter, clientKeyOf, DEFAULT_PUBLIC_READ_RATE_LIMIT } from './ratelimit.mjs';
+import { kstDate, addDaysYmd, addHours, parseTimestamp, isoString, isYmd, cronSlotOf } from './time.mjs';
+import { createRateLimiter, clientKeyOf, groupClientKey, DEFAULT_PUBLIC_READ_RATE_LIMIT } from './ratelimit.mjs';
 
 export const SERVICE = 'velnoc-bot-logger-receiver';
-export const VERSION = '1.0.0';
+export const VERSION = '1.0.1';
 export const SCHEMA_VERSION = '1.0';
 export const EVENT_SCHEMA = 'velnoc.bot_event.v1';
 export const MAX_BODY_BYTES = 16384; // 16KB
@@ -21,6 +21,17 @@ export const DEFAULT_MAX_EVENT_AGE_SECONDS = 3600; // 1시간 지난 줄은 버�
 export const CLOCK_SKEW_SECONDS = 300;
 export const DEFAULT_RATE_LIMIT_PER_DAY = 2000;
 export const FEED_FETCH_TIMEOUT_MS = 10000;
+const KST_OFFSET_MINUTES_FOR_RETRY = 540;
+
+// 공개 읽기(무인증)는 쿼리를 받지 않는다 — 고정 창만 돌려준다.
+// 이유: days(최대 31)·date를 그대로 받으면 요청마다 D1 읽기 양이 달라져 한 IP가
+// 하루 수만 번으로 무료 읽기 한도(500만 행)를 태울 수 있다.
+export const PUBLIC_READ_WINDOW_DAYS = 7;
+export const PUBLIC_READ_CACHE_SECONDS = 60; // Cloudflare caches.default 내부 캐시(데이터센터별)
+// 6시간 크론이면 하루 4회다. 그 4회가 모두 찍힌 날만 '온전히 살아 있던 날'로 본다.
+export const EXPECTED_CRON_BEATS_PER_DAY = 4;
+// 크론이 놓친 날을 다음 실행에서 되메우기 위해 되돌아보는 일수(오늘 포함).
+export const RECONCILE_WINDOW_DAYS = 8;
 
 const JSON_HEADERS = {
   'content-type': 'application/json; charset=utf-8',
@@ -30,6 +41,11 @@ const JSON_HEADERS = {
 
 function json(body, status = 200, headers = {}) {
   return new Response(JSON.stringify(body), { status, headers: { ...JSON_HEADERS, ...headers } });
+}
+
+/** 이미 만든 JSON 문자열을 그대로 돌려준다(캐시 본문 재사용). */
+function jsonText(text, status = 200, headers = {}) {
+  return new Response(text, { status, headers: { ...JSON_HEADERS, ...headers } });
 }
 
 function error(code, status, extra = {}, headers = {}) {
@@ -64,6 +80,7 @@ function readConfig(env = {}) {
     rateSalt: typeof env.RATE_SALT === 'string' && env.RATE_SALT ? env.RATE_SALT : '',
     rateLimitPerDay: positive(env.RATE_LIMIT_PER_DAY, DEFAULT_RATE_LIMIT_PER_DAY),
     maxEventAgeSeconds: positive(env.MAX_EVENT_AGE_SECONDS, DEFAULT_MAX_EVENT_AGE_SECONDS),
+    expectedCronBeats: Math.max(1, Math.floor(positive(env.EXPECTED_CRON_BEATS_PER_DAY, EXPECTED_CRON_BEATS_PER_DAY))),
     slugMap,
     sites: String(env.SITES || '')
       .split(',')
@@ -86,9 +103,11 @@ function readConfig(env = {}) {
         .map((s) => s.trim().toLowerCase())
         .filter((s) => /^[a-z0-9][a-z0-9-]{0,63}$/.test(s)),
     ),
-    // 토큰 없는 공개 읽기의 분당 허용 요청 수(IP 기준). 기본 60 — 기존 계약·시험을 건드리지 않을 만큼 넉넉하다.
-    // 0 또는 'off'면 끈다.
+    // 토큰 없는 공개 읽기의 분당 허용 요청 수(IP 기준). 기본 20.
+    // 낮춘 이유: 60/분은 IP 한 대가 하루 86,400회 D1을 읽게 한다. 0 또는 'off'면 끈다.
     publicReadRateLimit: perMinute(env.PUBLIC_READ_RATE_LIMIT, DEFAULT_PUBLIC_READ_RATE_LIMIT),
+    // 공개 읽기 내부 캐시(초). 0 또는 'off'면 캐시하지 않는다.
+    publicCacheSeconds: perMinute(env.PUBLIC_READ_CACHE_SECONDS, PUBLIC_READ_CACHE_SECONDS),
   };
 }
 
@@ -161,6 +180,7 @@ async function loadFeedState(db, nowDate) {
   for (const row of rows) {
     const parsed = parsedCidrsFor(row);
     const expiresMs = row.expires_at ? Date.parse(row.expires_at) : NaN;
+    // expires_at이 NULL이면 만료 없음(옛 스키마의 정적 행). 새 코드는 정적 피드에도 만료를 넣는다.
     const fresh = !row.expires_at || (Number.isFinite(expiresMs) && expiresMs > nowDate.getTime());
     map.set(row.provider, {
       provider: row.provider,
@@ -205,7 +225,7 @@ async function handleIngest(request, env, cfg, nowDate) {
 
   const provided = request.headers.get('x-bot-logger-secret') || '';
   const authorized = provided ? await timingSafeEqual(provided, cfg.ingestSecret) : false;
-  if (!authorized) return error('unauthorized', 401); // 파싱·DB 접근 전에 끊는다
+  if (!authorized) return error('unauthorized', 401); // 파싱·DB 접근 전에 끊는다 — 401은 D1에 쓰지 않는다
 
   const size = declaredLengthTooLarge(request);
   if (size) return error('payload_too_large', 413, { max_bytes: MAX_BODY_BYTES });
@@ -238,13 +258,8 @@ async function handleIngest(request, env, cfg, nowDate) {
   const db = env.DB;
   if (!db) return error('receiver_not_configured', 503);
 
-  // 행위자 식별자는 일별 솔트를 넣은 HMAC이다. 날짜가 바뀌면 같은 IP도 다른 값이 된다.
-  const today = kstDate(nowDate);
-  const actor = await actorHmac(cfg.rateSalt || cfg.ingestSecret, event.ip ?? '', today);
-  const hits = await store.bumpActor(db, { dateYmd: today, actorHmac: actor });
-  if (hits > cfg.rateLimitPerDay) return error('rate_limited', 429, { limit_per_day: cfg.rateLimitPerDay });
-
-  // 사람이 넣은 시험 요청 — 어떤 통계에도 넣지 않고 격리 응답만 돌려준다.
+  // 사람이 넣은 시험 요청 — 어떤 통계에도 넣지 않고, 행위자 하루 한도도 쓰지 않는다.
+  // (설치 영수증의 시험 몇 건이 그 사이트의 진짜 봇 한도를 깎으면 안 된다.)
   if (event.self_test === true) {
     return json(
       {
@@ -259,53 +274,81 @@ async function handleIngest(request, env, cfg, nowDate) {
     );
   }
 
+  // 행위자 식별자는 일별 솔트를 넣은 HMAC이다. 날짜가 바뀌면 같은 IP도 다른 값이 된다.
+  const today = kstDate(nowDate);
+  const actor = await actorHmac(cfg.rateSalt || cfg.ingestSecret, event.ip ?? '', today);
+  let hits;
+  try {
+    hits = await store.bumpActor(db, { dateYmd: today, actorHmac: actor });
+  } catch (err) {
+    // D1 한도 초과·장애. 수집기는 실패를 삼키므로 사이트는 계속 뜬다(fail open).
+    // 여기서 500을 던지면 재시도 폭주만 만든다 — 503 + Retry-After로 물러나게 한다.
+    return error('receiver_busy', 503, { retry_after_seconds: 5 }, { 'retry-after': '5' });
+  }
+  // 한도를 넘긴 요청도 rate_actors.hits에 남는다 → 크론이 (hits - 한도)를 손실 계수로 마감에 적는다.
+  if (hits > cfg.rateLimitPerDay) {
+    // 한도는 KST 날짜가 바뀔 때 풀린다 — 남은 시간을 초로 알려 준다(추측한 1시간을 쓰지 않는다).
+    const msIntoKstDay = (nowDate.getTime() + KST_OFFSET_MINUTES_FOR_RETRY * 60000) % 86400000;
+    const retryAfter = Math.max(1, Math.ceil((86400000 - msIntoKstDay) / 1000));
+    return error(
+      'rate_limited',
+      429,
+      { limit_per_day: cfg.rateLimitPerDay, retry_after_seconds: retryAfter },
+      { 'retry-after': String(retryAfter) },
+    );
+  }
+
   const ageSeconds = (nowDate.getTime() - ts.getTime()) / 1000;
   const eventDate = kstDate(ts);
-  if (ageSeconds > cfg.maxEventAgeSeconds) {
-    await store.bumpStale(db, { dateYmd: eventDate, siteSlug, updatedAt: isoString(nowDate) });
+  try {
+    if (ageSeconds > cfg.maxEventAgeSeconds) {
+      await store.bumpStale(db, { dateYmd: eventDate, siteSlug, updatedAt: isoString(nowDate) });
+      return json(
+        {
+          ok: true,
+          stored: false,
+          counted: false,
+          reason: 'stale_rejected',
+          age_seconds: Math.round(ageSeconds),
+          max_age_seconds: cfg.maxEventAgeSeconds,
+          schema_version: SCHEMA_VERSION,
+        },
+        202,
+      );
+    }
+    if (ageSeconds < -CLOCK_SKEW_SECONDS) {
+      return error('ts_in_future', 400, { skew_seconds: CLOCK_SKEW_SECONDS });
+    }
+
+    const bot = classifyBot(event.bot, event.ua);
+    const feedState = await loadFeedState(db, nowDate);
+    const verificationStatus = judgeVerification(bot, event.ip, feedState);
+
+    await store.bumpCount(db, {
+      dateYmd: eventDate,
+      siteSlug,
+      botId: bot.id,
+      purpose: bot.group,
+      verificationStatus,
+    });
+
     return json(
       {
         ok: true,
-        stored: false,
-        counted: false,
-        reason: 'stale_rejected',
-        age_seconds: Math.round(ageSeconds),
-        max_age_seconds: cfg.maxEventAgeSeconds,
+        stored: true,
+        counted: true,
+        site: siteSlug,
+        date: eventDate,
+        bot_id: bot.id,
+        purpose: bot.group,
+        verification_status: verificationStatus,
         schema_version: SCHEMA_VERSION,
       },
       202,
     );
+  } catch (err) {
+    return error('receiver_busy', 503, { retry_after_seconds: 5 }, { 'retry-after': '5' });
   }
-  if (ageSeconds < -CLOCK_SKEW_SECONDS) {
-    return error('ts_in_future', 400, { skew_seconds: CLOCK_SKEW_SECONDS });
-  }
-
-  const bot = classifyBot(event.bot, event.ua);
-  const feedState = await loadFeedState(db, nowDate);
-  const verificationStatus = judgeVerification(bot, event.ip, feedState);
-
-  await store.bumpCount(db, {
-    dateYmd: eventDate,
-    siteSlug,
-    botId: bot.id,
-    purpose: bot.group,
-    verificationStatus,
-  });
-
-  return json(
-    {
-      ok: true,
-      stored: true,
-      counted: true,
-      site: siteSlug,
-      date: eventDate,
-      bot_id: bot.id,
-      purpose: bot.group,
-      verification_status: verificationStatus,
-      schema_version: SCHEMA_VERSION,
-    },
-    202,
-  );
 }
 
 function emptyGroup(purpose) {
@@ -320,7 +363,7 @@ function emptyGroup(purpose) {
   };
 }
 
-async function handleActivity(request, env, cfg, slug, url, nowDate, limiter) {
+async function handleActivity(request, env, cfg, slug, url, nowDate, limiter, cache) {
   // 브라우저는 Authorization 헤더 때문에 preflight(OPTIONS)를 먼저 보낸다.
   // preflight에는 토큰이 실리지 않으므로, 허용된 Origin에게만 통과를 알려 주고 토큰 검사는 본 요청에서 한다.
   const cors = corsHeadersFor(request, cfg);
@@ -336,19 +379,134 @@ async function handleActivity(request, env, cfg, slug, url, nowDate, limiter) {
       },
     });
   }
-  return withHeaders(await activityPayload(request, env, cfg, slug, url, nowDate, limiter), cors);
+  return withHeaders(await activityPayload(request, env, cfg, slug, url, nowDate, limiter, cache), cors);
 }
 
 /**
  * 속도 제한 키 — IP 원문을 메모리에 그대로 두지 않도록 솔트를 섞은 해시로 줄인다.
+ * IPv6는 /64로 묶는다(한 대가 주소를 바꿔 가며 한도를 우회하지 못하게).
  * (일별로 바뀌는 행위자 HMAC과 달리, 같은 분 안에서는 같은 키여야 하므로 고정 솔트를 쓴다.)
  */
 async function rateLimitKey(request, cfg) {
-  const salted = `${cfg.rateSalt || cfg.ingestSecret || 'public-read'}\u0000${clientKeyOf(request)}`;
+  const client = groupClientKey(clientKeyOf(request));
+  const salted = `${cfg.rateSalt || cfg.ingestSecret || 'public-read'}\u0000${client}`;
   return (await sha256Hex(salted)).slice(0, 24);
 }
 
-async function activityPayload(request, env, cfg, slug, url, nowDate, limiter) {
+/** 공개 읽기 내부 캐시 키 — 출처·슬러그·창·스키마. 인증(Bearer) 응답은 캐시하지 않는다. */
+export function publicCacheKey(request, slug, days, end) {
+  const origin = new URL(request.url).origin;
+  return `${origin}/__bot-activity-cache/${encodeURIComponent(slug)}?days=${days}&end=${end}&v=${SCHEMA_VERSION}`;
+}
+
+async function cacheRead(cache, key) {
+  if (!cache || typeof cache.match !== 'function') return null;
+  try {
+    const hit = await cache.match(key);
+    if (!hit) return null;
+    return await hit.text();
+  } catch {
+    return null;
+  }
+}
+
+async function cacheWrite(cache, key, text, seconds) {
+  if (!cache || typeof cache.put !== 'function' || !(Number(seconds) > 0)) return;
+  try {
+    // 내부 캐시용 응답은 캐시 가능 헤더를 달아야 Cache API가 받는다.
+    // 클라이언트에 나가는 헤더는 jsonText가 다시 만든다(private, no-store).
+    await cache.put(
+      key,
+      new Response(text, {
+        status: 200,
+        headers: { 'content-type': 'application/json; charset=utf-8', 'cache-control': `public, max-age=${Number(seconds)}` },
+      }),
+    );
+  } catch {
+    // 캐시 실패가 응답을 막지 않는다.
+  }
+}
+
+/**
+ * 요청 파라미터 검증. days는 1~31의 정수만, date는 실제 달력 날짜이며 미래일 수 없다.
+ * 소수(1.5)·문자·0·32·미래 날짜는 400 — 조용히 빈 창을 만들어 '확정 0'처럼 보이게 하지 않는다.
+ */
+export function validateWindowParams(url, todayYmd) {
+  const rawDays = url.searchParams.get('days');
+  let days = 7;
+  if (rawDays !== null) {
+    if (!/^\d{1,3}$/.test(String(rawDays).trim())) return { ok: false, error: 'invalid_days', detail: 'days must be an integer 1-31' };
+    days = Number(String(rawDays).trim());
+    if (!Number.isInteger(days) || days < 1 || days > 31) return { ok: false, error: 'invalid_days', detail: 'days must be an integer 1-31' };
+  }
+  const rawDate = url.searchParams.get('date');
+  let end = todayYmd;
+  if (rawDate !== null) {
+    const value = String(rawDate).trim();
+    if (!isYmd(value)) return { ok: false, error: 'invalid_date', detail: 'date must be YYYY-MM-DD' };
+    if (todayYmd && value > todayYmd) return { ok: false, error: 'date_in_future', detail: 'date cannot be after today (KST)' };
+    end = value;
+  }
+  return { ok: true, days, end };
+}
+
+/**
+ * 그날 수신기가 살아 있었는가 — 크론 칸(UTC 0·6·12·18시)으로만 판정한다.
+ * 같은 칸에 몰아 찍은 호출은 한 번으로 센다. 'none'은 0건이 아니라 '모름'이다.
+ */
+export function coverageOf(heartbeat, expectedBeats) {
+  const beats = heartbeat ? Number(heartbeat.beats) || 0 : 0;
+  const expected = Number(expectedBeats) > 0 ? Number(expectedBeats) : EXPECTED_CRON_BEATS_PER_DAY;
+  if (beats <= 0) return { coverage: 'none', beats: 0 };
+  if (beats >= expected) return { coverage: 'full', beats };
+  return { coverage: 'partial', beats };
+}
+
+/**
+ * 날짜 하나의 마감 판정.
+ *  - 오늘·미래            → not_closed (day_open)
+ *  - 버린 줄(오래된/한도)  → partial_missing
+ *  - 수신기 생존 기록 없음 → not_closed (no_receiver_evidence)
+ *  - 하트비트 칸 부족       → partial_missing (heartbeat_gap)
+ *  - 사이트 수집 증거 없음 → receiver_alive — 수신기는 살았지만 이 사이트가 그날 수집을 돌렸다는
+ *                            증거가 없다. 0건이 아니라 '미확인'이므로 확정 0을 금지한다.
+ *  - 그 외                → complete
+ * complete인 날의 0만 '확정 0'이다.
+ */
+export function reconcileStatusOf({ date, todayYmd, coverage, stale, rateLimited, siteEvidence }) {
+  if (!todayYmd || date >= todayYmd) return { status: 'not_closed', reason: 'day_open' };
+  // 버린 줄이 있으면 그 자체가 '부분 누락'의 증거다(수신기 생존 기록이 없어도 남긴다).
+  if (Number(stale) > 0) return { status: 'partial_missing', reason: 'stale_rejected' };
+  if (Number(rateLimited) > 0) return { status: 'partial_missing', reason: 'rate_limited' };
+  if (!coverage || coverage.coverage === 'none') return { status: 'not_closed', reason: 'no_receiver_evidence' };
+  if (coverage.coverage === 'partial') return { status: 'partial_missing', reason: 'heartbeat_gap' };
+  // 수신기 하트비트는 계정 전체의 생존 신호다 — 이 사이트의 수집 경로가 돌았다는 증거가 아니다.
+  // 그 증거(그날 그 사이트로 들어온 수집 건수)가 없으면 complete로 올리지 않는다(2026-12-11 교차 레드팀 P0).
+  if (siteEvidence !== true) return { status: 'receiver_alive', reason: 'no_site_collection_evidence' };
+  return { status: 'complete', reason: 'closed' };
+}
+
+/** 창의 지난 날들을 하나의 상태로 묶는다. 보수적인 것이 위다(미확인 > 부분 누락 > 수신기 생존). */
+export function aggregateReconcile(statuses) {
+  const list = Array.isArray(statuses) ? statuses : [];
+  if (list.length === 0) return 'not_closed';
+  if (list.includes('not_closed')) return 'not_closed';
+  if (list.includes('partial_missing')) return 'partial_missing';
+  if (list.includes('receiver_alive')) return 'receiver_alive';
+  return 'complete';
+}
+
+/** 확정 0의 근거 한 줄 — 화면·영수증이 '왜 아닌지'를 말할 수 있게. */
+export function confirmedZeroReasonOf({ reconcileStatus, closedDays, totalCount }) {
+  if (Number(totalCount) > 0) return 'counts_present';
+  if (Number(closedDays) === 0) return 'no_closed_day';
+  if (reconcileStatus === 'not_closed') return 'day_not_closed';
+  if (reconcileStatus === 'partial_missing') return 'partial_missing';
+  if (reconcileStatus === 'receiver_alive') return 'no_site_collection_evidence';
+  return 'verified';
+}
+
+async function activityPayload(request, env, cfg, slug, url, nowDate, limiter, cache) {
   if (request.method !== 'GET') return error('method_not_allowed', 405, { allow: 'GET' });
   if (!cfg.readToken) return error('receiver_not_configured', 503);
 
@@ -366,7 +524,7 @@ async function activityPayload(request, env, cfg, slug, url, nowDate, limiter) {
   }
 
   // 토큰 없이 열린 문만 센다. 토큰을 가진 쪽(서버·대시보드)은 이미 신뢰된 상대라
-  // 같은 한도를 적용하면 정상 모니터링이 먼저 막힌다. 기본 60/분은 기존 계약을 건드리지 않는다.
+  // 같은 한도를 적용하면 정상 모니터링이 먼저 막힌다.
   let rateHeaders = {};
   if (publicRead && cfg.publicReadRateLimit > 0) {
     const verdict = limiter.check(await rateLimitKey(request, cfg), nowDate.getTime(), cfg.publicReadRateLimit);
@@ -388,22 +546,49 @@ async function activityPayload(request, env, cfg, slug, url, nowDate, limiter) {
   const db = env.DB;
   if (!db) return error('receiver_not_configured', 503);
 
-  const days = Math.min(Math.max(Number(url.searchParams.get('days')) || 7, 1), 31);
-  const requestedEnd = url.searchParams.get('date');
-  const end = isYmd(requestedEnd) ? requestedEnd : kstDate(nowDate);
-  const start = addDaysYmd(end, -(days - 1));
+  const today = kstDate(nowDate);
+  // 공개 읽기도 파라미터는 검증한다(미래 날짜·소수 days는 400) — 다만 값은 쓰지 않고 고정 창을 돌려준다.
+  const validated = validateWindowParams(url, today);
+  if (!validated.ok) return error(validated.error, 400, { detail: validated.detail });
 
-  const [countRows, reconcileRows, feedState] = await Promise.all([
-    store.sumCounts(db, slug, start, end),
+  const days = publicRead ? PUBLIC_READ_WINDOW_DAYS : validated.days;
+  const end = publicRead ? today : validated.end;
+  const start = addDaysYmd(end, -(days - 1));
+  if (!start) return error('invalid_window', 400);
+
+  // 허용된 무인증 200만 데이터센터 내부 캐시(기본 60초)에 담는다. Bearer·오류는 캐시하지 않는다.
+  const cacheKey = publicRead ? publicCacheKey(request, slug, days, end) : null;
+  if (cacheKey) {
+    const hit = await cacheRead(cache, cacheKey);
+    if (hit) {
+      return jsonText(hit, 200, {
+        'cache-control': 'private, no-store',
+        'x-bot-logger-cache': 'hit',
+        ...rateHeaders,
+      });
+    }
+  }
+
+  // 읽기 1회 = D1 4질의. 집계 조회는 한 번이고(summary와 일별 수집 증거를 같은 행에서 파생),
+  // 그 뒤 대사·하트비트·피드 세 조회만 더한다 — 질의 사이의 경합으로 두 값이 갈라지지 않는다.
+  const [countRows, reconcileRows, heartbeatRows, feedState] = await Promise.all([
+    store.sumCountsByDateAndGroup(db, slug, start, end),
     store.getReconcile(db, slug, start, end),
+    store.getHeartbeats(db, start, end),
     loadFeedState(db, nowDate),
   ]);
 
+  // summary 총계와 evidenceDates는 **같은 행 집합**에서 만든다(rc3 P0). 조회를 나누면 그 사이에
+  // 첫 이벤트가 저장될 때 summary는 0, evidenceDates는 그날을 채워 complete + confirmed_zero=true가
+  // 동시에 나올 수 있었다. 이제 complete는 그날 행이 있다는 뜻이고 그 행은 총계에 들어간다.
   const summary = Object.fromEntries(PURPOSES.map((p) => [p, emptyGroup(p)]));
+  const evidenceDates = new Set();
   for (const row of countRows) {
+    const count = Number(row.count) || 0;
+    if (count <= 0) continue;
+    evidenceDates.add(String(row.date_ymd));
     const purpose = PURPOSES.includes(row.purpose) ? row.purpose : 'unknown';
     const group = summary[purpose];
-    const count = Number(row.count) || 0;
     group.total += count;
     if (VERIFICATION_STATUSES.includes(row.verification_status)) group[row.verification_status] += count;
     group.by_bot[row.bot_id] = (group.by_bot[row.bot_id] || 0) + count;
@@ -412,8 +597,17 @@ async function activityPayload(request, env, cfg, slug, url, nowDate, limiter) {
   const needed = feedProviders();
   const feeds = needed.map((provider) => {
     const state = feedState.get(provider);
+    const staticFeed = STATIC_FEEDS.find((f) => f.provider === provider);
     if (!state) {
-      return { provider, state: 'missing', fetched_at: null, expires_at: null, source: null, prefixes: 0 };
+      return {
+        provider,
+        state: 'missing',
+        fetched_at: null,
+        expires_at: null,
+        source: null,
+        as_of: staticFeed ? staticFeed.as_of : null,
+        prefixes: 0,
+      };
     }
     return {
       provider,
@@ -421,6 +615,8 @@ async function activityPayload(request, env, cfg, slug, url, nowDate, limiter) {
       fetched_at: state.fetched_at,
       expires_at: state.expires_at,
       source: state.source,
+      // 정적 스냅샷은 '언제 받은 목록인지'를 숨기지 않는다. 이 날짜 + 신뢰기한이 지나면 expired.
+      as_of: state.source === 'static' && staticFeed ? staticFeed.as_of : null,
       prefixes: state.prefixes,
     };
   });
@@ -428,48 +624,120 @@ async function activityPayload(request, env, cfg, slug, url, nowDate, limiter) {
     ? 'fresh'
     : 'stale_not_checked';
 
-  const staleRejected = reconcileRows.reduce((sum, r) => sum + (Number(r.stale_rejected_lines) || 0), 0);
-  const reconcileStatus =
-    staleRejected > 0 || reconcileRows.some((r) => r.status === 'partial_missing')
-      ? 'partial_missing'
-      : 'complete';
+  // 대사: 저장된 행이 없는 날도 창 안에 있으면 not_closed로 채운다(빈 칸을 complete로 읽지 않게).
+  const heartbeatByDate = new Map(heartbeatRows.map((r) => [String(r.date_ymd), r]));
+  const reconcileByDate = new Map(reconcileRows.map((r) => [String(r.date_ymd), r]));
+  const reconcile = [];
+  const closedStatuses = [];
+  let closedUntil = null;
+  let totalCount = 0;
+  for (const g of Object.values(summary)) totalCount += g.total;
+  for (let i = 0; i < days; i += 1) {
+    const date = addDaysYmd(start, i);
+    const row = reconcileByDate.get(date);
+    const stale = Number(row && row.stale_rejected_lines) || 0;
+    const rateLimited = Number(row && row.rate_limited_lines) || 0;
+    const coverage = coverageOf(heartbeatByDate.get(date), cfg.expectedCronBeats);
+    const verdict = reconcileStatusOf({
+      date,
+      todayYmd: today,
+      coverage,
+      stale,
+      rateLimited,
+      siteEvidence: evidenceDates.has(date),
+    });
+    // 오늘은 아직 끝나지 않은 날이다 — 창 전체 판정에서는 빼고 따로 센다(넣으면 항상 not_closed가 된다).
+    if (date < today) {
+      closedStatuses.push(verdict.status);
+      closedUntil = date;
+    }
+    reconcile.push({
+      date,
+      status: verdict.status,
+      reason: verdict.reason,
+      coverage: coverage.coverage,
+      beats: coverage.beats,
+      site_collection_evidence: evidenceDates.has(date),
+      stale_rejected_lines: stale,
+      rate_limited_lines: rateLimited,
+      updated_at: row ? row.updated_at : null,
+    });
+  }
+  // 마감 판정은 '닫을 수 있었던 지난 날'만 본다. 오늘(열린 날)은 어느 판정에도 넣지 않는다.
+  const closedTargetDays = closedStatuses.length;
+  const reconcileStatus = aggregateReconcile(closedStatuses);
+  const staleRejected = reconcile.reduce((sum, r) => sum + r.stale_rejected_lines, 0);
+  const rateLimitedLines = reconcile.reduce((sum, r) => sum + r.rate_limited_lines, 0);
+  // 창이 닫혔다 = 지난 날이 하나 이상 있고 그 전부가 complete. partial·receiver_alive·not_closed는 닫힘이 아니다.
+  const windowClosed = closedTargetDays > 0 && reconcileStatus === 'complete';
+  // 확정 0은 '닫힌 날의 수집 총계가 0'일 때만이다. 창에 열린 오늘이 있으면 오늘 집계를 빼고 봐야 하는데,
+  // 총계가 0이면 오늘 집계도 0이므로 같은 판정이다(총계가 있으면 보수적으로 확정 0을 주지 않는다).
+  // 불변식(rc3 P0): complete인 날은 그날 수집 행이 있다는 뜻이고(evidenceDates), 그 행은 위 summary 총계에
+  // 들어간다. 둘이 같은 조회에서 나오므로 windowClosed && totalCount === 0, 곧 complete + confirmed_zero=true는
+  // 같은 응답에서 나올 수 없다. 이 불변식은 receiver.test.mjs 사례 E가 경합을 끼워 넣어 지킨다.
+  const confirmedZero = windowClosed && totalCount === 0;
+  const confirmedZeroReason = confirmedZero
+    ? 'verified'
+    : confirmedZeroReasonOf({ reconcileStatus, closedDays: closedTargetDays, totalCount });
+  const closedDays = reconcile.filter((r) => r.status === 'complete').length;
+  const receiverAliveDays = reconcile.filter((r) => r.status === 'receiver_alive').length;
+  const notClosedDays = reconcile.filter((r) => r.status === 'not_closed').length;
+  const partialDays = reconcile.filter((r) => r.status === 'partial_missing').length;
 
-  return withHeaders(
-    json(
-      {
-        schema_version: SCHEMA_VERSION,
-        service: SERVICE,
-        generated_at: isoString(nowDate),
-        site: slug,
-        window: { days, start, end, timezone: 'Asia/Seoul' },
-        purpose_separation: {
-          sum_across_purposes: false,
-          headline: 'ai_citation',
-          groups: PURPOSE_LABELS,
-          rule: '인용용·학습용·전통검색·제외는 서로 다른 사건이므로 합산하지 않습니다.',
-        },
-        summary,
-        feed_status: feedStatus,
-        feeds,
-        reconcile_status: reconcileStatus,
-        reconcile: reconcileRows.map((r) => ({
-          date: r.date_ymd,
-          status: r.status,
-          stale_rejected_lines: Number(r.stale_rejected_lines) || 0,
-          updated_at: r.updated_at,
-        })),
-        stale_rejected_attempt_lines: staleRejected,
-        notes: [
-          'IP 원문·UA 원문·경로·쿼리 문자열은 저장하지 않습니다. 저장되는 것은 일별 집계뿐입니다.',
-          'verified_bot은 신고된 봇의 공식 IP 대역 안에 있다는 뜻이고, 그 대역이 24시간 안에 갱신됐을 때만 판정합니다.',
-          'feed_status가 stale_not_checked이면 검증을 못 한 상태이며, unverified와 다릅니다.',
-        ],
-      },
-      200,
-      { 'cache-control': 'private, no-store' },
-    ),
-    rateHeaders,
-  );
+  const payload = {
+    schema_version: SCHEMA_VERSION,
+    service: SERVICE,
+    generated_at: isoString(nowDate),
+    site: slug,
+    window: {
+      days,
+      start,
+      end,
+      timezone: 'Asia/Seoul',
+      fixed: publicRead,
+      // 마감 판정과 집계가 보는 실제 종료일 — 창에 열린 오늘이 있으면 '어제'다.
+      closed_until: closedUntil,
+      closed_days: closedTargetDays,
+      includes_open_day: end >= today,
+    },
+    purpose_separation: {
+      sum_across_purposes: false,
+      headline: 'ai_citation',
+      groups: PURPOSE_LABELS,
+      rule: '인용용·학습용·전통검색·제외는 서로 다른 사건이므로 합산하지 않습니다.',
+    },
+    summary,
+    feed_status: feedStatus,
+    feeds,
+    reconcile_status: reconcileStatus,
+    window_closed: windowClosed,
+    // 창 안의 지난 날이 전부 '수집 증거 있는 마감(complete)'이고 그 기간 수집 총계가 0일 때만 '확정 0'이다.
+    confirmed_zero: confirmedZero,
+    // 왜 확정 0이 아닌지 — counts_present | day_not_closed | partial_missing | no_site_collection_evidence | no_closed_day | verified
+    confirmed_zero_reason: confirmedZeroReason,
+    reconcile_days: { complete: closedDays, receiver_alive: receiverAliveDays, partial_missing: partialDays, not_closed: notClosedDays, target: closedTargetDays },
+    reconcile,
+    stale_rejected_attempt_lines: staleRejected,
+    rate_limited_lines: rateLimitedLines,
+    notes: [
+      'IP 원문·UA 원문·경로·쿼리 문자열은 저장하지 않습니다. 저장되는 것은 일별 집계뿐입니다.',
+      'verified_bot은 신고된 봇의 공식 IP 대역 안에 있다는 뜻이고, 그 대역이 신뢰기한(원격 24시간·정적 14일) 안일 때만 판정합니다.',
+      'feed_status가 stale_not_checked이면 검증을 못 한 상태이며, unverified와 다릅니다.',
+      'reconcile_status가 complete인 날의 0만 확정 0입니다. partial_missing은 0이 아닐 수 있고, not_closed는 그날 수신 기록 자체가 없으며(설치 전·크론 누락·아직 안 끝난 오늘), receiver_alive는 수신기는 살았지만 이 사이트의 수집 경로가 돌았다는 증거가 없는 날입니다 — 둘 다 0이 아니라 모름입니다.',
+      'window.closed_until은 마감 판정이 실제로 본 마지막 날입니다. 창에 오늘이 들어 있으면 오늘은 판정에서 빠집니다.',
+      'rate_limited_lines는 행위자 하루 한도(429)로 받지 못한 줄 수입니다. rate_actors에 사이트 열이 없어 사이트별로 가르지 못합니다(계정 단위).',
+      `공개 읽기(무인증)는 days·date를 받지 않고 최근 ${PUBLIC_READ_WINDOW_DAYS}일 고정 창만 돌려줍니다. 내부 캐시는 데이터센터별 ${cfg.publicCacheSeconds}초입니다.`,
+    ],
+  };
+
+  const text = JSON.stringify(payload);
+  const headers = {
+    'cache-control': 'private, no-store',
+    'x-bot-logger-cache': publicRead ? 'miss' : 'bypass',
+    ...rateHeaders,
+  };
+  if (cacheKey) await cacheWrite(cache, cacheKey, text, cfg.publicCacheSeconds);
+  return jsonText(text, 200, headers);
 }
 
 async function handleHealth(env, nowDate) {
@@ -542,19 +810,21 @@ async function refreshFeeds(env, nowDate, fetchImpl, log) {
   for (const feed of STATIC_FEEDS) {
     const have = existing.get(feed.provider);
     const sameList = have && have.cidrs_json === JSON.stringify(feed.cidrs);
-    if (sameList) {
-      staticFeeds.push({ provider: feed.provider, prefixes: feed.cidrs.length, source: 'static' });
+    // 정적 스냅샷의 만료는 '받은 날(as_of) + 신뢰기한'이다. 크론이 돌아도 늘리지 않는다.
+    const expiresAt = typeof staticFeedExpiresAt === 'function' ? staticFeedExpiresAt(feed.as_of) : null;
+    if (sameList && have.expires_at) {
+      staticFeeds.push({ provider: feed.provider, prefixes: feed.cidrs.length, source: 'static', as_of: feed.as_of, state: 'kept' });
       continue;
     }
     try {
       await store.putFeed(db, {
         provider: feed.provider,
         cidrs: feed.cidrs,
-        fetchedAt: isoString(nowDate),
-        expiresAt: null, // 정적 스냅샷은 만료 없음
+        fetchedAt: `${feed.as_of}T00:00:00.000Z`,
+        expiresAt,
         source: 'static',
       });
-      staticFeeds.push({ provider: feed.provider, prefixes: feed.cidrs.length, source: 'static' });
+      staticFeeds.push({ provider: feed.provider, prefixes: feed.cidrs.length, source: 'static', as_of: feed.as_of, state: 'written' });
     } catch (err) {
       failed.push({ provider: feed.provider, error: String((err && err.message) || err).slice(0, 120), kept_existing: Boolean(have) });
     }
@@ -563,32 +833,91 @@ async function refreshFeeds(env, nowDate, fetchImpl, log) {
   return { refreshed, failed, static: staticFeeds };
 }
 
+/**
+ * 마감 대사 — 오늘을 뺀 최근 날짜들을 사이트마다 다시 계산한다.
+ * 크론이 한 번 놓친 날도 다음 실행에서 채워지고, 근거가 없는 날은 not_closed로 남는다.
+ */
 async function closeDaily(env, cfg, nowDate) {
   const db = env.DB;
-  const yesterday = addDaysYmd(kstDate(nowDate), -1);
+  const today = kstDate(nowDate);
+  if (!db || !today) return [{ error: 'receiver_not_configured' }];
+
   const sites = new Set(cfg.sites);
-  try {
-    for (const site of await store.distinctSitesOnDate(db, yesterday)) sites.add(site);
-  } catch (err) {
-    return [{ error: `sites_read_failed:${String((err && err.message) || err).slice(0, 80)}` }];
+  const start = addDaysYmd(today, -(RECONCILE_WINDOW_DAYS - 1));
+  const end = addDaysYmd(today, -1);
+  for (let d = start; d && d <= end; d = addDaysYmd(d, 1)) {
+    try {
+      for (const site of await store.distinctSitesOnDate(db, d)) sites.add(site);
+    } catch (err) {
+      return [{ error: `sites_read_failed:${String((err && err.message) || err).slice(0, 80)}` }];
+    }
   }
+
+  let heartbeatRows = [];
+  let excessByDate = new Map();
+  try {
+    heartbeatRows = await store.getHeartbeats(db, start, end);
+    excessByDate = await store.actorExcessByDate(db, start, end, cfg.rateLimitPerDay);
+  } catch (err) {
+    return [{ error: `reconcile_read_failed:${String((err && err.message) || err).slice(0, 80)}` }];
+  }
+  const heartbeatByDate = new Map(heartbeatRows.map((r) => [String(r.date_ymd), r]));
 
   const closed = [];
   for (const site of [...sites].sort()) {
+    let rows = [];
+    let evidenceDates = new Set();
     try {
-      const rows = await store.getReconcile(db, site, yesterday, yesterday);
-      const stale = rows.reduce((sum, r) => sum + (Number(r.stale_rejected_lines) || 0), 0);
-      const status = stale > 0 ? 'partial_missing' : 'complete';
-      await store.upsertReconcile(db, {
-        dateYmd: yesterday,
-        siteSlug: site,
-        status,
-        staleRejectedLines: stale,
-        updatedAt: isoString(nowDate),
-      });
-      closed.push({ date: yesterday, site, status, stale_rejected_lines: stale });
+      rows = await store.getReconcile(db, site, start, end);
+      // 이 사이트의 수집 경로가 그날 실제로 돌았다는 증거 — 하트비트만으로 complete가 되지 않게.
+      const byDate = await store.sumCountsByDate(db, site, start, end);
+      evidenceDates = new Set(byDate.filter((r) => Number(r.count) > 0).map((r) => r.date_ymd));
     } catch (err) {
-      closed.push({ date: yesterday, site, error: String((err && err.message) || err).slice(0, 120) });
+      closed.push({ date: end, site, error: String((err && err.message) || err).slice(0, 120) });
+      continue;
+    }
+    const rowByDate = new Map(rows.map((r) => [String(r.date_ymd), r]));
+    for (let date = start; date && date <= end; date = addDaysYmd(date, 1)) {
+      const row = rowByDate.get(date);
+      const stale = Number(row && row.stale_rejected_lines) || 0;
+      const rateLimited = Math.max(Number(row && row.rate_limited_lines) || 0, Number(excessByDate.get(date)) || 0);
+      const coverage = coverageOf(heartbeatByDate.get(date), cfg.expectedCronBeats);
+      const verdict = reconcileStatusOf({
+        date,
+        todayYmd: today,
+        coverage,
+        stale,
+        rateLimited,
+        siteEvidence: evidenceDates.has(date),
+      });
+      // 저장값이 같으면 다시 쓰지 않는다(D1 쓰기를 아낀다). 단 저장값이 없으면 반드시 남긴다.
+      const unchanged = row && row.status === verdict.status && Number(row.rate_limited_lines) === rateLimited;
+      if (!unchanged) {
+        try {
+          await store.upsertReconcile(db, {
+            dateYmd: date,
+            siteSlug: site,
+            status: verdict.status,
+            staleRejectedLines: stale,
+            rateLimitedLines: rateLimited,
+            updatedAt: isoString(nowDate),
+          });
+        } catch (err) {
+          closed.push({ date, site, error: String((err && err.message) || err).slice(0, 120) });
+          continue;
+        }
+      }
+      closed.push({
+        date,
+        site,
+        status: verdict.status,
+        reason: verdict.reason,
+        coverage: coverage.coverage,
+        beats: coverage.beats,
+        site_collection_evidence: evidenceDates.has(date),
+        stale_rejected_lines: stale,
+        rate_limited_lines: rateLimited,
+      });
     }
   }
   return closed;
@@ -598,6 +927,25 @@ async function runScheduled(controller, env = {}, cfg = null, nowDate = null, fe
   if (!env.DB) return { ok: false, error: 'receiver_not_configured' };
   const now = nowDate || new Date();
   const result = { ok: true, ran_at: isoString(now), cron: controller && controller.cron, version: VERSION };
+
+  // 수신기 생존 기록 — 이게 없으면 그날 0건과 '수신기가 꺼져 있었다'를 구분할 수 없다.
+  // 칸(UTC 0·6·12·18시)마다 하나만 센다 — 같은 시각에 몰아 찍은 호출로 complete가 되지 않게.
+  try {
+    await store.bumpHeartbeat(env.DB, {
+      dateYmd: kstDate(now),
+      at: isoString(now),
+      slot: cronSlotOf(now, cfg ? cfg.expectedCronBeats : EXPECTED_CRON_BEATS_PER_DAY),
+    });
+    result.heartbeat = { date: kstDate(now), slot: cronSlotOf(now, cfg ? cfg.expectedCronBeats : EXPECTED_CRON_BEATS_PER_DAY), ok: true };
+  } catch (err) {
+    result.heartbeat = { ok: false, error: String((err && err.message) || err).slice(0, 120) };
+  }
+
+  try {
+    result.receiver_first_seen = await store.firstHeartbeatDate(env.DB);
+  } catch {
+    result.receiver_first_seen = null;
+  }
 
   result.feeds = await refreshFeeds(env, now, fetchImpl, log);
   result.reconcile = await closeDaily(env, cfg, now);
@@ -615,13 +963,21 @@ async function runScheduled(controller, env = {}, cfg = null, nowDate = null, fe
 }
 
 /**
- * 앱 팩토리. now·fetchImpl을 주입할 수 있어 테스트가 시계와 네트워크를 통제한다.
+ * 앱 팩토리. now·fetchImpl·cache를 주입할 수 있어 테스트가 시계·네트워크·캐시를 통제한다.
  * 반환값은 Worker의 fetch/scheduled와 같은 모양이다.
+ * cache는 Cloudflare Cache API의 `caches.default`와 같은 match/put 모양이면 된다(없으면 캐시 안 함).
  */
-export function createApp({ now = () => new Date(), fetchImpl = (input, init) => globalThis.fetch(input, init), log = () => {} } = {}) {
+export function createApp({
+  now = () => new Date(),
+  fetchImpl = (input, init) => globalThis.fetch(input, init),
+  log = () => {},
+  cache = null,
+} = {}) {
   // 공개 읽기 속도 제한 카운터는 앱 인스턴스(=Worker 아이솔레이트) 안에서만 산다.
   // 테스트는 createApp마다 새 카운터를 받으므로 한 시험이 다른 시험의 한도를 깎지 않는다.
   const readLimiter = createRateLimiter();
+  const resolvedCache =
+    cache || (typeof caches !== 'undefined' && caches && caches.default ? caches.default : null);
 
   const currentDate = () => {
     const d = now();
@@ -634,17 +990,28 @@ export function createApp({ now = () => new Date(), fetchImpl = (input, init) =>
     const cfg = readConfig(env);
     const nowDate = currentDate();
 
-    if (path === '/health') return handleHealth(env, nowDate);
-    if (path === '/api/ingest' || path === '/ingest') return handleIngest(request, env, cfg, nowDate);
+    try {
+      if (path === '/health') return handleHealth(env, nowDate);
+      if (path === '/api/ingest' || path === '/ingest') return handleIngest(request, env, cfg, nowDate);
 
-    const activity = /^\/v1\/sites\/([^/]+)\/bot-activity$/.exec(path);
-    if (activity) {
-      const slug = decodeURIComponent(activity[1]);
-      if (!/^[a-z0-9][a-z0-9-]{0,63}$/.test(slug)) return error('invalid_site_slug', 400);
-      return handleActivity(request, env, cfg, slug, url, nowDate, readLimiter);
+      const activity = /^\/v1\/sites\/([^/]+)\/bot-activity$/.exec(path);
+      if (activity) {
+        let slug;
+        try {
+          // 깨진 퍼센트 인코딩(%E0 등)은 500이 아니라 400이다 — 클라이언트 입력 오류다.
+          slug = decodeURIComponent(activity[1]);
+        } catch {
+          return error('invalid_site_slug', 400, { detail: 'malformed percent-encoding' });
+        }
+        if (!/^[a-z0-9][a-z0-9-]{0,63}$/.test(slug)) return error('invalid_site_slug', 400);
+        return handleActivity(request, env, cfg, slug, url, nowDate, readLimiter, resolvedCache);
+      }
+
+      return error('not_found', 404);
+    } catch (err) {
+      // 어떤 예외도 HTML 500 페이지가 아니라 JSON으로 돌려준다(수집기·화면이 이유를 읽을 수 있게).
+      return error('internal_error', 500, { detail: String((err && err.message) || err).slice(0, 120) });
     }
-
-    return error('not_found', 404);
   }
 
   async function scheduledHandler(controller, env = {}) {

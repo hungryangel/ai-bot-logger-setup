@@ -61,7 +61,7 @@ curl "http://127.0.0.1:8787/__scheduled?cron=0+*/6+*+*+*"
 | 경로 | 인증 | 하는 일 |
 | --- | --- | --- |
 | `POST /api/ingest` (`/ingest` 별칭) | `x-bot-logger-secret` | 이벤트 1건 수집. 틀리면 **401**, 16KB 초과 **413**, 스키마 불일치 **400**, 오래된 타임스탬프 **202 + stale 기록** |
-| `GET /v1/sites/:slug/bot-activity?days=7&date=YYYY-MM-DD` | `Authorization: Bearer` (또는 `PUBLIC_READ_SITES`에 적은 slug) | 목적별 집계. 토큰 없으면 **401**, 틀리면 **403**. 공개 목록에 적힌 slug만 토큰 없이 200 이고, 그 문은 IP당 분당 `PUBLIC_READ_RATE_LIMIT`(기본 60)회를 넘으면 **429 + `Retry-After`** |
+| `GET /v1/sites/:slug/bot-activity?days=7&date=YYYY-MM-DD` | `Authorization: Bearer` (또는 `PUBLIC_READ_SITES`에 적은 slug) | 목적별 집계. 토큰 없으면 **401**, 틀리면 **403**. 공개 목록에 적힌 slug만 토큰 없이 200 이고, 그 문은 **최근 7일 고정 창**만 돌려주고(쿼리 무시), IP당 분당 `PUBLIC_READ_RATE_LIMIT`(기본 20, IPv6는 /64)를 넘으면 **429 + `Retry-After`** |
 | `OPTIONS /v1/sites/:slug/bot-activity` | 없음(CORS preflight) | `READ_CORS_ORIGINS`에 있는 출처만 **204**. 허용 밖은 403 |
 | `GET /health` | 없음 | `{ok, version, db}` — 시크릿·데이터 없음 |
 | 크론 `0 */6 * * *` | — | 피드 갱신 → 어제 마감 대사 → 92일 정리 |
@@ -91,7 +91,7 @@ curl "http://127.0.0.1:8787/__scheduled?cron=0+*/6+*+*+*"
 {
   "schema_version": "1.0",
   "site": "example-com",
-  "window": { "days": 7, "start": "2026-12-04", "end": "2026-12-10", "timezone": "Asia/Seoul" },
+  "window": { "days": 7, "start": "2026-12-04", "end": "2026-12-10", "timezone": "Asia/Seoul", "fixed": false, "closed_until": "2026-12-09", "closed_days": 6, "includes_open_day": true },
   "purpose_separation": { "sum_across_purposes": false, "headline": "ai_citation" },
   "summary": {
     "ai_citation":  { "total": 4, "verified_bot": 3, "unverified": 1, "not_checked": 0, "not_verifiable": 0, "by_bot": { "oai_searchbot": 3, "perplexitybot": 1 } },
@@ -101,15 +101,24 @@ curl "http://127.0.0.1:8787/__scheduled?cron=0+*/6+*+*+*"
     "unknown":      { "total": 0, "...": "..." }
   },
   "feed_status": "fresh",
-  "feeds": [ { "provider": "openai-gptbot", "state": "fresh", "prefixes": 18, "expires_at": "2026-12-10T07:00:00.000Z" } ],
+  "feeds": [ { "provider": "openai-gptbot", "state": "fresh", "source": "remote", "as_of": null, "prefixes": 18, "expires_at": "2026-12-10T07:00:00.000Z" } ],
   "reconcile_status": "complete",
-  "reconcile": [ { "date": "2026-12-09", "status": "complete", "stale_rejected_lines": 0 } ],
-  "stale_rejected_attempt_lines": 0
+  "window_closed": true,
+  "confirmed_zero": false,
+  "confirmed_zero_reason": "counts_present",
+  "reconcile_days": { "complete": 6, "receiver_alive": 0, "partial_missing": 0, "not_closed": 1, "target": 6 },
+  "reconcile": [ { "date": "2026-12-09", "status": "complete", "reason": "closed", "coverage": "full", "beats": 4, "site_collection_evidence": true, "stale_rejected_lines": 0, "rate_limited_lines": 0 }, { "date": "2026-12-10", "status": "not_closed", "reason": "day_open", "coverage": "none", "beats": 0, "site_collection_evidence": false, "stale_rejected_lines": 0, "rate_limited_lines": 0 } ],
+  "stale_rejected_attempt_lines": 0,
+  "rate_limited_lines": 0
 }
 ```
 
 - **`summary`에 합계 필드는 없다.** 인용용과 학습용을 더한 `total`을 응답에 넣지 않는 것이 이 템플릿의 규칙이다(합산은 뜻이 없다).
 - `feed_status`가 `stale_not_checked`이면 검증을 못 한 상태다. `unverified`(대역 밖)와 다른 뜻이다.
+- **`reconcile_status`는 네 값이다** — `complete`(수신기가 온전히 살아 있었고 **그 사이트의 수집 증거가 그날 있고** 버린 줄이 0) / `receiver_alive`(수신기는 살았지만 그 사이트의 수집 증거가 없는 날 — 0이 아니라 **미확인**) / `partial_missing`(일부 시간 무음이거나 버린 줄이 있음) / `not_closed`(닫을 근거가 없음: 설치 전·크론 누락·아직 안 끝난 오늘). **`complete`인 날의 0만 확정 0**이다. `reconcile_days`가 날짜별 집계, `reconcile[]`가 날짜별 근거(`reason`·`coverage`·`beats`·`site_collection_evidence`)다.
+- **하트비트만으로는 complete가 아니다**(2026-12-11 교차 레드팀 P0). `beats`는 그날 채워진 6시간 크론 **칸**(UTC 0·6·12·18시 — 같은 칸에 몰아 찍은 호출은 1회) 수이고, 그 위에 **그 사이트로 들어온 수집 건수**가 있어야 `complete`다. 사이트별 주기 증거(수집기 하트비트 표)는 v1.0 과제이며, 그 전까지 수집이 0건인 날은 `receiver_alive`로 남는다.
+- `window_closed`는 **창의 지난 날이 전부 `complete`**인지다(partial·receiver_alive는 닫힘이 아니다). `confirmed_zero`는 그 기간 총계가 0인지, `confirmed_zero_reason`은 왜 아닌지(`counts_present`·`day_not_closed`·`partial_missing`·`no_site_collection_evidence`·`no_closed_day`·`verified`)다. 오늘은 아직 끝나지 않은 날이라 창 판정에서 빼고 `reconcile[]`에만 `day_open`으로 남긴다(`window.closed_until`이 판정이 본 마지막 날). **`window.closed_days`는 판정 대상 지난 날 수**이고 `reconcile_days.target`과 같은 값이다 — 창 `days`와 다르다(위 예: `days` 7, 오늘 제외 `closed_days` 6, `reconcile_days.not_closed` 1).
+- `rate_limited_lines`는 행위자 하루 한도(429)로 받지 못한 줄 수다. `rate_actors`에 사이트 열이 없어 **사이트별로 가르지 못한다**(계정 단위 손실).
 
 ## 검증 상태 네 가지
 
@@ -117,7 +126,7 @@ curl "http://127.0.0.1:8787/__scheduled?cron=0+*/6+*+*+*"
 | --- | --- | --- |
 | `verified_bot` | 신고한 봇의 공식 대역 안에 있다 | 24시간 안에 갱신된 피드에 IP가 포함 |
 | `unverified` | 대역 밖이다 | 피드는 있는데 IP가 없다 |
-| `not_checked` | 검증하지 못했다 | 피드가 없거나 24시간을 넘겼거나 IP가 없다 |
+| `not_checked` | 검증하지 못했다 | 피드가 없거나 신뢰기한(원격 24시간·정적 14일)을 넘겼거나 IP가 없다 |
 | `not_verifiable` | 공개 정본이 없어 검증할 수 없다 | ClaudeBot·Meta·cohere·AI2Bot·Mistral 등 |
 
 `not_checked`·`not_verifiable`을 `unverified`로 뭉개지 않는다. 셋은 다른 사실이고, 뭉개면 "막혔다"는 잘못된 결론이 나온다.
@@ -133,14 +142,16 @@ curl "http://127.0.0.1:8787/__scheduled?cron=0+*/6+*+*+*"
 | `naver-yeti` | 코드 내 정적 스냅샷(36개) | 원격 실패 시에도 대조 가능 |
 
 - 원격 조회가 실패하면 **기존 피드를 지우지 않는다.** 24시간이 지나면 읽기 쪽이 `not_checked`로 내린다(추측 금지).
-- 갱신 시각은 `fetched_at`, 만료는 `expires_at`(+24h). 정적 피드는 `expires_at = NULL`.
+- 갱신 시각은 `fetched_at`, 만료는 `expires_at`(원격 +24h).
+- **정적 스냅샷도 만료가 있다**: `as_of`(받은 날) + 14일(`STATIC_FEED_TRUST_HOURS`). 크론이 돌아도 이 기한을 늘리지 않는다 — 늘리면 영원히 `fresh`가 되어 오래된 목록으로 '검증됨'을 만들게 된다. 응답의 `feeds[]`에 `source: "static"`과 `as_of`를 함께 내보내 화면이 그 사실을 표시한다.
 
 ## 저장하는 것 / 저장하지 않는 것
 
 | 저장 | 저장하지 않음 |
 | --- | --- |
 | 하루 × 사이트 × 봇 × 목적 × 검증상태 **건수** | IP 원문 |
-| 날짜별 마감 대사(complete/partial_missing, stale 수) | UA 원문 |
+| 날짜별 마감 대사(complete/receiver_alive/partial_missing/not_closed, stale·한도초과 수) | UA 원문 |
+| 수신기 생존 기록(날짜별 크론 하트비트 **칸** — 같은 시각의 중복 호출은 1칸) | 원문 IP와 연결되는 값 |
 | IP 피드 CIDR 목록 | 경로·쿼리 문자열 |
 | `일별 솔트 + IP`의 HMAC(레이트 리밋용, 32자) | 리퍼러·쿠키·본문 |
 
@@ -163,18 +174,72 @@ curl "http://127.0.0.1:8787/__scheduled?cron=0+*/6+*+*+*"
 | 이름 | 기본값 | 뜻 |
 | --- | --- | --- |
 | `SITES` | 없음 | `example-com,velnoc-com` — 트래픽이 없어도 매일 마감 기록을 남길 사이트 |
-| `RATE_LIMIT_PER_DAY` | `2000` | 같은 행위자(일별 HMAC)의 하루 허용 요청. 넘으면 429 |
+| `RATE_LIMIT_PER_DAY` | `2000` | 같은 행위자(일별 HMAC)의 하루 허용 요청. 넘으면 429(그 초과분은 마감에 `rate_limited_lines`로 적힌다) |
 | `MAX_EVENT_AGE_SECONDS` | `3600` | 이보다 오래된 타임스탬프는 집계 대신 stale로 기록 |
 | `SITE_SLUG_MAP` | 없음 | `{"velnoc.com":"velnoc"}` — host→slug를 명시로 고정 |
 | `READ_CORS_ORIGINS` | 없음(꺼짐) | 모니터링 미니앱을 브라우저에서 열 때 그 페이지의 출처를 콤마로. 정확히 일치하는 출처만 허용하고 `*`는 받지 않는다. 꺼져 있으면 CORS 헤더가 붙지 않아 브라우저는 읽지 못한다(서버끼리는 그대로 동작) |
 | `PUBLIC_READ_SITES` | 없음(꺼짐) | `velnoc-com` 처럼 **토큰 없이 집계를 공개할 slug** 목록(콤마). 여기 적힌 사이트의 `/bot-activity`만 토큰 없이 200이고, 다른 slug는 그대로 401, 틀린 토큰은 403. 저장되는 것이 집계뿐이라 원문 IP·UA·경로는 이 문이 열려도 나가지 않는다. 수집(POST) 문과는 무관하다 — 이 설정을 켜도 시크릿 없는 POST는 401이다. `velnoc-com`을 적었을 때 `velnoc`·`com`은 열리지 않는다(정확히 같은 slug만). |
-| `PUBLIC_READ_RATE_LIMIT` | `60` | 토큰 없이 열린 공개 읽기의 **분당** 허용 요청 수(클라이언트 IP 기준). 넘으면 **429 + `Retry-After`**. 토큰을 실은 조회는 세지 않는다. `0`·`off`면 끈다 |
+| `PUBLIC_READ_RATE_LIMIT` | `20` | 토큰 없이 열린 공개 읽기의 **분당** 허용 요청 수(클라이언트 IP 기준, IPv6는 /64 단위로 묶는다). 넘으면 **429 + `Retry-After`**. 토큰을 실은 조회는 세지 않는다. `0`·`off`면 끈다 |
+| `PUBLIC_READ_CACHE_SECONDS` | `60` | 허용된 무인증 **200만** Cloudflare `caches.default`에 담는 시간. Bearer·오류는 캐시하지 않는다. `0`·`off`면 끈다. **이 캐시는 데이터센터별**이라 전역 상한이 아니다 |
+| `EXPECTED_CRON_BEATS_PER_DAY` | `4` | 6시간 크론이 하루에 채우는 **칸** 수(UTC 0·6·12·18시). 그날 칸이 이 수에 못 미치면 `partial_missing(heartbeat_gap)`. 같은 칸에 몰아 찍은 호출은 1칸으로 센다 |
+
+- 공개 읽기는 `days`·`date`를 받지 않고 **최근 7일 고정 창**만 돌려준다(`window.fixed: true`). 요청마다 D1 읽기 양이 달라지면 한 IP가 무료 읽기 한도를 태울 수 있다. 잘못된 값(소수 `days`·미래 `date`·잘못된 달력 날짜)은 무시하지 않고 **400**이다.
+- **무료 한도는 계정 단위**다. 사이트 전체 라우트에 수집기를 건 계정에서 공개 읽기를 켜면 수집까지 멈출 수 있다. 같은 무료 계정에서는 켜지 말고, 필요하면 수신기를 **다른 무료 계정**에 두거나 정적 스냅샷을 내주는 화면을 쓴다. 수집기 라우트는 **fail open**으로 두어 한도를 넘어도 사이트는 뜨게 한다(그날은 마감이 `partial_missing`/`not_closed`로 남는다).
 
 ## 크론이 하는 일 (6시간마다)
 
-1. **피드 갱신** — 7개 원격 + 1개 정적. 실패는 결과에 남기고 기존 피드를 유지한다.
-2. **어제 마감 대사** — 그날 집계가 있거나 stale만 있던 사이트 전부에 `reconcile_daily` 행을 쓴다. stale이 1건이라도 있으면 `partial_missing`, 없으면 `complete`.
-3. **92일 정리** — 집계·대사·행위자에서 경계일 이전 행 삭제, 만료된 지 7일 넘은 피드 삭제.
+1. **생존 기록** — 오늘(KST) 날짜에 하트비트를 하나 올린다. 6시간 크론 **칸**(UTC 0·6·12·18시)마다 하나씩 세고, 하루 4칸이 다 찬 날만 '온전히 살아 있던 날' 후보다(같은 시각에 몰아 찍은 호출은 1칸).
+2. **피드 갱신** — 7개 원격 + 1개 정적. 실패는 결과에 남기고 기존 피드를 유지한다.
+3. **마감 대사(최근 8일)** — 오늘을 뺀 날짜들을 사이트마다 다시 계산한다(크론이 놓친 날도 다음 실행에서 메워진다). 상태 규칙:
+   - 오늘·미래 → `not_closed(day_open)`
+   - 버린 줄(오래된/한도 초과)이 있으면 → `partial_missing(stale_rejected·rate_limited)`
+   - 하트비트 칸이 없으면 → `not_closed(no_receiver_evidence)` — **0이 아니라 모름**
+   - 하트비트 칸이 4개 미만 → `partial_missing(heartbeat_gap)`
+   - 칸은 다 찼는데 그 사이트의 수집 건수가 0 → `receiver_alive(no_site_collection_evidence)` — 수신기 생존은 사이트 수집의 증거가 아니다
+   - 그 외(수집 증거 있고 손실 0) → `complete`
+4. **92일 정리** — 집계·대사·행위자·하트비트에서 경계일 이전 행 삭제, 만료된 지 7일 넘은 피드 삭제.
+
+## 기존에 배포한 D1을 올리기 (v0.5.2)
+
+`schema.sql`은 `CREATE TABLE IF NOT EXISTS`라 이미 있는 표를 바꾸지 않는다. 아래 표·상태값·열이 필요하다. 한 번만 실행한다(백업 권장: `npx wrangler d1 export velnoc-bot-logger --output=backup.sql --remote`).
+
+```sql
+-- 1) 대사 표: status에 'receiver_alive' 추가 + rate_limited_lines 열 없으면 추가 (SQLite는 CHECK를 바꾸려면 표를 다시 만든다)
+ALTER TABLE reconcile_daily RENAME TO reconcile_daily_old;
+CREATE TABLE reconcile_daily (
+  date_ymd             TEXT    NOT NULL,
+  site_slug            TEXT    NOT NULL,
+  status               TEXT    NOT NULL CHECK (status IN ('complete', 'receiver_alive', 'partial_missing', 'not_closed')),
+  stale_rejected_lines INTEGER NOT NULL DEFAULT 0,
+  rate_limited_lines   INTEGER NOT NULL DEFAULT 0,
+  updated_at           TEXT    NOT NULL,
+  PRIMARY KEY (date_ymd, site_slug)
+) WITHOUT ROWID;
+INSERT INTO reconcile_daily (date_ymd, site_slug, status, stale_rejected_lines, rate_limited_lines, updated_at)
+  SELECT date_ymd, site_slug,
+         CASE WHEN status IN ('complete', 'partial_missing', 'receiver_alive', 'not_closed') THEN status ELSE 'partial_missing' END,
+         stale_rejected_lines, 0, updated_at
+  FROM reconcile_daily_old;
+DROP TABLE reconcile_daily_old;
+
+-- 2) 수신기 생존 기록 (v0.5.1 → v0.5.2 때 이미 만들었다면 건너뛴다)
+CREATE TABLE IF NOT EXISTS receiver_heartbeats (
+  date_ymd      TEXT    PRIMARY KEY,
+  first_seen_at TEXT    NOT NULL,
+  last_seen_at  TEXT    NOT NULL,
+  beats         INTEGER NOT NULL DEFAULT 0
+) WITHOUT ROWID;
+
+-- 3) 크론 '칸' 표 — 같은 시각에 몰아 찍은 하트비트가 한 칸으로 세지게 하는 근거
+CREATE TABLE IF NOT EXISTS receiver_heartbeat_slots (
+  date_ymd TEXT    NOT NULL,
+  slot     INTEGER NOT NULL,
+  seen_at  TEXT    NOT NULL,
+  PRIMARY KEY (date_ymd, slot)
+) WITHOUT ROWID;
+```
+
+올린 뒤 첫 크론부터 칸이 쌓인다. **그 이전 날짜는 칸 기록이 없어 `not_closed`로 남는다** — 그날의 0을 확정 0으로 읽지 않는다. 올린 뒤에는 하트비트만으로 `complete`가 되지 않으므로, 수집이 0건인 날은 `receiver_alive`(미확인)로 표시된다. 이전에 `expires_at = NULL`로 저장된 정적 피드는 다음 크론이 `as_of + 14일` 만료로 다시 쓴다. (열이 `rate_limited_lines`·`receiver_heartbeats` 없는 v0.5.1 DB도 이 한 번으로 올라간다. 한도 초과 손실 수는 버려지고 다음 크론이 `rate_actors`에서 다시 계산한다.)
 
 ## 비용 (2026-12-10 문서 확인)
 
@@ -187,16 +252,21 @@ curl "http://127.0.0.1:8787/__scheduled?cron=0+*/6+*+*+*"
 
 봇 방문은 하루 수백~수천 건 규모라 한도에 닿지 않는다. 넘기면 Workers Paid($5/월)로 올리거나 `RATE_LIMIT_PER_DAY`를 낮춘다.
 
+**공개 읽기를 켜면 위 표에 항목이 하나 더 붙는다.** 공개 조회 1회는 D1 읽기 4질의(집계·대사·하트비트·피드)를 쓰고, Workers 요청도 1건 센다. 60초 데이터센터 캐시가 같은 곳의 반복 조회를 줄이지만 **전역 상한은 아니다** — 다른 데이터센터에서 들어오면 다시 읽는다. 예산은 `캐시 미스 수 × 조회당 4질의의 실측 rows_read 합 (Workers 요청 수는 별도)`으로 계산하고, 계정 분리·끄기·정적 스냅샷을 먼저 검토한다. 이 항목은 실측 전에는 '가능성'으로만 말한다.
+
 ## 시험
 
 ```sh
 npm test        # node --test (외부 의존 0, 네트워크 0)
 ```
 
-| 파일 | 무엇을 보나 | 결과 (2026-12-11, Node 22.11.0) |
+- 도구 요건: **Node 22.5 이상** (검증: **Node 24.24.0 LTS**). `test/sqlite.parity.test.mjs`는 `node:sqlite`를 쓰므로 22.5 미만에서는 그 파일만 skip된다(95 → 86). `package.json`의 `engines`와 같은 값이다.
+
+| 파일 | 무엇을 보나 | 결과 (2026-12-11, Node 24.24.0) |
 | --- | --- | --- |
-| `test/receiver.test.mjs` | 인증·413·스키마·개인정보 미저장·self_test 격리·검증 4상태·만료 피드·stale·레이트리밋·읽기 API·CORS·공개 읽기(정확 일치·속도 제한)·크론 마감/정리·CIDR/슬러그/봇 분류 | **56/56** |
-| `test/sqlite.parity.test.mjs` | **진짜 SQLite**(`node:sqlite`)에 `schema.sql`과 `src/sql.mjs`를 그대로 먹여 같은 시나리오를 재확인 (CHECK 제약·UNION·ON CONFLICT·정리) | **7/7** (Node < 22.5에서는 skip) |
+| `test/receiver.test.mjs` | 인증·413·스키마·개인정보 미저장·self_test 격리·검증 4상태·정적 피드 신뢰기한·stale·한도 손실 계수·`not_closed`/`receiver_alive`/`confirmed_zero` 규칙표·조회 중 수집 경합(확정 0 금지)·읽기 질의 4회 고정·창 파라미터 400·`%E0` 400·공개 읽기 고정 창·캐시·IPv6 /64·CORS·크론 마감/정리·CIDR/슬러그/봇 분류·레지스트리 산출값 | **76/76** |
+| `test/sqlite.parity.test.mjs` | **진짜 SQLite**(`node:sqlite`)에 `schema.sql`과 `src/sql.mjs`를 그대로 먹여 같은 시나리오를 재확인 (CHECK 제약·UNION·ON CONFLICT·하트비트 **칸**·사이트 수집 증거·정리) | **9/9** (Node < 22.5에서는 skip) |
+| `test/contract.test.mjs` | 문서↔코드 계약 — 수집기 정규식이 판정 25종 UA 토큰을 전부 잡는지, TSV·bot-purposes.json 목적이 레지스트리와 같은지, 최소 구현 예제가 `x-bot-logger-secret`을 보내는지, Vector 예제가 계약 형식인지, 문서의 예제 몸통이 실제로 202로 집계되는지, www_only 표기 | **10/10** |
 
 - `test/helpers/memory-d1.mjs`는 D1 API를 흉내 내는 메모리 DB다. `src/sql.mjs`에 없는 문장이 들어오면 **던진다** — 문장이 바뀌면 시험이 먼저 깨진다.
 - 픽스처(`test/fixtures/`)는 2026-12-10에 내려받은 실제 응답을 잘라 둔 것이다. 네트워크 없이 돈다.
@@ -237,7 +307,7 @@ curl -sS -o /dev/null -w 'other  %{http_code}\n' "$BASE/v1/sites/other-site/bot-
 ```
 
 - 열리는 것은 **목록에 적은 slug의 집계뿐**이다. 다른 사이트는 그대로 401, 틀린 토큰은 403(조용히 넘기지 않는다). `velnoc-com`을 적었을 때 `velnoc`·`com`은 열리지 않는다 — 목록은 문자열 부분 일치가 아니라 **정확히 같은 slug**만 통과시킨다.
-- 공개 문에는 **IP당 분당 60회**(`PUBLIC_READ_RATE_LIMIT`) 제한이 붙는다. 넘으면 `429` + `Retry-After`(초)를 돌려주고 `x-ratelimit-limit`·`x-ratelimit-remaining`·`x-ratelimit-reset` 헤더로 남은 몫을 알려 준다. 토큰을 실은 조회는 이 한도를 쓰지 않는다.
+- 공개 문에는 **IP당 분당 20회**(`PUBLIC_READ_RATE_LIMIT`, IPv6는 /64 단위) 제한이 붙는다. 넘으면 `429` + `Retry-After`(초)를 돌려주고 `x-ratelimit-limit`·`x-ratelimit-remaining`·`x-ratelimit-reset` 헤더로 남은 몫을 알려 준다. 토큰을 실은 조회는 이 한도를 쓰지 않는다.
 - 이 카운터는 Worker 인스턴스 메모리에 산다. D1에 쓰지 않는 대신(읽기만으로 무료 쓰기 한도를 태우지 않으려고) **전 세계 합산 한도는 아니다** — 인스턴스마다 따로 센다. 한 사람이 한도를 넘겨도 D1이 반복 조회로 긁히지 않게 하는 것이 목적이다.
 - 수집 문(`POST /api/ingest`)은 그대로 `x-bot-logger-secret`이 필요하다. 이 설정으로 열리지 않는다.
 - 공개 범위는 이미 집계뿐이다(원문 IP·UA·경로는 저장하지 않는다). 그래도 "이 숫자를 공개한다"는 결정이므로 기본값은 꺼 둔다.
@@ -258,7 +328,7 @@ npx wrangler d1 delete velnoc-bot-logger   # DB 삭제 — 되돌릴 수 없다
 | 경로 | 무엇 |
 | --- | --- |
 | `wrangler.toml` | Worker·D1 바인딩·크론(`0 */6 * * *`)·시크릿 안내 |
-| `schema.sql` | D1 표 4개(`bot_daily_counts`·`reconcile_daily`·`ip_feeds`·`rate_actors`) |
+| `schema.sql` | D1 표 6개(`bot_daily_counts`·`reconcile_daily`·`receiver_heartbeats`·`receiver_heartbeat_slots`·`ip_feeds`·`rate_actors`) |
 | `src/index.js` | Worker 엔트리(껍데기) — `fetch`·`scheduled` |
 | `src/app.mjs` | 핸들러 본체(순수 모듈). `now`·`fetchImpl` 주입으로 시험 가능 |
 | `src/ip.mjs` | IPv4·IPv6 파싱, CIDR 매칭 |
@@ -267,6 +337,6 @@ npx wrangler d1 delete velnoc-bot-logger   # DB 삭제 — 되돌릴 수 없다
 | `src/feeds.mjs` | 피드 정의·파서·Yeti 36개 정적 목록 |
 | `src/sql.mjs` · `src/store.mjs` | 이름 붙은 SQL 문장과 D1 저장 함수 |
 | `src/ratelimit.mjs` | 공개 읽기 속도 제한 — 아이솔레이트 메모리 고정 윈도 카운터, 클라이언트 키 추출 |
-| `test/` | 회귀 시험 56 + SQLite 파리티 7, 픽스처, 메모리 D1 |
+| `test/` | 회귀 시험 76 + SQLite 파리티 9 + 문서↔코드 계약 10, 픽스처, 메모리 D1 |
 
 MIT.

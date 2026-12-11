@@ -83,9 +83,9 @@
 
 | 그룹 | 봇 | 판독 |
 | --- | --- | --- |
-| **AI 인용용** | OAI-SearchBot, ChatGPT-User, Claude-SearchBot, Claude-User, PerplexityBot, Perplexity-User, MistralAI-User, Yeti, GrokBot, YouBot, Google-CloudVertexBot, Shap-User(중계) | 이 방문이 있어야 "AI 답변이 우리를 읽을 수 있는 상태"다 |
+| **AI 인용용** | OAI-SearchBot, ChatGPT-User, Claude-SearchBot, Claude-User, PerplexityBot, Perplexity-User, MistralAI-User, GrokBot, YouBot, Google-CloudVertexBot, Shap-User(중계) | 이 방문이 있어야 "AI 답변이 우리를 읽을 수 있는 상태"다 |
 | 학습용 | GPTBot, ClaudeBot, Meta-ExternalAgent, cohere-ai, AI2Bot, DeepSeekBot, Bytespider, QwenBot | 학습 수집. 오늘의 인용과 직접 연결되지 않는다 |
-| 전통 검색 | Googlebot, bingbot, Applebot | AI 개요의 재료지만 AI 봇으로 세지 않는다 |
+| 전통 검색 | Googlebot, bingbot, Applebot, Yeti | AI 개요의 재료지만 AI 봇으로 세지 않는다. Yeti(네이버 검색 수집)는 2026-12-11 인용용에서 이 칸으로 옮겼다 |
 | 집계 제외 | Ads-Naver, Blueno | 광고 수집·링크 미리보기 |
 | robots 토큰 | Google-Extended | 크롤러 UA가 아니다. 방문 집계에 넣지 않고 robots 판정에서만 다룬다 |
 

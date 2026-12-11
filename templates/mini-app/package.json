@@ -1,12 +1,12 @@
 {
   "name": "velnoc-bot-monitor-mini-app",
-  "version": "0.3.0",
+  "version": "0.4.0",
   "private": true,
   "type": "module",
   "description": "수신기 읽기 API를 한 장으로 보여 주는 모니터링 미니앱 템플릿 — 외부 의존 0, 단일 HTML.",
   "license": "MIT",
   "engines": {
-    "node": ">=18"
+    "node": ">=22.5"
   },
   "scripts": {
     "test": "node --test test/bot-monitor.test.mjs"

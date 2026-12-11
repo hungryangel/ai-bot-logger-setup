@@ -169,7 +169,7 @@
       "name": "Yeti",
       "operator": "Naver",
       "purpose": "search_index",
-      "group": "ai_citation",
+      "group": "search_engine",
       "ua_tokens": [
         "Yeti"
       ],
@@ -177,7 +177,7 @@
       "rdns": [
         "naver.com"
       ],
-      "note": "네이버 검색·AI 브리핑의 원천. 역DNS(*.naver.com) 확인 후 정방향 재확인이 정본. Ads-Naver·Blueno와 분리한다."
+      "note": "네이버 검색 수집기(검색 인덱스·AI 브리핑의 재료). 2026-12-11 교차 레드팀 지적으로 AI 인용(ai_citation)에서 분리했다 — 네이버는 이 요청이 답변 인용에 쓰였다고 알려 주지 않는다. Ads-Naver·Blueno와도 분리한다."
     },
     {
       "id": "googlebot",

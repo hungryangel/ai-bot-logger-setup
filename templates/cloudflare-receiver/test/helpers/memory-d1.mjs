@@ -8,11 +8,20 @@
 
 import { SQL } from '../../src/sql.mjs';
 
-const TABLES = ['bot_daily_counts', 'reconcile_daily', 'ip_feeds', 'rate_actors'];
+const TABLES = ['bot_daily_counts', 'reconcile_daily', 'ip_feeds', 'rate_actors', 'receiver_heartbeats', 'receiver_heartbeat_slots'];
 
 export function createMemoryD1() {
   const tables = Object.fromEntries(TABLES.map((t) => [t, new Map()]));
   const calls = [];
+  // 문장 하나의 '다음 한 번' 실행 전/후에 끼어들 훅 — 두 조회 사이에 수집이 들어오는 경합을
+  // 재현하는 데 쓴다(rc3 사례 E). 훅은 한 번 쓰고 사라진다.
+  const hooks = new Map();
+
+  function takeHook(sql) {
+    const hook = hooks.get(sql);
+    if (hook) hooks.delete(sql);
+    return hook;
+  }
 
   const key = (...parts) => parts.join('\u0000');
 
@@ -44,6 +53,7 @@ export function createMemoryD1() {
             site_slug,
             status: 'partial_missing',
             stale_rejected_lines: 1,
+            rate_limited_lines: 0,
             updated_at,
           });
         }
@@ -51,15 +61,23 @@ export function createMemoryD1() {
       }
 
       case SQL.upsertReconcile: {
-        const [date_ymd, site_slug, status, stale_rejected_lines, updated_at] = args;
+        const [date_ymd, site_slug, status, stale_rejected_lines, rate_limited_lines, updated_at] = args;
         const k = key(date_ymd, site_slug);
         const row = tables.reconcile_daily.get(k);
         if (row) {
           row.status = status;
+          row.rate_limited_lines = Math.max(Number(row.rate_limited_lines) || 0, Number(rate_limited_lines) || 0);
           row.updated_at = updated_at;
           // 기존 stale 카운트는 마감이 덮어쓰지 않는다.
         } else {
-          tables.reconcile_daily.set(k, { date_ymd, site_slug, status, stale_rejected_lines, updated_at });
+          tables.reconcile_daily.set(k, {
+            date_ymd,
+            site_slug,
+            status,
+            stale_rejected_lines,
+            rate_limited_lines: Number(rate_limited_lines) || 0,
+            updated_at,
+          });
         }
         return { changes: 1 };
       }
@@ -72,8 +90,44 @@ export function createMemoryD1() {
             date_ymd: r.date_ymd,
             status: r.status,
             stale_rejected_lines: r.stale_rejected_lines,
+            rate_limited_lines: Number(r.rate_limited_lines) || 0,
             updated_at: r.updated_at,
           }));
+
+      case SQL.bumpHeartbeat: {
+        const [date_ymd, first_seen_at, last_seen_at] = args;
+        const row = tables.receiver_heartbeats.get(date_ymd);
+        if (row) {
+          row.last_seen_at = last_seen_at;
+          row.beats += 1;
+        } else {
+          tables.receiver_heartbeats.set(date_ymd, { date_ymd, first_seen_at, last_seen_at, beats: 1 });
+        }
+        return { changes: 1 };
+      }
+
+      case SQL.bumpHeartbeatSlot: {
+        const [date_ymd, slot, seen_at] = args;
+        tables.receiver_heartbeat_slots.set(key(date_ymd, slot), { date_ymd, slot, seen_at });
+        return { changes: 1 };
+      }
+
+      case SQL.getHeartbeats:
+        return [...tables.receiver_heartbeats.values()]
+          .filter((r) => r.date_ymd >= args[0] && r.date_ymd <= args[1])
+          .sort((a, b) => a.date_ymd.localeCompare(b.date_ymd))
+          .map((r) => ({
+            date_ymd: r.date_ymd,
+            first_seen_at: r.first_seen_at,
+            last_seen_at: r.last_seen_at,
+            // 판정에 쓰는 값 = 그날 채워진 고유 칸 수
+            beats: [...tables.receiver_heartbeat_slots.values()].filter((s) => s.date_ymd === r.date_ymd).length,
+          }));
+
+      case SQL.firstHeartbeat: {
+        const dates = [...tables.receiver_heartbeats.keys()].sort();
+        return dates.length ? [{ first_seen: dates[0] }] : [{ first_seen: null }];
+      }
 
       case SQL.getFeeds:
         return [...tables.ip_feeds.values()].map((r) => ({ ...r }));
@@ -98,17 +152,48 @@ export function createMemoryD1() {
         return row ? [{ hits: row.hits }] : [];
       }
 
-      case SQL.sumCounts: {
+      case SQL.sumActorExcess: {
+        const limit = Number(args[0]) || 0;
+        const from = args[2];
+        const to = args[3];
+        const out = new Map();
+        for (const r of tables.rate_actors.values()) {
+          if (r.date_ymd < from || r.date_ymd > to) continue;
+          const excess = r.hits > limit ? r.hits - limit : 0;
+          if (excess > 0) out.set(r.date_ymd, (out.get(r.date_ymd) || 0) + excess);
+        }
+        return [...out.entries()].map(([date_ymd, excess]) => ({ date_ymd, excess }));
+      }
+
+      case SQL.sumCountsByDateAndGroup: {
         const [site_slug, from, to] = args;
         const groups = new Map();
         for (const r of tables.bot_daily_counts.values()) {
           if (r.site_slug !== site_slug || r.date_ymd < from || r.date_ymd > to) continue;
-          const k = key(r.bot_id, r.purpose, r.verification_status);
+          const k = key(r.date_ymd, r.bot_id, r.purpose, r.verification_status);
           const g = groups.get(k);
           if (g) g.count += r.count;
-          else groups.set(k, { bot_id: r.bot_id, purpose: r.purpose, verification_status: r.verification_status, count: r.count });
+          else groups.set(k, {
+            date_ymd: r.date_ymd,
+            bot_id: r.bot_id,
+            purpose: r.purpose,
+            verification_status: r.verification_status,
+            count: r.count,
+          });
         }
-        return [...groups.values()];
+        // SQLite의 GROUP BY처럼 순서를 날짜·봇으로 고정한다(결과 비교를 결정적으로).
+        return [...groups.values()].sort((a, b) =>
+          a.date_ymd.localeCompare(b.date_ymd) || String(a.bot_id).localeCompare(String(b.bot_id)));
+      }
+
+      case SQL.sumCountsByDate: {
+        const [site_slug, from, to] = args;
+        const groups = new Map();
+        for (const r of tables.bot_daily_counts.values()) {
+          if (r.site_slug !== site_slug || r.date_ymd < from || r.date_ymd > to) continue;
+          groups.set(r.date_ymd, (groups.get(r.date_ymd) || 0) + r.count);
+        }
+        return [...groups.entries()].map(([date_ymd, count]) => ({ date_ymd, count }));
       }
 
       case SQL.distinctSitesOnDate: {
@@ -137,6 +222,18 @@ export function createMemoryD1() {
         return { changes };
       }
 
+      case SQL.deleteHeartbeatsBefore: {
+        let changes = 0;
+        for (const [k, r] of tables.receiver_heartbeats) if (r.date_ymd < args[0]) { tables.receiver_heartbeats.delete(k); changes++; }
+        return { changes };
+      }
+
+      case SQL.deleteHeartbeatSlotsBefore: {
+        let changes = 0;
+        for (const [k, r] of tables.receiver_heartbeat_slots) if (r.date_ymd < args[0]) { tables.receiver_heartbeat_slots.delete(k); changes++; }
+        return { changes };
+      }
+
       case SQL.deleteExpiredFeedsBefore: {
         let changes = 0;
         for (const [k, r] of tables.ip_feeds) {
@@ -159,17 +256,27 @@ export function createMemoryD1() {
         return statement;
       },
       async run() {
+        const hook = takeHook(sql);
+        if (hook && hook.when === 'before') await hook.run();
         const out = execute(sql, bound);
+        if (hook && hook.when === 'after') await hook.run();
         const changes = typeof out === 'object' && !Array.isArray(out) ? out.changes : 0;
         return { success: true, results: [], meta: { changes } };
       },
       async all() {
+        const hook = takeHook(sql);
+        if (hook && hook.when === 'before') await hook.run();
         const out = execute(sql, bound);
         const results = Array.isArray(out) ? out : [];
+        // 'after'는 결과 스냅샷을 만든 뒤에 실행된다 — 조회와 다음 조회 사이에 커밋된 저장을 흉내 낸다.
+        if (hook && hook.when === 'after') await hook.run();
         return { success: true, results, meta: { changes: 0 } };
       },
       async first(column) {
+        const hook = takeHook(sql);
+        if (hook && hook.when === 'before') await hook.run();
         const out = execute(sql, bound);
+        if (hook && hook.when === 'after') await hook.run();
         const row = Array.isArray(out) ? out[0] : null;
         if (!row) return null;
         return column ? row[column] : row;
@@ -194,6 +301,15 @@ export function createMemoryD1() {
     },
     _calls() {
       return [...calls];
+    },
+    /**
+     * 다음 한 번의 `sql` 실행 전(when='before') 또는 후(when='after')에 fn을 끼워 넣는다.
+     * 경합 재현용 — 'after'는 그 조회의 결과를 이미 만든 뒤이므로, 두 번째 조회가 있었다면
+     * 새 행을 보게 되는 순간을 흉내 낸다.
+     */
+    _hookOnce(sql, when, fn) {
+      if (when !== 'before' && when !== 'after') throw new Error(`unknown hook timing: ${when}`);
+      hooks.set(sql, { when, run: fn });
     },
   };
 }

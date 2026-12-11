@@ -1,15 +1,15 @@
 {
   "name": "velnoc-bot-logger-receiver",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "private": true,
   "type": "module",
   "description": "AI 봇 출입 수신기 — Cloudflare Workers + D1. 24시간 도는 무료 수신기·DB·6시간 크론.",
   "license": "MIT",
   "engines": {
-    "node": ">=18"
+    "node": ">=22.5"
   },
   "scripts": {
-    "test": "node --test test/receiver.test.mjs test/sqlite.parity.test.mjs",
+    "test": "node --test test/receiver.test.mjs test/sqlite.parity.test.mjs test/contract.test.mjs",
     "dev": "npx wrangler dev --test-scheduled --local --ip 127.0.0.1",
     "deploy": "npx wrangler deploy",
     "db:create": "npx wrangler d1 create velnoc-bot-logger",

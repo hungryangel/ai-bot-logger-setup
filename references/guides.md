@@ -44,6 +44,30 @@
 
 ---
 
+## 0-2. 수집기 × 수신기 지원 조합표 (2026-12-11)
+
+수집기와 수신기는 **별개**다. 둘의 인증·형식이 맞지 않으면 로그는 401·400으로 사라지고, 수집기는 그 실패를 삼킨다(`.catch(() => {})`) — 그래서 화면에는 영원히 0이 쌓인다. **아래 표에 없는 조합은 붙이지 않는다.**
+
+| 수집기 (어디서) | 보내는 인증 | 본문 형식 | 이 패키지 수신기 `templates/cloudflare-receiver` | 다른 수신기(예: 운영 중인 velnoc 수신기) |
+| --- | --- | --- | --- | --- |
+| Cloudflare Worker (§3-2) | `x-bot-logger-secret` | `velnoc.bot_event.v1` 1건 | ✅ 지원 | 필드만 맞추면 됨(§0 규칙 1) |
+| Next.js middleware (§2) | `x-bot-logger-secret` | `velnoc.bot_event.v1` 1건 | ✅ 지원 — 단 **`www`만 수집**한다(apex는 미수집, §2) | 같다 |
+| nginx 접속 로그 + Vector (§4) | `x-bot-logger-secret` | `velnoc.bot_event.v1` 1건 | ⚠️ **예시만 — 이번 판에서 실 vector 실행으로 검증하지 않았다** | 실측 전에는 `✅`로 말하지 않는다 |
+| Vercel Log Drain (§1) | `x-vercel-signature` (HMAC-SHA1), 본문은 로그 **배열** | Vercel 로그 JSON | ❌ **미지원** — 템플릿은 Vercel 서명·배열 형식을 검증하지 않는다 | 수신기에 Drain 어댑터가 있어야 함 |
+| 본문 HMAC 서명(`x-bot-logger-signature`) | 헤더가 아니라 본문 서명 | 1건 | ❌ 미지원(헤더 시크릿만 받는다) | 수신기 수정 필요 |
+| 웹훅/프록시가 헤더를 못 붙이는 환경 | — | — | ❌ 미지원 | 헤더를 붙일 수 있는 중계를 하나 둔다 |
+
+**미지원 조합을 만났을 때 (지키는 규칙)**
+
+1. 그 자리에서 **멈춘다.** 수집기만 붙이고 "설치 완료"라고 말하지 않는다 — 화면의 0은 '아직 안 옴'이 아니라 '보낸 것이 전부 거절됨'이 된다.
+2. 영수증에 `collector_receiver: not_supported` 와 이유 한 줄(예: `drain signature not verified by receiver`)을 적는다.
+3. 고를 수 있는 길을 하나 제시한다: ① 수신기에 그 인증·형식 어댑터를 추가 ② 수집기를 `x-bot-logger-secret` 방식으로 바꾼다(§2·§3-2 예제) ③ 수신기를 이 템플릿으로 새로 배포.
+4. 수집기가 보내지 않는 봇이 있으면(예: 예전 8종 정규식) 그 사실도 영수증에 적는다 — 미니앱은 그 봇을 `0`이 아니라 **미수집**으로 표시한다(`collector_bots` 설정).
+
+**트랙 A + 이 템플릿 = `www`만 수집된다.** Next middleware는 `www` 요청만 처리하고 apex는 Vercel 도메인 리다이렉트가 코드보다 먼저 끝난다. 그래서 이 조합의 영수증에는 `coverage: www_only`를 적고, apex 방문은 `0`이 아니라 `미수집`으로 말한다(2026-12-11 교차 판정 P0).
+
+---
+
 ## 1. Vercel Log Drain 🟢
 
 **전제(2026-12-09 문서 확인):** Drains는 **Pro·Enterprise**에서만 쓸 수 있다. Hobby는 업그레이드 없이는 불가. Pro 종량 **$0.50/GB**(비압축 JSON 기준).
@@ -102,13 +126,37 @@ if (expected !== req.headers.get('x-vercel-signature')) return new Response('for
 
 ```ts
 // middleware.ts — 프로젝트 루트
-import { NextResponse, type NextRequest, type NextFetchEvent } from 'next/server';
-import { logBot } from '@velnoc/bot-logger/edge';        // ← 로거 패키지의 엣지 수집 함수
+// 범위: www만. apex는 Vercel 도메인 리다이렉트가 먼저 끝나므로 이 코드가 보지 못한다.
+// 그래서 이 수집기의 커버리지는 www_only이고, 영수증에 그렇게 적는다(apex는 '미수집'이지 0이 아니다).
+import { NextResponse, type NextRequest, type FetchNextEvent } from 'next/server';
 
-export function middleware(req: NextRequest, event: NextFetchEvent) {
+// 이 저장소에는 npm 패키지가 없다. 수집은 아래 5줄짜리 fetch가 전부다.
+// (@velnoc/bot-logger/edge 같은 없는 패키지를 import하면 배포가 깨진다 — 2026-12-11 정정)
+function logBot(req: NextRequest, source: string) {
+  return fetch(process.env.LOG_URL!, {
+    method: 'POST',
+    headers: {
+      'content-type': 'application/json',
+      'x-bot-logger-secret': process.env.BOT_LOGGER_SECRET ?? '',   // ← 수신기가 검증한다(필수)
+    },
+    body: JSON.stringify({
+      schema: 'velnoc.bot_event.v1',
+      ts: new Date().toISOString(),
+      source,
+      host: new URL(req.url).host,
+      path: new URL(req.url).pathname,
+      method: req.method,
+      ua: req.headers.get('user-agent') ?? '',
+      ip: req.headers.get('x-forwarded-for')?.split(',')[0]?.trim() ?? '',
+      self_test: /self-?test/i.test(req.headers.get('user-agent') ?? ''),
+    }),
+  }).catch(() => {});   // 수집 실패가 사이트 응답을 막지 않는다
+}
+
+export function middleware(req: NextRequest, event: FetchNextEvent) {
   const url = new URL(req.url);
-  if (!url.hostname.startsWith('www.')) return;           // apex는 손대지 않는다
-  event.waitUntil(logBot(req, { source: 'middleware-www' })); // 응답 지연 0 (기다리지 않음)
+  if (!url.hostname.startsWith('www.')) return;            // apex는 손대지 않는다
+  event.waitUntil(logBot(req, 'middleware-www'));          // 응답 지연 0 (기다리지 않음)
   url.hostname = url.hostname.slice(4);
   return NextResponse.redirect(url, 308);
 }
@@ -122,13 +170,23 @@ export const config = { matcher: '/:path*' };
 - 패키지를 쓰지 않고 직접 만들 경우, 수집 함수는 §0 계약 JSON을 POST하면 된다. 5줄이면 된다.
 
 ```ts
-// 패키지 없이 최소 구현 (www 308만 잡기)
+// 패키지 없이 최소 구현 (www 308만 잡기) — 템플릿 수신기(templates/cloudflare-receiver)와 바로 연결된다.
+// 수신기는 `x-bot-logger-secret`을 검증하고 `velnoc.bot_event.v1` 단건만 받는다.
+// 커버리지: www만(apex 미수집). 영수증에 coverage: www_only를 적는다.
 const log = (req: Request) => fetch(process.env.LOG_URL!, { method: 'POST',
-  headers: { 'content-type': 'application/json', authorization: `Bearer ${process.env.LOG_TOKEN}` },
+  headers: {
+    'content-type': 'application/json',
+    'x-bot-logger-secret': process.env.BOT_LOGGER_SECRET ?? '',   // ← 이 헤더가 없으면 수신기가 401로 끊는다
+  },
   body: JSON.stringify({ schema: 'velnoc.bot_event.v1', ts: new Date().toISOString(), source: 'middleware-www',
     host: new URL(req.url).host, path: new URL(req.url).pathname, ua: req.headers.get('user-agent') ?? '',
-    ip: req.headers.get('x-forwarded-for')?.split(',')[0]?.trim() ?? '', self_test: false }) });
+    ip: req.headers.get('x-forwarded-for')?.split(',')[0]?.trim() ?? '', self_test: /self-?test/i.test(req.headers.get('user-agent') ?? '') }) })
+  .catch(() => {});   // 수집 실패(401 포함)가 사이트를 막지 않는다
 ```
+
+> **다른 수신기를 쓴다면** 인증 방식이 다르다. 이 패키지 수신기는 `x-bot-logger-secret`만 받고,
+> Vercel Drain은 `x-vercel-signature`(HMAC-SHA1)를 쓴다. 아래 §0-2 조합표를 먼저 보고,
+> 수신기가 지원하지 않는 조합이면 **설치를 멈추고 영수증에 그 이유를 적는다**.
 
 **원복:** `middleware.ts` 삭제 → Vercel 도메인 리다이렉트 재활성화 → 재배포. (순서를 바꾸면 www가 잠시 404가 된다.)
 
@@ -156,8 +214,10 @@ const log = (req: Request) => fetch(process.env.LOG_URL!, { method: 'POST',
 
 ```js
 // worker.js — 봇이면 기록하고, 무조건 오리진으로 그대로 넘긴다.
-const BOT = /(GPTBot|OAI-SearchBot|ChatGPT-User|ClaudeBot|Claude-User|PerplexityBot|Yeti|Google-Extended|CCBot|Bytespider|Applebot-Extended)/i;
-
+// BOT-TOKENS-START  (판정 25종 전체 — 수신기 src/bots.mjs의 ua 토큰과 같아야 한다. 계약 시험이 대조한다.)
+const BOT = /(google-cloudvertexbot|meta-externalagent|claude-searchbot|perplexity-user|mistralai-user|oai-searchbot|perplexitybot|chatgpt-user|claude-user|deepseekbot|facebookbot|bytespider|ads-naver|claudebot|cohere-ai|googlebot|shap-user|applebot|deepseek|bingbot|grokbot|qwenbot|xai-bot|ai2bot|blueno|gptbot|youbot|grok|qwen|yeti)/i;
+// BOT-TOKENS-END
+// ↑ robots.txt 제어 토큰(Google-Extended·Applebot-Extended)은 UA에 나오지 않으므로 여기 넣지 않는다.
 export default {
   async fetch(request, env, ctx) {
     const ua = request.headers.get('user-agent') || '';
@@ -168,7 +228,6 @@ export default {
         method: 'POST',
         headers: {
           'content-type': 'application/json',
-          authorization: `Bearer ${env.LOG_TOKEN}`,
           'x-bot-logger-secret': env.BOT_LOGGER_SECRET,   // ← 수신기가 이 값을 검증한다 (필수)
         },
         body: JSON.stringify({
@@ -303,23 +362,26 @@ npx wrangler deploy
 | 경로 | 인증 | 응답 |
 | --- | --- | --- |
 | `POST /api/ingest` (`/ingest`) | `x-bot-logger-secret` | 202 적재 / 401 / 413 / 400 |
-| `GET /v1/sites/:slug/bot-activity?days=7` | `Authorization: Bearer` | 200 `schema_version: "1.0"`, `Cache-Control: private, no-store` |
+| `GET /v1/sites/:slug/bot-activity?days=7` | `Authorization: Bearer` (또는 `PUBLIC_READ_SITES`의 slug) | 200 `schema_version: "1.0"`, `Cache-Control: private, no-store`. `days`는 1~31 정수, `date`는 실제 날짜·미래 불가(아니면 400) |
+| `GET /v1/sites/:slug/bot-activity` (공개) | 없음 | **최근 7일 고정 창**(`days`·`date` 무시), IP당 분당 20회, 내부 60초 캐시 |
 | `GET /health` | 없음 | `{ok, version, db}` |
-| 크론 `0 */6 * * *` | — | 피드 갱신 → 어제 마감 대사 → 92일 정리 |
+| 크론 `0 */6 * * *` | — | 생존 하트비트 → 피드 갱신 → 최근 8일 마감 대사 → 92일 정리 |
 
 **저장하는 것**: 하루 × 사이트 × 봇 × 목적 × 검증상태 건수, 날짜별 마감 대사, IP 피드 CIDR, `일별 솔트+IP` HMAC(레이트 리밋).
 **저장하지 않는 것**: 원문 IP·UA·경로·쿼리·리퍼러·쿠키. 92일 뒤 자동 삭제.
 
 그래서 이 수신기가 답하는 것과 못 하는 것을 미리 말한다.
 
-- 답한다: 인용용/학습용 분리 건수, 봇별 건수, 검증 상태(`verified_bot`·`unverified`·`not_checked`·`not_verifiable`), 피드 신선도, 부분 누락 여부.
+- 답한다: 인용용/학습용 분리 건수, 봇별 건수, 검증 상태(`verified_bot`·`unverified`·`not_checked`·`not_verifiable`), 피드 신선도, **날짜별 마감 상태**(`complete`·`receiver_alive`·`partial_missing`·`not_closed`)와 확정 0(`confirmed_zero`). `receiver_alive`는 수신기는 살았지만 이 사이트의 수집 증거가 없는 날로, 0이 아니라 '미확인'이다(하트비트만으로 complete가 되지 않는다).
 - 못 한다: **역DNS·ASN 검증**(원문 IP를 안 남기므로), **페이지별 커버리지 갭**(경로를 안 남기므로). 커버리지가 필요하면 `check_access.sh --seen`에 넣을 경로 수준 내보내기를 따로 만들어야 한다고 말한다.
 
 **첫 6시간은 `not_checked`가 정상이다** — 피드는 첫 크론에서 채워진다. 로컬에서 즉시 확인: `npx wrangler dev --test-scheduled --local` + `curl "http://127.0.0.1:8787/__scheduled?cron=0+*/6+*+*+*"`.
 
 **무료 한도(2026-12-10 문서 확인)**: Workers 100,000요청/일, D1 rows written 100,000/일, rows read 5,000,000/일, 저장 5GB. 수집 1건 ≈ 쓰기 2행·읽기 9행 → 약 5만 건/일까지 무료. 봇 방문은 하루 수백~수천 건이므로 넘지 않는다.
 
-**시험**: `npm test` — 49케이스(수신기 42 + 진짜 SQLite 파리티 7). 네트워크 0, 외부 의존 0.
+**공개 읽기를 켜기 전에** — 무료 한도는 **계정 단위**다. 사이트 전체 라우트 수집기와 **같은 무료 계정**에서 공개 읽기를 켜면, 공개 조회가 D1 읽기(요청당 **4질의** — 집계(날짜·봇·목적·상태별 한 번)·대사·하트비트·피드, 7일 창이면 수십~수백 행)와 Workers 요청을 함께 태워 **수집까지 멈출 수 있다**. 같은 계정에서는 켜지 말고(샘플·정적 스냅샷으로 시연), 필요하면 수신기를 다른 무료 계정에 두거나 **수집기 라우트를 fail open**으로 둔다. 한도 계산에 수집기·공개 읽기를 함께 넣는다 — Workers 요청과 D1 행은 따로 센다. 내부 캐시(`caches.default`)와 메모리 카운터는 **데이터센터·인스턴스별**이라 전역 상한이 아니다.
+
+**시험**: `npm test` — **95케이스**(수신기 76 + 진짜 SQLite 파리티 9 + 문서↔코드 계약 10). 네트워크 0, 외부 의존 0.
 
 ---
 
@@ -346,6 +408,8 @@ real_ip_header CF-Connecting-IP;
 
 포워더는 `vector`를 권한다(회전·재전송·백프레셔를 직접 만들지 않아도 된다):
 
+> **이 예시의 검증 상태**: 필드·인증을 계약(`velnoc.bot_event.v1` 1건 + `x-bot-logger-secret`)에 맞춰 고쳤지만, **이번 판에서 실 vector 실행으로 로컬 수신기 집계까지 확인하지 않았다.** 아래 §7의 ③·④로 한 건이 수신되는 것을 먼저 보고, 안 되면 "설치 완료"라고 말하지 않는다.
+
 ```toml
 # vector.toml
 [sources.nginx]
@@ -354,18 +418,40 @@ include = ["/var/log/nginx/bot.jsonl"]
 
 [transforms.bots]
 type = "filter"
-condition = 'match(.ua, r"(?i)(GPTBot|OAI-SearchBot|ChatGPT-User|ClaudeBot|PerplexityBot|Yeti)")'
+# BOT-TOKENS-START — 판정 25종 전체(정규식은 RE2 계열 — 사례는 (?i)로 무시)
+condition = 'match(.ua, r"(?i)(google-cloudvertexbot|meta-externalagent|claude-searchbot|perplexity-user|mistralai-user|oai-searchbot|perplexitybot|chatgpt-user|claude-user|deepseekbot|facebookbot|bytespider|ads-naver|claudebot|cohere-ai|googlebot|shap-user|applebot|deepseek|bingbot|grokbot|qwenbot|xai-bot|ai2bot|blueno|gptbot|youbot|grok|qwen|yeti)")'
+# BOT-TOKENS-END
+
+# 수신기 계약으로 바꾼다 — nginx 원시 로그를 그대로 보내면 400(schema)이다.
+[transforms.bot_event]
+type = "remap"
+inputs = ["bots"]
+source = '''
+. = {
+  "schema": "velnoc.bot_event.v1",
+  "ts": .ts,
+  "source": "nginx-vector",
+  "host": .host,
+  "path": .path,
+  "method": .method,
+  "status": to_int(.status) ?? 0,
+  "ua": .ua,
+  "ip": .ip,
+  "self_test": false
+}
+'''
 
 [sinks.receiver]
 type = "http"
-inputs = ["bots"]
+inputs = ["bot_event"]
 uri = "https://logger.example.com/ingest"
 method = "post"
 encoding.codec = "json"
-request.headers.authorization = "Bearer ${LOG_TOKEN}"
+# 수신기는 이 헤더를 검증한다 — Bearer 토큰이 아니다(없으면 401).
+request.headers."x-bot-logger-secret" = "${BOT_LOGGER_SECRET}"
 ```
 
-`tail -F` + `curl` 루프는 소규모에만 쓴다(회전 시 중복·누락 위험).
+`tail -F` + `curl` 루프는 소규모에만 쓴다(회전 시 중복·누락 위험). 어떤 포워더를 쓰든 **수신기로 가는 몸통은 `velnoc.bot_event.v1` 1건**이어야 한다 — nginx 원시 로그 한 줄을 그대로 POST하면 400이다.
 
 **원복:** `access_log` 줄을 주석 처리하고 `nginx -t && systemctl reload nginx`. 기존 로그는 남는다.
 
@@ -375,7 +461,7 @@ request.headers.authorization = "Bearer ${LOG_TOKEN}"
 
 | 요청 | Vercel Drain | Next middleware | Cloudflare Worker | Nginx |
 | --- | --- | --- | --- | --- |
-| apex HTML 200 | ✅ (12/08 10/10) | ✅ | ✅ | ✅ |
+| apex HTML 200 | ✅ (12/08 10/10) | ❌ **미수집**(코드가 못 본다 — `coverage: www_only`) | ✅ | ✅ |
 | `www` 308 리다이렉트 | ⚠️ 실측 0/6 (설정에 따라 다름) | ✅ (리다이렉트를 코드가 하면) | ✅ | ✅ |
 | `robots.txt`·`sitemap.xml` | ✅ (12/07 확인) | ✅ | ✅ | ✅ |
 | 정적 자산(css·js·img) | ✅ (`pathType: static`) | ⚠️ matcher에 따라 | ✅ (요청 수에 포함) | ✅ |

@@ -36,7 +36,10 @@ export const BOT_REGISTRY = [
   { id: 'perplexitybot', name: 'PerplexityBot', ua: ['perplexitybot'], group: 'ai_citation', feed: 'perplexity-perplexitybot' },
   { id: 'perplexity_user', name: 'Perplexity-User', ua: ['perplexity-user'], group: 'ai_citation', feed: 'perplexity-perplexity-user' },
   { id: 'mistralai_user', name: 'MistralAI-User', ua: ['mistralai-user'], group: 'ai_citation', feed: null },
-  { id: 'naver_yeti', name: 'Yeti', ua: ['yeti'], group: 'ai_citation', feed: 'naver-yeti' },
+  // Yeti — 네이버 '검색' 수집기다(네이버 검색·AI 브리핑의 재료). 2026-12-11 교차 레드팀 지적으로
+  // AI 인용 근거(ai_citation)에서 떼어 전통 검색에 둔다 — 네이버가 '이 요청으로 답변을 썼다'고
+  // 알려 주지 않으므로 인용용 헤드라인에 넣으면 없는 근거를 만든다.
+  { id: 'naver_yeti', name: 'Yeti', ua: ['yeti'], group: 'search_engine', feed: 'naver-yeti' },
   { id: 'googlebot', name: 'Googlebot', ua: ['googlebot'], group: 'search_engine', feed: 'google-common-crawlers' },
   { id: 'bingbot', name: 'bingbot', ua: ['bingbot'], group: 'search_engine', feed: 'bing-bingbot' },
   { id: 'applebot', name: 'Applebot', ua: ['applebot'], group: 'search_engine', feed: null },
@@ -80,6 +83,42 @@ export const CLASSIFIED_BOT_COUNT = BOT_REGISTRY.filter((b) => !b.watchlist).len
 
 /** 공개 IP 피드가 있어 대역 검증이 가능한 봇 수 */
 export const VERIFIABLE_BOT_COUNT = BOT_REGISTRY.filter((b) => !b.watchlist && b.feed).length;
+
+/**
+ * 화면·문서가 인용하는 단일 산출값. 숫자를 손으로 적지 않는다 —
+ * 미니앱은 자기 레지스트리에서 같은 값을 다시 계산하고, 이 값과 어긋나면 계약 시험이 깨진다.
+ *   total      25종 (정본 18 + 확장 7) — 판정 대상
+ *   verifiable 11종 (공개 IP 피드가 있어 대역 대조 가능)
+ *   unlinked   14종 (피드 없음 → not_verifiable)
+ *   feeds      8개 (서로 다른 ip_feeds.provider)
+ *   watchlist  1종 (CCBot — 판정 밖)
+ */
+export function registryStats() {
+  const classified = BOT_REGISTRY.filter((b) => !b.watchlist);
+  return {
+    total: classified.length,
+    verifiable: classified.filter((b) => Boolean(b.feed)).length,
+    unlinked: classified.filter((b) => !b.feed).length,
+    feeds: feedProviders().length,
+    watchlist: BOT_REGISTRY.filter((b) => b.watchlist).length,
+    core: classified.filter((b) => !b.extended).length,
+    extended: classified.filter((b) => b.extended).length,
+  };
+}
+
+/**
+ * 수집기 정규식의 정본 — UA에서 찾을 토큰 전부(참고 목록 제외, 소문자).
+ * guides.md 의 Worker·nginx·vector 예제가 이 목록 전체를 잡는지 계약 시험이 대조한다.
+ * 정규식은 (대소문자 무시) `(gptbot|oai-searchbot|…)` 모양이어야 하고, 토큰은 긴 것부터 놓는다.
+ */
+export function uaTokens() {
+  const tokens = new Set();
+  for (const bot of BOT_REGISTRY) {
+    if (bot.watchlist) continue; // CCBot 은 판정 밖 — 수집기 예제는 판정 25종만 잡는다
+    for (const token of bot.ua) tokens.add(token.toLowerCase());
+  }
+  return [...tokens].sort((a, b) => b.length - a.length || a.localeCompare(b));
+}
 
 export function botById(id) {
   return BY_ID.get(String(id || '').toLowerCase()) || null;

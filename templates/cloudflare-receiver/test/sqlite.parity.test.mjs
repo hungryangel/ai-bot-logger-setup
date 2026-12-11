@@ -106,13 +106,13 @@ function read(app, env, query = '') {
   );
 }
 
-test('sqlite: schema.sql이 그대로 적용되고 네 표가 생긴다', { skip }, async () => {
+test('sqlite: schema.sql이 그대로 적용되고 여섯 표가 생긴다', { skip }, async () => {
   const env = await sqliteEnv();
   const tables = env.DB._raw()
     .prepare("SELECT name FROM sqlite_master WHERE type='table' ORDER BY name")
     .all()
     .map((r) => r.name);
-  for (const t of ['bot_daily_counts', 'ip_feeds', 'rate_actors', 'reconcile_daily']) {
+  for (const t of ['bot_daily_counts', 'ip_feeds', 'rate_actors', 'reconcile_daily', 'receiver_heartbeats', 'receiver_heartbeat_slots']) {
     assert.ok(tables.includes(t), `${t} 표가 없다`);
   }
 });
@@ -167,9 +167,55 @@ test('sqlite: 크론의 마감 대사가 stale을 보존하고 상태를 계산�
   await post(app, env, makeEvent());
   const second = await app.scheduled({}, env);
   assert.ok(second.reconcile.some((r) => r.date === YESTERDAY && r.site === 'example-com'));
-  const row = env.DB._raw().prepare('SELECT * FROM reconcile_daily WHERE site_slug = ?').get('example-com');
+  const row = env.DB._raw().prepare('SELECT * FROM reconcile_daily WHERE site_slug = ? AND date_ymd = ?').get('example-com', YESTERDAY);
   assert.equal(row.stale_rejected_lines, 1);
   assert.equal(row.status, 'partial_missing');
+  assert.equal(row.rate_limited_lines, 0);
+});
+
+test('sqlite: 하트비트 4칸이 있어도 사이트 수집 증거가 없으면 complete가 아니다 (거짓 마감 방지)', { skip }, async () => {
+  const env = await sqliteEnv({ SITES: 'example-com' });
+  const app = makeApp();
+  for (const hour of ['00', '06', '12', '18']) {
+    await store.bumpHeartbeat(env.DB, { dateYmd: YESTERDAY, at: `${YESTERDAY}T${hour}:00:00.000Z` });
+  }
+  const first = await app.scheduled({}, env);
+  const closed = first.reconcile.find((r) => r.date === YESTERDAY && r.site === 'example-com');
+  assert.ok(closed, 'SITES에 적힌 사이트는 그날 트래픽이 없어도 마감 대상에 들어간다');
+  // 수신기 생존 만으로는 '그 사이트의 수집이 돌았다'는 증거가 아니다 → receiver_alive(미확인).
+  assert.equal(closed.status, 'receiver_alive');
+  assert.equal(closed.reason, 'no_site_collection_evidence');
+  let row = env.DB._raw().prepare('SELECT * FROM reconcile_daily WHERE site_slug = ? AND date_ymd = ?').get('example-com', YESTERDAY);
+  assert.equal(row.status, 'receiver_alive');
+  // 하트비트 표는 원시 호출 수 4, 판정은 고유 칸 4다.
+  assert.equal(env.DB._raw().prepare('SELECT beats FROM receiver_heartbeats WHERE date_ymd = ?').get(YESTERDAY).beats, 4);
+  assert.equal(env.DB._raw().prepare('SELECT COUNT(*) AS n FROM receiver_heartbeat_slots WHERE date_ymd = ?').get(YESTERDAY).n, 4);
+  // 근거가 없는 날(그 이전)은 not_closed로 남는다
+  const gap = first.reconcile.find((r) => r.date === addDaysYmd(YESTERDAY, -1) && r.site === 'example-com');
+  assert.equal(gap.status, 'not_closed');
+
+  // 그 사이트의 수집 증거가 있는 날은 complete다.
+  await store.bumpCount(env.DB, {
+    dateYmd: YESTERDAY, siteSlug: 'example-com', botId: 'gptbot', purpose: 'training', verificationStatus: 'verified_bot',
+  });
+  const second = await makeApp().scheduled({}, env);
+  const withEvidence = second.reconcile.find((r) => r.date === YESTERDAY && r.site === 'example-com');
+  assert.equal(withEvidence.status, 'complete');
+  row = env.DB._raw().prepare('SELECT * FROM reconcile_daily WHERE site_slug = ? AND date_ymd = ?').get('example-com', YESTERDAY);
+  assert.equal(row.status, 'complete');
+});
+
+test('sqlite: CHECK 제약이 receiver_alive를 허용하고 모르는 상태는 막는다', { skip }, async () => {
+  const env = await sqliteEnv();
+  env.DB._raw()
+    .prepare("INSERT INTO reconcile_daily (date_ymd, site_slug, status, stale_rejected_lines, rate_limited_lines, updated_at) VALUES ('2026-12-09','x','receiver_alive',0,0,'now')")
+    .run();
+  assert.equal(env.DB._raw().prepare('SELECT status FROM reconcile_daily').get().status, 'receiver_alive');
+  assert.throws(() => {
+    env.DB._raw()
+      .prepare("INSERT INTO reconcile_daily (date_ymd, site_slug, status, stale_rejected_lines, updated_at) VALUES ('2026-12-08','x','alive',0,'now')")
+      .run();
+  });
 });
 
 test('sqlite: 92일 정리와 피드 만료 정리가 실제 엔진에서 동작한다', { skip }, async () => {
