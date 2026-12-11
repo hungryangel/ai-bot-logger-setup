@@ -1005,8 +1005,7 @@ test('영수증·내보내기: 차트와 같은 날 목록을 같은 말로 적�
   assert.match(M.receiptText(closed, 'en'), /Every day closed — a 0 is a confirmed zero\./);
 });
 
-test('영수증·내보내기: 마감되지 않은 날이 있으면 빈 기록의 0도 확정 0으로 읽지 않게 적는다', async () => {
-  const dates = M.lastDates(TODAY, 7);
+test('영수증·내보내기: 마감되지 않은 날이 있으면 빈 기록의 0도 확정 0으로 읽지 않게 적는다', async () => {  const dates = M.lastDates(TODAY, 7);
   const plan = dates.map((date, i) => ({ status: i === 6 ? 'not_closed' : 'receiver_alive' }));
   const body = {
     schema_version: '1.0',
@@ -1030,4 +1029,43 @@ test('영수증·내보내기: 마감되지 않은 날이 있으면 빈 기록�
   assert.match(ko, /마감되지 않은 날이 있어 이 0은 확정 0이 아닙니다/, '빈 기록도 확정 0으로 읽히지 않는다');
   assert.match(M.receiptText(model, 'en'), /Some days are not closed, so this 0 is not a confirmed zero/);
   assert.equal(/확정 0: 예/.test(ko), false);
+});
+
+test('7일 차트: 날짜별 판정을 안 보내는 예전 수신기도 0을 확정 0으로 부르지 않는다 (마감 판정 미수신)', async () => {
+  // v0.5.2 이전 수신기 — 응답에 reconcile 배열이 없다. 막대는 숨기지 않고 그리되, 0을 확정 0이라 부르지 않는다.
+  const dates = M.lastDates(TODAY, 7);
+  const dailies = dates.map((date, i) => ({
+    date,
+    body: {
+      schema_version: '1.0',
+      window: { days: 1, start: date, end: date, timezone: 'Asia/Seoul' },
+      summary: { ai_citation: { total: i === 2 ? 2 : 0 }, training: { total: 0 } },
+    },
+  }));
+  const body = {
+    schema_version: '1.0',
+    site: 'velnoc-com',
+    generated_at: NOW.toISOString(),
+    window: { days: 7, start: dates[0], end: TODAY, timezone: 'Asia/Seoul' },
+    summary: { ai_citation: { total: 2, by_bot: { oai_searchbot: 2 } } },
+  };
+  const model = M.buildModel({ config: config(), response: body, dailies, now: NOW });
+  assert.equal(model.reconcile.dayStatusAvailable, false);
+  assert.equal(model.trend.length, 7);
+  assert.equal(model.trend.every((d) => d.status === 'legacy'), true, '날짜별 판정이 없으면 legacy');
+
+  const zero = M.trendBarView(model.trend[0], 0, 'p', 'ko');
+  assert.equal(zero.isVoid, false, '판정을 모르는 날의 막대를 빗금으로 숨기지 않는다');
+  assert.match(zero.tooltip, /0건 · 마감 판정 미수신/);
+  assert.equal(/확정/.test(zero.tooltip), false);
+  assert.match(M.trendBarView(model.trend[0], 0, 'p', 'en').tooltip, /0 visits · day status unavailable/);
+
+  const ko = M.receiptText(model, 'ko');
+  assert.match(ko, /0이 확정 0이 아닌 날: .*\(마감 판정 미수신\)/, '영수증도 확정 0을 만들지 않는다');
+  assert.equal(/확정 0: 예/.test(ko), false);
+
+  const ui = scriptBlock('bot-monitor-ui');
+  assert.match(ui, /trend\.noDayStatus/, '화면이 판정을 안 보내는 수신기라고 말한다');
+  assert.match(M.t('trend.noDayStatus'), /v0\.5\.2/, '올리면 구분된다는 안내');
+  assert.match(M.t('trend.noDayStatus', null, 'ko'), /마감 판정 미수신/);
 });

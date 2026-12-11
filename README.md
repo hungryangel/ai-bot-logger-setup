@@ -237,12 +237,12 @@ examples/baseline.velnoc.com.json             a real site's baseline example —
 | `test_detect_stack.sh` | 37/37 (14 verdicts + 15 SSRF blocks + 5 SSRF allows + 3 redirect bypasses); 40/40 including `--live` |
 | `test_check_access.sh` | 17/17 (robots, coverage, 403 · 9 + SSRF, sitemap guards · 7 + JSON · 1) |
 | Receiver `npm test` | **95/95** — 76 receiver (auth, privacy, verification states, honest day-closing: heartbeat-only days stay `receiver_alive`, windowed/partial days never `confirmed_zero`, cron-slot heartbeats, a single aggregate query so an ingest racing the read can never yield `complete` + `confirmed_zero`, 4-query read budget) + 9 real-SQLite parity (`node:sqlite`) + 10 doc↔code contract (collector regex covers all 25 bot types, documented Vector example sends the receiver's secret header and body, the documented request body is accepted as 202) |
-| Monitoring template `npm test` | **44/44** — static (0 external requests, 0 XSS sinks, placeholders) · model (real receiver response compatibility, per-purpose separation, trend gaps) · edges (sample, schema, HTTP, hostile strings) · registry counts · EN/KO · token binding · `not_closed`/`receiver_alive` · 7-day bar verdicts (`complete` 0 stays `0 visits`, an unclosed or partially received 0 is hatched `Unconfirmed`, a day with arrivals reads `N visits recorded · partial missing`, chart and exported text carry the same day list) · API→model→receipt race check (no confirmed zero while an ingest races the read) · v0.5.1 `localStorage` key purge |
-| Total | **193 tests, all passing** (2026-12-11, Node 24.24.0) |
+| Monitoring template `npm test` | **45/45** — static (0 external requests, 0 XSS sinks, placeholders) · model (real receiver response compatibility, per-purpose separation, trend gaps) · edges (sample, schema, HTTP, hostile strings) · registry counts · EN/KO · token binding · `not_closed`/`receiver_alive` · 7-day bar verdicts (`complete` 0 stays `0 visits`, an unclosed or partially received 0 is hatched `Unconfirmed`, a day with arrivals reads `N visits recorded · partial missing`, chart and exported text carry the same day list) · API→model→receipt race check (no confirmed zero while an ingest races the read) · v0.5.1 `localStorage` key purge |
+| Total | **194 tests, all passing** (2026-12-11, Node 24.24.0) |
 | Receiver runtime | wrangler 4.172.1 / workerd locally — `/health` 200 · POST without a secret 401 · `self_test` 200 `qa_test` · 20KB 413 · cron loads 8 feeds · read 200 `private, no-store` · `verified_bot` after cron |
 | `--live` | `velnoc.com` (vercel, www 308), `wordpress.org` (nginx), `github.com`, a domain that does not exist |
 
-Re-run on 2026-12-11 (Node 24.24.0): 37 + 17 + 95 + 44 = **193/193**.
+Re-run on 2026-12-11 (Node 24.24.0): 37 + 17 + 95 + 45 = **194/194**.
 
 ## License
 

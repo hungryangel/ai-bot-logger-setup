@@ -606,6 +606,7 @@ var BotMonitorModel = (function () {
       'trend.legendVoid': 'Unconfirmed',
       'trend.unconfirmed': 'Hatched bars are not zeros: {n} day(s) have no collection evidence or are not closed yet — a 0 there is unconfirmed, not a confirmed zero.',
       'trend.partial': '{n} day(s) arrived only in part — their bars show only the visits that arrived (“N visits recorded · partial missing”).',
+      'trend.noDayStatus': 'This receiver does not send a per-day close state, so the screen cannot say whether a 0 is a confirmed zero (0 visits · day status unavailable). Update the receiver to v0.5.2 or later to tell them apart.',
       'receipt.title': 'Activity receipt',
       'receipt.hint': 'Copy or save it and send it as-is',
       'receipt.note': 'A summary for reference — unsigned, so it is not an official certificate. It records which bots visited, when, and — only for bots that publish a public IP feed — whether the visit matched the official range. It does not show human conversions, citation in a specific AI answer, or page-level coverage. {verifiable} of the {total} classified bot types have a public feed; the other {unlinked} are always shown as Not verifiable.',
@@ -766,6 +767,7 @@ var BotMonitorModel = (function () {
       'trend.legendVoid': '미확인',
       'trend.unconfirmed': '빗금 친 막대는 0이 아닙니다: 수집 증거가 없거나 아직 마감되지 않은 날 {n}일 — 그날의 0은 확정 0이 아니라 미확인입니다.',
       'trend.partial': '{n}일은 일부만 도착했습니다 — 그 막대는 도착한 방문만 그립니다(“기록 N건 · 일부 누락”).',
+      'trend.noDayStatus': '이 수신기는 날짜별 마감 판정을 보내지 않아, 0건이 확정 0인지 화면이 알 수 없습니다(0건 · 마감 판정 미수신). 수신기를 v0.5.2 이상으로 올리면 구분됩니다.',
       'receipt.title': '작업 기록 요약',
       'receipt.hint': '복사하거나 저장해 그대로 보내세요',
       'receipt.note': '참고용 요약입니다 — 서명이 없어 공식 증명서가 아닙니다. 어떤 봇이 언제 왔는지, 그리고 공식 IP 피드를 공개한 봇에 한해 그 방문이 공식 대역과 일치했는지만 적습니다. 사람의 전환, 특정 AI 답변의 인용, 페이지별 커버리지는 보여 주지 않습니다. 판정 {total}종 중 {verifiable}종만 공개 피드가 있고, 나머지 {unlinked}종은 항상 “검증 수단 없음”입니다.',
@@ -916,6 +918,9 @@ var BotMonitorModel = (function () {
     unknown: { ko: '미확인', en: 'Unconfirmed', noteKo: '상태 미확인', noteEn: 'status unknown' }
   };
   var TREND_MISSING = { ko: '누락', en: 'missing', noteKo: '누락 (응답 없음)', noteEn: 'missing (no data)' };
+  // v0.5.2 이전 수신기는 날짜별 마감 판정을 보내지 않는다 — 그때는 0을 '확정 0'이라 부를 수 없지만
+  // 모든 날을 빗금으로 만들지 않고, 막대는 그리되 '마감 판정 미수신'을 함께 적는다.
+  var TREND_LEGACY = { ko: '마감 판정 미수신', en: 'day status unavailable' };
 
   function trendDayReading(day, lang) {
     var l = lang === 'ko' || lang === 'en' ? lang : LANG;
@@ -924,6 +929,7 @@ var BotMonitorModel = (function () {
     }
     var st = str(day && day.status) || 'unknown';
     if (st === 'complete') return { state: 'complete', confirmedZero: true, tag: '', note: '' };
+    if (st === 'legacy') return { state: 'legacy', confirmedZero: false, tag: TREND_LEGACY[l], note: TREND_LEGACY[l] };
     var def = TREND_DAY_STATES[st] || TREND_DAY_STATES.unknown;
     return {
       state: TREND_DAY_STATES[st] ? st : 'unknown',
@@ -943,11 +949,12 @@ var BotMonitorModel = (function () {
     var r = trendDayReading(day, l);
     var suffix;
     if (r.state === 'missing') suffix = r.note;
+    else if (r.state === 'legacy') suffix = v > 0 ? visitsText(v, l) : (l === 'ko' ? visitsText(0, l) + ' · ' + r.note : visitsText(0, l) + ' · ' + r.note);
     else if (v > 0) suffix = r.confirmedZero ? visitsText(v, l) : (l === 'ko' ? '기록 ' + visitsText(v, l) + ' · ' + r.note : visitsText(v, l) + ' recorded · ' + r.note);
     else suffix = r.confirmedZero ? visitsText(0, l) : r.tag;
     return {
       state: r.state,
-      isVoid: r.state === 'missing' || (v === 0 && !r.confirmedZero),
+      isVoid: r.state === 'missing' || (v === 0 && !r.confirmedZero && r.state !== 'legacy'),
       value: v,
       showValue: v > 0,
       confirmedZero: r.confirmedZero,
@@ -1355,7 +1362,8 @@ var BotMonitorModel = (function () {
         search_engine: stats ? stats.search_engine : null,
         missing: !stats,
         // 일별 응답 자체가 없으면 상태를 말할 수 없다(missing). 있으면 수신기의 그날 판정을 그대로 쓴다.
-        status: stats ? (row ? row.status : 'unknown') : 'missing'
+        // 판정 자체를 안 보내는 예전 수신기면 legacy — 0을 확정 0이라 부를 수는 없지만 숨기지도 않는다.
+        status: stats ? (row ? row.status : (reconcileRows.length ? 'unknown' : 'legacy')) : 'missing'
       };
     });
     var trendMax = 0;
@@ -1406,6 +1414,8 @@ var BotMonitorModel = (function () {
       collector: collectorState(config),
       reconcile: {
         status: str(body.reconcile_status) || 'unknown',
+        // 날짜별 판정을 보내는 수신기인가 — 예전 수신기면 차트가 '마감 판정 미수신'을 적는다.
+        dayStatusAvailable: reconcileRows.length > 0,
         windowClosed: windowClosed,
         confirmedZero: body.confirmed_zero === true,
         // 왜 확정 0이 아닌지 — 화면·영수증이 '왜'를 말할 수 있게 한다(없으면 빈 문자열).
@@ -2142,7 +2152,7 @@ if (typeof window !== 'undefined') { window.BotMonitorModel = BotMonitorModel; }
     }
     var missing = model.trend.filter(function (d) { return d.missing; }).length;
     // 마감되지 않았거나 일부만 도착한 날 — 이 날들의 0은 확정 0이 아니라 빗금이다(수신기 판정 그대로).
-    var openDays = model.trend.filter(function (d) { return !d.missing && d.status !== 'complete' && d.status !== 'partial_missing'; }).length;
+    var openDays = model.trend.filter(function (d) { return !d.missing && d.status !== 'complete' && d.status !== 'partial_missing' && d.status !== 'legacy'; }).length;
     var partialDays = model.trend.filter(function (d) { return !d.missing && d.status === 'partial_missing'; }).length;
     var max = Math.max(1, model.trendMax);
     var plot = node('div', { cls: 'plot' });
@@ -2186,6 +2196,7 @@ if (typeof window !== 'undefined') { window.BotMonitorModel = BotMonitorModel; }
     var notes = [node('p', { cls: 'cnote', text: missing ? t('trend.missing', { n: missing }) : t('trend.ok') })];
     if (openDays > 0) notes.push(node('p', { cls: 'cnote', text: t('trend.unconfirmed', { n: openDays }) }));
     if (partialDays > 0) notes.push(node('p', { cls: 'cnote', text: t('trend.partial', { n: partialDays }) }));
+    if (rec.dayStatusAvailable === false) notes.push(node('p', { cls: 'cnote', text: t('trend.noDayStatus') }));
     notes.push(node('p', { cls: 'cnote', text: closedText }));
     notes.push(node('p', { cls: 'cnote', text: t('trend.coverage') }));
     fill(el.trendCard, [legend, plot, node('div', { cls: 'xaxis' }), node('div', { cls: 'cnotes' }, notes)]);

@@ -864,7 +864,7 @@ npx wrangler deploy</pre>
     <div class="panel" id="panel-dev" role="tabpanel" aria-labelledby="tab-dev" tabindex="0" hidden>
       <div class="track-head">
         <h3 style="margin:0" data-i18n="dev.head">Hand the work to an agent</h3>
-        <p data-i18n="dev.headSub">One skill file (SKILL.md), two scripts, a receiver template, and a monitoring HTML file live in one repo. 193 tests are attached.</p>
+        <p data-i18n="dev.headSub">One skill file (SKILL.md), two scripts, a receiver template, and a monitoring HTML file live in one repo. 194 tests are attached.</p>
       </div>
 
       <div class="steps">
@@ -944,7 +944,7 @@ Do not sum citation and training visits, and keep 0 visits apart from blocked.</
       <div style="margin-top:18px">
         <ul class="links">
           <li><a href="https://github.com/hungryangel/ai-bot-logger-setup" target="_blank" rel="noopener"><b data-i18n="links.repo">Repository</b><span>hungryangel/ai-bot-logger-setup ↗</span></a></li>
-          <li><a href="https://github.com/hungryangel/ai-bot-logger-setup/releases/tag/v0.5.3" target="_blank" rel="noopener"><b data-i18n="links.rel">Release v0.5.3</b><span>193 tests · MIT ↗</span></a></li>
+          <li><a href="https://github.com/hungryangel/ai-bot-logger-setup/releases/tag/v0.5.3" target="_blank" rel="noopener"><b data-i18n="links.rel">Release v0.5.3</b><span>194 tests · MIT ↗</span></a></li>
           <li><a href="https://github.com/hungryangel/ai-bot-logger-setup/blob/main/SKILL.md" target="_blank" rel="noopener"><b>SKILL.md</b><span data-i18n="links.skill">Steps 0–5 · security rules ↗</span></a></li>
           <li><a href="https://github.com/hungryangel/ai-bot-logger-setup/blob/main/templates/cloudflare-receiver/README.md" target="_blank" rel="noopener"><b data-i18n="links.recv">Receiver README</b><span data-i18n="links.recvS">Deploy · limits · rollback ↗</span></a></li>
           <li><a href="https://github.com/hungryangel/ai-bot-logger-setup/blob/main/references/report.md" target="_blank" rel="noopener"><b data-i18n="links.report">Report format</b><span data-i18n="links.reportS">Wording rules · citation/training split ↗</span></a></li>
@@ -990,7 +990,7 @@ Do not sum citation and training visits, and keep 0 visits apart from blocked.</
       <div class="result"><div class="n">37<small>/37</small></div><div class="l" data-i18n="tests.r1">Stack judgement · SSRF blocking</div></div>
       <div class="result"><div class="n">17<small>/17</small></div><div class="l" data-i18n="tests.r2">robots, 25 types · coverage</div></div>
       <div class="result"><div class="n">95<small>/95</small></div><div class="l" data-i18n="tests.r3">Receiver (Worker · D1 · CORS)</div></div>
-      <div class="result total"><div class="n">193<small>/193</small></div><div class="l" data-i18n="tests.r4">Total · Node 24.24 · template 44/44 included</div></div>
+      <div class="result total"><div class="n">194<small>/194</small></div><div class="l" data-i18n="tests.r4">Total · Node 24.24 · template 45/45 included</div></div>
     </div>
     <p class="mini-note" style="margin-top:12px" data-i18n-html="tests.runtime">Receiver runtime (wrangler 4.172.1/workerd): <code>/health 200</code> · POST without secret <code>401</code> · 20KB <code>413</code> · cron loads 8 IP feed types · read API <code>private, no-store</code>.</p>
     <p class="mini-note" data-i18n-html="tests.field">Measured in the field — Morse 4-model test: <b>19 requests sent, 19 received by the logger (19/19)</b>. That is the reception rate of test requests we sent ourselves, not a detection rate. All 19 arrived through the <code>via Parallel</code> relay as <code>Shap-User/0.1.0</code>; the relay is now classified (citation, <code>relay: true</code>), but which of the four models asked is not visible in one user agent and is never guessed. velnoc.com dogfooding: <b>6 OpenAI bot hits on 2026-12-10</b>.</p>
@@ -1154,7 +1154,7 @@ Do not sum citation and training visits, and keep 0 visits apart from blocked.</
       'nc.s4n': 'The live screen puts <b>citation</b> first, with training, traditional search, and excluded on separate lines. A summed “AI visits N” number is never made.',
       'nc.done': '<b>What remains at the end</b> — 1 collector, 1 <code>baseline.json</code> (today’s numbers frozen), 1 monitoring HTML file, and a comparison in the same window 7 days later. Without all four, it is “installation in progress”, not “installed”.',
       'dev.head': 'Hand the work to an agent',
-      'dev.headSub': 'One skill file (SKILL.md), two scripts, a receiver template, and a monitoring HTML file live in one repo. 193 tests are attached.',
+      'dev.headSub': 'One skill file (SKILL.md), two scripts, a receiver template, and a monitoring HTML file live in one repo. 194 tests are attached.',
       'dev.s1t': 'Clone, then judge',
       'dev.s1b': 'No dependencies · Node 18+ (for receiver and template tests) · shell scripts run on macOS and Linux.',
       'dev.s1n': 'Add <code>--json</code> for JSON. For offline judgement from saved responses, use <code>--headers-file</code> and <code>--body-file</code>. Both scripts check the destination with <code>scripts/lib/ssrf_guard.sh</code> before any request; private, loopback, cloud metadata, and non-HTTP(S) targets are <b>never sent and exit with code 2</b>.',
@@ -1186,7 +1186,7 @@ Do not sum citation and training visits, and keep 0 visits apart from blocked.</
       'tests.h2': 'Claims are proven <span class="thin">by tests, not words.</span>',
       'tests.lead': 'Offline fixture regression tests (0 external requests), real receiver-response compatibility tests, and SSRF blocking counterexamples all live in the repo.',
       'tests.r1': 'Stack judgement · SSRF blocking', 'tests.r2': 'robots, 25 types · coverage',
-      'tests.r3': 'Receiver (Worker · D1 · CORS)', 'tests.r4': 'Total · Node 24.24 · 193 tests (template 44 included)',
+      'tests.r3': 'Receiver (Worker · D1 · CORS)', 'tests.r4': 'Total · Node 24.24 · 194 tests (template 45 included)',
       'tests.runtime': 'Receiver runtime (wrangler 4.172.1/workerd): <code>/health 200</code> · POST without secret <code>401</code> · 20KB <code>413</code> · cron loads 8 IP feed types · read API <code>private, no-store</code>.',
       'tests.field': 'Measured in the field — Morse 4-model test: <b>19 requests sent, 19 received by the logger (19/19)</b>. That is the reception rate of test requests we sent ourselves, not a detection rate. All 19 arrived through the <code>via Parallel</code> relay as <code>Shap-User/0.1.0</code>; the relay is now classified (citation, <code>relay: true</code>), but which of the four models asked is not visible in one user agent and is never guessed. velnoc.com dogfooding: <b>6 OpenAI bot hits on 2026-12-10</b>.',
       'compare.eyebrow': 'At a glance',
@@ -1324,7 +1324,7 @@ Do not sum citation and training visits, and keep 0 visits apart from blocked.</
       'nc.s4n': '실제 화면은 <b>인용용</b>을 헤드라인으로, 학습용·전통검색·집계제외를 각각 다른 줄로 보여 줍니다. 목적을 더한 “AI 방문 N건” 같은 숫자는 만들지 않습니다.',
       'nc.done': '<b>끝나면 남는 것</b> — 수집기 1개, <code>baseline.json</code> 1개(오늘 숫자 동결), 모니터링 HTML 1개, 그리고 7일 뒤 같은 창으로 재는 비교표. 이 넷이 없으면 “설치 완료”가 아니라 “설치 진행 중”입니다.',
       'dev.head': '에이전트에게 일을 맡기는 사람',
-      'dev.headSub': '스킬 파일 하나(SKILL.md)와 스크립트 두 개, 수신기 템플릿, 모니터링 HTML이 한 저장소에 있습니다. 193개 시험이 붙어 있습니다.',
+      'dev.headSub': '스킬 파일 하나(SKILL.md)와 스크립트 두 개, 수신기 템플릿, 모니터링 HTML이 한 저장소에 있습니다. 194개 시험이 붙어 있습니다.',
       'dev.s1t': '받아서 판정부터',
       'dev.s1b': '의존성 없음 · Node 18+ (수신기·템플릿 시험용) · 셸 스크립트는 macOS·Linux.',
       'dev.s1n': '<code>--json</code>을 붙이면 JSON으로 받습니다. 저장된 응답으로 오프라인 판정하려면 <code>--headers-file</code>·<code>--body-file</code>. 두 스크립트 모두 요청 전에 <code>scripts/lib/ssrf_guard.sh</code>로 목적지를 검사하고, 사설·루프백·클라우드 메타데이터·비-HTTP(S)는 <b>보내지 않고 <code>exit 2</code></b>로 끝납니다.',
@@ -1356,7 +1356,7 @@ Do not sum citation and training visits, and keep 0 visits apart from blocked.</
       'tests.h2': '주장이 아니라 <span class="thin">시험으로</span>',
       'tests.lead': '오프라인 픽스처 회귀 시험(외부 요청 0), 실제 수신기 응답 호환 시험, 그리고 SSRF 차단 반례까지 저장소에 들어 있습니다.',
       'tests.r1': '스택 판정 · SSRF 차단', 'tests.r2': 'robots 25종 · 커버리지',
-      'tests.r3': '수신기 (Worker·D1·CORS)·계약', 'tests.r4': '합계 · Node 24.24 · 193개 (템플릿 44 포함)',
+      'tests.r3': '수신기 (Worker·D1·CORS)·계약', 'tests.r4': '합계 · Node 24.24 · 194개 (템플릿 45 포함)',
       'tests.runtime': '수신기 실런타임(wrangler 4.172.1/workerd): <code>/health 200</code> · 무시크릿 POST <code>401</code> · 20KB <code>413</code> · 크론이 IP 피드 8종 적재 · 읽기 API <code>private, no-store</code>.',
       'tests.field': '현장에서 잰 값 — 모세 4모델 시험: <b>요청 19건, 로거 수신 19건(19/19)</b>. 우리가 직접 보낸 시험 요청의 수신율이며 탐지율이 아닙니다. 19건 모두 <code>via Parallel</code> 중계로 <code>Shap-User/0.1.0</code> 이름표를 달고 들어왔습니다. 이제 중계형으로 분류되지만(<code>relay: true</code>), 네 모델 중 누가 시켰는지는 UA 하나로 보이지 않아 추측하지 않습니다. velnoc.com 도그푸딩: <b>2026-12-10 OpenAI 봇 6건 포착</b>.',
       'compare.eyebrow': '한눈에',
