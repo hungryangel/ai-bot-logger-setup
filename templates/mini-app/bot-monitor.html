@@ -621,6 +621,8 @@ var BotMonitorModel = (function () {
       'trend.hint': 'Citation and training, separately',
       'trend.scale': 'scale 0–{max} visits · one bar, one day, never summed',
       'trend.missing': 'No records arrived for {n} day(s) — that is “no response”, not 0.',
+      'trend.todayUnavailable': 'The daily read for today returned nothing — today is an open day and is not judged, so the records-arrived count is unchanged.',
+      'day.notMeasured': 'Not measured',
       'trend.ok': 'Citation and training are drawn side by side, never added together.',
       'trend.coverage': 'Sitemap coverage — not recorded by this receiver (it stores counts only, not paths). Compare sitemap URLs with bot visits using check_access.sh.',
       'trend.closed': 'Records arrived {arrived}/{target} days · before install {pre} · identity pending {pending}',
@@ -630,7 +632,7 @@ var BotMonitorModel = (function () {
       'trend.legendVoid': 'Not known yet',
       'trend.preInstallNote': 'Before install · {range} — the logger was not set up yet, so there are no records. They start on {start}.',
       'trend.pendingNote': 'Not confirmed · {range} — every record arrived, but the receiver could not confirm these visits’ identity.',
-      'trend.unconfirmed': 'Hatched means “not known yet” — {n} day(s) have no records or are still collecting.',
+      'trend.unconfirmed': 'Hatched means “not known yet” — {n} day(s) with no records or no close verdict.',
       'trend.partial': '{n} day(s) arrived only in part — the bars show only the visits that arrived.',
       'trend.noDayStatus': 'This receiver does not send a per-day state, so a 0 cannot be called a confirmed zero (0 visits · day status unavailable).',
       'receipt.title': 'Activity receipt',
@@ -738,6 +740,7 @@ var BotMonitorModel = (function () {
       'receipt.preInstall': 'Before install',
       'receipt.pendingIdentity': 'Identity pending',
       'receipt.unconfirmedDays': 'Days not fully known',
+      'receipt.todayMissing': "Today's daily read: no response (today is not a judged day)",
       'receipt.allClosed': 'Every day closed — a 0 is a confirmed zero',
       'receipt.confirmedZero': 'Confirmed zero',
       'receipt.yes': 'yes',
@@ -796,6 +799,8 @@ var BotMonitorModel = (function () {
       'trend.hint': '인용용·학습용을 따로',
       'trend.scale': '눈금 0–{max}건 · 막대 하나는 하루 하나, 합산하지 않음',
       'trend.missing': '{n}일은 기록을 받지 못했습니다 — 0건이 아닙니다.',
+      'trend.todayUnavailable': '오늘 일별 조회는 응답이 없습니다 — 오늘은 열린 날이라 판정 대상이 아니므로 기록 도착 수는 그대로입니다.',
+      'day.notMeasured': '미측정',
       'trend.ok': '인용과 학습을 나란히 그리되 더하지 않습니다.',
       'trend.coverage': '사이트맵 커버리지 — 이 수신기는 경로를 저장하지 않아 셀 수 없습니다. 사이트맵 URL과 봇 방문은 check_access.sh로 맞춰 보세요.',
       'trend.closed': '기록 도착 {arrived}/{target}일 · 설치 전 {pre} · 신원 확인 중 {pending}일',
@@ -805,7 +810,7 @@ var BotMonitorModel = (function () {
       'trend.legendVoid': '아직 모름',
       'trend.preInstallNote': '설치 전 · {range} — 로거를 설치하기 전이라 기록이 없습니다. 설치일({start})부터 쌓입니다.',
       'trend.pendingNote': '신원 미확인 · {range} — 기록은 모두 도착했지만, 수신기가 이 방문의 신원을 확인하지 못했습니다.',
-      'trend.unconfirmed': '빗금은 “0건”이 아니라 “아직 모름”입니다 — 기록이 없거나 집계 중인 날 {n}일.',
+      'trend.unconfirmed': '빗금은 “0건”이 아니라 “아직 모름”입니다 — 기록이 없거나 마감 판정을 받지 못한 날 {n}일.',
       'trend.partial': '{n}일은 일부만 도착했습니다 — 도착한 방문만 그렸습니다.',
       'trend.noDayStatus': '이 수신기는 날짜별 상태를 보내지 않아 0건이 확정인지 알 수 없습니다(0건 · 상태 미수신).',
       'receipt.title': '작업 기록 요약',
@@ -913,6 +918,7 @@ var BotMonitorModel = (function () {
       'receipt.preInstall': '설치 전',
       'receipt.pendingIdentity': '신원 확인 중',
       'receipt.unconfirmedDays': '아직 모르는 날',
+      'receipt.todayMissing': '오늘 일별 조회: 응답 없음 (오늘은 판정 대상이 아닙니다)',
       'receipt.allClosed': '모든 날 마감 — 0은 확정 0',
       'receipt.confirmedZero': '확정 0',
       'receipt.yes': '예',
@@ -1312,13 +1318,38 @@ var BotMonitorModel = (function () {
   }
 
   /* ── Response -> model ────────────────────────────────── */
+  /**
+   * 신원 상태 이름의 별칭 — 그룹 행·목적별 행·날짜별 상세가 같은 칸으로 모으게 한 표만 쓴다.
+   * 수신기 계약은 verified_bot·not_checked·not_verifiable·unverified 이고, 같은 뜻의 이름이
+   * 응답 모양에 따라 다르게 온다(spoofed_bot = 대역 위조 = 신원 다름, pending = 신원 미확인).
+   */
+  var VERIFICATION_ALIASES = {
+    verified: 'verified_bot',
+    pending: 'not_checked',
+    unverifiable: 'not_verifiable',
+    spoofed_bot: 'mismatch'
+  };
+
+  /** 신원 상태 5칸으로 정규화한다 — groupRow와 dayVerification이 함께 쓰는 한 곳. */
+  function identityCounts(src) {
+    var out = {};
+    VERIFICATIONS.forEach(function (v) { out[v.id] = 0; });
+    if (!src || typeof src !== 'object') return out;
+    Object.keys(src).forEach(function (key) {
+      var id = VERIFICATION_ALIASES[key] || key;
+      if (out[id] === undefined) return;
+      // 표준 이름이 같이 오면 별칭은 세지 않는다(같은 수를 두 번 세지 않게).
+      if (id !== key && src[id] !== undefined) return;
+      out[id] += num(src[key]);
+    });
+    return out;
+  }
+
   function groupRow(id, raw) {
     var g = GROUP_INDEX[id] || { id: id, label: id, short: id, tone: 'faint', note: '' };
     var src = raw && typeof raw === 'object' ? raw : {};
-    var counts = {};
-    VERIFICATIONS.forEach(function (v) { counts[v.id] = num(src[v.id]); });
-    // 대역 위조는 계약에 따라 모양이 다르다 — 한 칸(신원 다름)으로 모은다(총계에서 두 번 세지 않는다).
-    counts.mismatch += num(src.spoofed_bot);
+    // 대역 위조(spoofed_bot)는 '신원 다름' 한 칸으로 모은다(총계에서 두 번 세지 않는다).
+    var counts = identityCounts(src);
     var byBot = src.by_bot && typeof src.by_bot === 'object' ? src.by_bot : {};
     var bots = Object.keys(byBot).map(function (key) {
       return { id: key, visits: num(byBot[key]), group: id };
@@ -1345,7 +1376,10 @@ var BotMonitorModel = (function () {
     return out;
   }
 
-  /** 그날 응답의 신원 4상태 합 — 목적 그룹 요약의 검증 분해에서 센다(봇별 표와 같은 출처). */
+  /**
+   * 그날 응답의 신원 상태 합 — 목적 그룹 요약의 검증 분해에서 센다(봇별 표와 같은 출처).
+   * groupRow와 같은 정규화(identityCounts)를 써서 spoofed_bot도 '신원 다름'으로 빠짐없이 센다.
+   */
   function dayVerification(response) {
     var out = {};
     VERIFICATIONS.forEach(function (v) { out[v.id] = 0; });
@@ -1353,7 +1387,8 @@ var BotMonitorModel = (function () {
     GROUPS.forEach(function (g) {
       var row = response.summary[g.id];
       if (!row || typeof row !== 'object') return;
-      VERIFICATIONS.forEach(function (v) { out[v.id] += num(row[v.id]); });
+      var counts = identityCounts(row);
+      VERIFICATIONS.forEach(function (v) { out[v.id] += counts[v.id]; });
     });
     return out;
   }
@@ -1529,6 +1564,8 @@ var BotMonitorModel = (function () {
         confirmedZeroReason: str(body.confirmed_zero_reason),
         closedUntil: str(body.window && body.window.closed_until),
         days: { complete: closedDays, receiver_alive: receiverAliveDays, partial_missing: partialDays, not_closed: notClosedDays, pre_install: preInstallDays, pending_identity: pendingIdentityDays, target: targetDays },
+        // 수신기가 직접 준 판정 대상 일수(폴백과 구분) — dayLedger가 분모를 다시 세지 않게 한다.
+        targetDeclared: declaredTarget,
         byDate: dayStatus
       },
       staleRejected: num(body.stale_rejected_attempt_lines),
@@ -1536,6 +1573,70 @@ var BotMonitorModel = (function () {
       purposeNote: str(body.purpose_separation && body.purpose_separation.rule),
       checksum: ''
     };
+  }
+
+  /**
+   * 판정 대상 날짜와 도착 수 — 화면 옆 칸·차트 주석·영수증 카드·복사 영수증이 같은 날짜 집합과
+   * 같은 상태 판정 함수(trendDayReading)를 쓰게 한 곳에서 만든다. 네 곳이 각자 세면 분자가 어긋난다.
+   *
+   * 수신기는 열린 오늘을 판정에서 뺀다(templates/cloudflare-receiver/src/app.mjs reconcileStatusOf —
+   * date >= todayYmd는 not_closed이고 closedTargetDays에 들어가지 않는다). 그래서 오늘의 일별 조회가
+   * 503이어도 분모는 줄지 않고, 지난 6일이 모두 마감이면 화면도 영수증도 6/6이다.
+   */
+  function dayLedger(model) {
+    var out = {
+      target: 0, arrived: 0, missCount: 0, measured: false,
+      pre: [], pending: [], partial: [], open: [], gone: [], none: [], miss: [], unknown: [], legacy: [], complete: [],
+      counts: {}, today: null
+    };
+    var rec = (model && model.reconcile) || {};
+    var daysObj = rec.days || {};
+    var trend = (model && model.trendAvailable !== false && Array.isArray(model.trend)) ? model.trend : [];
+    var haveTrend = trend.length > 0;
+    trend.forEach(function (d) {
+      var st = trendDayReading(d).state;
+      if (d.isToday) out.today = { date: d.date, label: d.label, state: st, missing: !!d.missing };
+      if (st === 'pre_install') { out.pre.push(d); return; }
+      if (st === 'pending_identity') out.pending.push(d);
+      else if (st === 'partial_missing') out.partial.push(d);
+      else if (st === 'not_closed') out.open.push(d);
+      else if (st === 'not_closed_past') out.gone.push(d);
+      else if (st === 'receiver_alive') out.none.push(d);
+      else if (st === 'legacy') out.legacy.push(d);
+      else if (st === 'complete') out.complete.push(d);
+      // 응답을 받지 못한 지난 날만 '도착하지 않은 기록'이다. 응답이 온 날(상태 unknown 포함)은
+      // 0이 확정은 아니어도 기록은 도착한 날이다 — 둘을 섮으면 6/6과 5/6이 갈린다.
+      else if (st === 'missing') { if (!d.isToday) out.miss.push(d); }
+      else if (st === 'unknown') { if (!d.isToday) out.unknown.push(d); }
+    });
+    // 분모는 수신기가 직접 준 판정 대상 일수가 먼저다 — 고정 창(일별 목록 없음)에서도 0으로 찍지 않는다.
+    // 없으면 창의 지난 날(설치 전·열린 오늘 제외) 수로 세지 않고, 그마저 없으면 buildModel의 폴백을 쓴다
+    // (reconcile 행이 하나 빠졌다고 분모가 줄어들면 6/6이 5/5로 보인다).
+    var declared = num(rec.targetDeclared);
+    out.target = declared || (haveTrend ? Math.max(0, trend.length - out.pre.length - (out.today ? 1 : 0)) : num(daysObj.target));
+    // 일별 목록이 없으면(고정 창) 서버가 준 날짜별 집계로 센다.
+    // 지난 날이 응답까지 잃은 경우(목록이 0)에는 수신기의 날짜별 판정을 그대로 적어 숨기지 않는다.
+    var dPre = num(daysObj.pre_install), dPend = num(daysObj.pending_identity),
+      dPart = num(daysObj.partial_missing), dNone = num(daysObj.receiver_alive),
+      dOpen = num(daysObj.not_closed), dComp = num(daysObj.complete);
+    out.counts = {
+      pre: out.pre.length || dPre,
+      pending: out.pending.length || dPend,
+      partial: out.partial.length || dPart,
+      none: out.none.length || dNone,
+      open: haveTrend ? out.open.length : dOpen,
+      gone: out.gone.length,
+      unknown: out.unknown.length,
+      miss: out.miss.length,
+      complete: out.complete.length || dComp
+    };
+    // 기록이 도착하지 않은 날: 일별 목록이 있으면 '응답 없음' 지난 날,
+    // 없으면 서버의 '수집 증거 없음(receiver_alive)' 일수.
+    out.missCount = haveTrend ? out.miss.length : num(daysObj.receiver_alive);
+    out.arrived = Math.max(0, out.target - out.missCount);
+    // 판정 대상이 없으면(설치 전뿐이거나 지난 날이 없음) 0/0을 만들지 않고 미측정으로 적는다.
+    out.measured = out.target > 0;
+    return out;
   }
 
   /* ── Receipt wording ──────────────────────────────────── */
@@ -1611,19 +1712,16 @@ var BotMonitorModel = (function () {
         : (model.feed && model.feed.stale > 0 ? (l === 'ko' ? 'IP 명단 갱신 지연' : 'the IP list is stale')
           : (l === 'ko' ? '봇별 상태로 표시' : 'per-bot status'))));
     }
-    var daysObj = rec.days || {};
     var ids = model.identity || {};
-    var trendArr = (model.trendAvailable !== false && (model.trend || []).length) ? model.trend : [];
-    var preN = trendArr.filter(function (d) { return trendDayReading(d, l).state === 'pre_install'; }).length || num(daysObj.pre_install);
-    // 분모는 서버가 준 판정 대상 일수 — 고정 창(일별 목록 없음)에서도 0으로 만들지 않는다.
-    var target = num(daysObj.target);
-    if (!target) target = Math.max(0, trendArr.length - preN);
-    var missN = trendArr.filter(function (d) { return d.missing && trendDayReading(d, l).state !== 'pre_install'; }).length;
-    var arrivedN = trendArr.length ? Math.max(0, target - missN) : num(daysObj.complete);
-    var partN = trendArr.filter(function (d) { return !d.missing && trendDayReading(d, l).state === 'partial_missing'; }).length || num(daysObj.partial_missing);
-    var noneN = trendArr.filter(function (d) { return trendDayReading(d, l).state === 'receiver_alive'; }).length || num(daysObj.receiver_alive);
-    var openN = trendArr.length ? trendArr.filter(function (d) { return trendDayReading(d, l).state === 'not_closed'; }).length : num(daysObj.not_closed);
-    var stopN = trendArr.filter(function (d) { return trendDayReading(d, l).state === 'not_closed_past'; }).length;
+    // 날짜 분모·분자는 dayLedger 한 곳에서 온다 — 화면 옆 칸·차트 주석·영수증 카드와 같은 수.
+    var Lg = dayLedger(model);
+    var preN = Lg.counts.pre;
+    var target = Lg.target;
+    var arrivedN = Lg.arrived;
+    var partN = Lg.counts.partial;
+    var noneN = Lg.counts.none;
+    var openN = Lg.counts.open;
+    var stopN = Lg.counts.gone;
     // 판정 대상 일수가 0이면(설치 전뿐이거나 지난 날이 없음) 0/0이 아니라 '미측정'이라고 적는다.
     lines.push(target
       ? (l === 'ko' ? '기록 도착: ' : 'Records arrived: ') + arrivedN + '/' + target +
@@ -1650,6 +1748,8 @@ var BotMonitorModel = (function () {
     if (model.trendAvailable !== false && (model.trend || []).length) {
       var openList = model.trend.filter(function (d) {
         var st = trendDayReading(d, l).state;
+        // 오늘의 일별 조회 실패는 마감 판정 대상이 아니라 분모에 들지 않는다 — 따로 한 줄로 적는다.
+        if (d.isToday && d.missing && st !== 'pre_install') return false;
         return st !== 'complete' && st !== 'pre_install';
       }).map(function (d) {
         return d.label + ' (' + trendDayReading(d, l).tag + ')';
@@ -1657,6 +1757,11 @@ var BotMonitorModel = (function () {
       lines.push(openList.length
         ? (l === 'ko' ? '아직 모르는 날: ' : 'Days not fully known: ') + openList.join(' · ')
         : (l === 'ko' ? '모든 날 마감 — 0은 확정 0입니다.' : 'Every day closed — a 0 is a confirmed zero.'));
+      if (Lg.today && Lg.today.missing && Lg.today.state !== 'pre_install') {
+        lines.push(l === 'ko'
+          ? '오늘 일별 조회: 응답 없음 (오늘은 판정 대상이 아닙니다)'
+          : "Today's daily read: no response (today is not a judged day)");
+      }
     }
     if (model.staleRejected > 0) lines.push((l === 'ko' ? '늦게 도착해 버린 줄: ' : 'Lines dropped from the count because they arrived late: ') + model.staleRejected);
     if (model.rateLimited > 0) lines.push((l === 'ko' ? '행위자 하루 한도로 받지 못한 줄: ' : 'Lines not received because of the daily per-actor limit: ') + model.rateLimited);
@@ -1775,6 +1880,7 @@ var BotMonitorModel = (function () {
     httpCode: httpCode,
     codeInfo: codeInfo,
     buildModel: buildModel,
+    dayLedger: dayLedger,
     receiptText: receiptText,
     sampleModel: sampleModel,
     botLabel: botLabel,
@@ -2239,11 +2345,10 @@ if (typeof window !== 'undefined') { window.BotMonitorModel = BotMonitorModel; }
     });
     var days = rec.days || {};
     var unconfirmed = M.num(days.receiver_alive);
-    // 화면 옆 칸도 차트·영수증과 같은 식을 쓴다: 도착(응답 있음)/판정 대상.
-    var heroTrend = model.trendAvailable === false ? [] : (model.trend || []);
-    var heroTarget = M.num(days.target) || Math.max(0, heroTrend.length - heroTrend.filter(function (d) { return M.trendDayReading(d).state === 'pre_install'; }).length);
-    var heroMiss = heroTrend.filter(function (d) { var st = M.trendDayReading(d).state; return st === 'missing' || st === 'unknown'; }).length;
-    var heroArrived = model.trendAvailable === false ? M.num(days.complete) : Math.max(0, heroTarget - heroMiss);
+    // 화면 옆 칸도 차트·복사 영수증과 같은 식을 쓴다: 도착(응답 있음)/판정 대상 — 모델의 dayLedger 한 곳.
+    var hero = M.dayLedger(model);
+    var heroTarget = hero.target;
+    var heroArrived = hero.arrived;
     var closedRow = node('div', { cls: 'rowline' }, [
       node('span', { cls: 'lbl', text: t('hero.closed') }),
       node('b', {
@@ -2363,21 +2468,23 @@ if (typeof window !== 'undefined') { window.BotMonitorModel = BotMonitorModel; }
     var safeStr = function (v) { return typeof v === 'string' ? v : ''; };
     var stateOf = function (d) { return M.trendDayReading(d, lang).state; };
     var trend = model.trend || [];
-    var pre = trend.filter(function (d) { return stateOf(d) === 'pre_install'; });
-    var pend = trend.filter(function (d) { return stateOf(d) === 'pending_identity'; });
-    var part = trend.filter(function (d) { return stateOf(d) === 'partial_missing'; });
-    var open = trend.filter(function (d) { return stateOf(d) === 'not_closed'; });
-    var gone = trend.filter(function (d) { return stateOf(d) === 'not_closed_past'; });
-    var none = trend.filter(function (d) { return stateOf(d) === 'receiver_alive'; });
-    var miss = trend.filter(function (d) { return stateOf(d) === 'missing' || stateOf(d) === 'unknown'; });
-    var legacy = trend.filter(function (d) { return stateOf(d) === 'legacy'; });
+    // 날짜 목록·분모·분자는 모델의 dayLedger 한 곳에서 온다(화면 옆 칸·영수증과 같은 수).
+    var L = M.dayLedger(model);
+    var pre = L.pre;
+    var pend = L.pending;
+    var part = L.partial;
+    var open = L.open;
+    var gone = L.gone;
+    var none = L.none;
+    var miss = L.miss;
+    var unsure = L.unknown;
+    var legacy = L.legacy;
     var anyVoid = trend.some(function (d) {
       return M.trendBarView(d, d.ai_citation == null ? 0 : d.ai_citation, 'p', lang).isVoid
         || M.trendBarView(d, d.training == null ? 0 : d.training, 'p', lang).isVoid;
     });
-    // 분모는 서버가 준 판정 대상 일수 — 없을 때만 날짜 목록으로 센다(설치 전 제외).
-    var target = M.num(model.reconcile && model.reconcile.days && model.reconcile.days.target) || Math.max(0, trend.length - pre.length);
-    var arrived = Math.max(0, target - miss.length);
+    var target = L.target;
+    var arrived = L.arrived;
 
     var max = Math.max(1, model.trendMax);
     var plot = node('div', { cls: 'plot' });
@@ -2399,10 +2506,15 @@ if (typeof window !== 'undefined') { window.BotMonitorModel = BotMonitorModel; }
       detail.appendChild(hd);
       detail.appendChild(node('div', { text: (ko ? '수집 — ' : 'Collection — ') + (r.tag || (ko ? '도착 완료' : 'arrived')) }));
       // 목적 3종을 모두 적는다 — 인용·학습만 적으면 전통 검색 방문이 화면에서 사라진다.
+      // 응답을 받지 못한 날(일별 조회 503·응답 없음)의 null을 0으로 바꾸지 않는다 — 그날은 '미측정'이다.
+      var purposeText = function (v) {
+        if (v != null) return M.visitsText(M.num(v), lang);
+        return r.state === 'pre_install' ? (r.tag || t('day.notMeasured')) : t('day.notMeasured');
+      };
       detail.appendChild(node('div', {
-        text: (ko ? '목적 — ' : 'Purpose — ') + M.groupLabel('ai_citation', lang) + ' ' + M.visitsText(M.num(d.ai_citation), lang)
-          + ' · ' + M.groupLabel('training', lang) + ' ' + M.visitsText(M.num(d.training), lang)
-          + ' · ' + M.groupLabel('search_engine', lang) + ' ' + M.visitsText(M.num(d.search_engine), lang)
+        text: (ko ? '목적 — ' : 'Purpose — ') + M.groupLabel('ai_citation', lang) + ' ' + purposeText(d.ai_citation)
+          + ' · ' + M.groupLabel('training', lang) + ' ' + purposeText(d.training)
+          + ' · ' + M.groupLabel('search_engine', lang) + ' ' + purposeText(d.search_engine)
       }));
       // 신원 4칸 — 확인됨·확인 중·확인 불가·신원 다름(수신기가 mismatch를 보낸 경우).
       detail.appendChild(node('div', { text: d.verif
@@ -2412,7 +2524,9 @@ if (typeof window !== 'undefined') { window.BotMonitorModel = BotMonitorModel; }
           }).map(function (v) {
             return M.verLabel(v.id, lang) + ' ' + M.num(d.verif[v.id]);
           }).join(' · ')
-        : (ko ? '신원 — 봇별 상태로 표시' : 'Identity — per-bot status') }));
+        : (d.missing
+          ? (ko ? '신원 — ' : 'Identity — ') + t('day.notMeasured')
+          : (ko ? '신원 — 봇별 상태로 표시' : 'Identity — per-bot status')) }));
     }
     function syncSel() {
       var nodes = plot.querySelectorAll('.day');
@@ -2475,8 +2589,12 @@ if (typeof window !== 'undefined') { window.BotMonitorModel = BotMonitorModel; }
     if (miss.length) notes.push(node('p', { cls: 'cnote', text: t('trend.missing', { n: miss.length }) }));
     if (part.length) notes.push(node('p', { cls: 'cnote', text: t('trend.partial', { n: part.length }) }));
     if (gone.length) notes.push(node('p', { cls: 'cnote', text: t('trend.noRecordsPast', { range: dayLabelRange(gone) }) }));
-    if (open.length + none.length + gone.length > 0) notes.push(node('p', { cls: 'cnote', text: t('trend.unconfirmed', { n: open.length + none.length + gone.length }) }));
+    // 0이 확정이 아닌 날(미확인·일부 도착·기록 없음·응답은 왔지만 판정 미수신)은 한 문장으로 모은다.
+    var unsureN = open.length + none.length + gone.length + unsure.length;
+    if (unsureN > 0) notes.push(node('p', { cls: 'cnote', text: t('trend.unconfirmed', { n: unsureN }) }));
     if (legacy.length) notes.push(node('p', { cls: 'cnote', text: t('trend.noDayStatus') }));
+    // 오늘 일별 조회가 실패해도 오늘은 판정 대상이 아니다 — 분모가 줄지 않은 이유를 적는다.
+    if (L.today && L.today.missing && L.today.state !== 'pre_install') notes.push(node('p', { cls: 'cnote', text: t('trend.todayUnavailable') }));
     if (!notes.length) notes.push(node('p', { cls: 'cnote', text: t('trend.ok') }));
     notes.push(node('p', { cls: 'cnote', text: target
       ? t('trend.closed', { arrived: arrived, target: target, pre: pre.length, pending: pend.length })
@@ -2496,16 +2614,17 @@ if (typeof window !== 'undefined') { window.BotMonitorModel = BotMonitorModel; }
     var win = model.window;
     var stateOf = function (d) { return M.trendDayReading(d, lang).state; };
     var trend = model.trendAvailable === false ? [] : (model.trend || []);
-    var pre = trend.filter(function (d) { return stateOf(d) === 'pre_install'; });
-    var pend = trend.filter(function (d) { return stateOf(d) === 'pending_identity'; });
-    var part = trend.filter(function (d) { return !d.missing && stateOf(d) === 'partial_missing'; });
-    var open = trend.filter(function (d) { return stateOf(d) === 'not_closed'; });
-    var gone = trend.filter(function (d) { return stateOf(d) === 'not_closed_past'; });
-    var none = trend.filter(function (d) { return stateOf(d) === 'receiver_alive'; });
-    var miss = trend.filter(function (d) { return stateOf(d) === 'missing' || stateOf(d) === 'unknown'; });
-    // 분모는 서버가 준 판정 대상 일수 — 카드와 복사 영수증이 같은 수를 적게 한 곳에서 맞춘다.
-    var target = M.num(model.reconcile && model.reconcile.days && model.reconcile.days.target) || Math.max(0, trend.length - pre.length);
-    var arrived = Math.max(0, target - miss.length);
+    // 날짜 목록·분모·분자는 dayLedger 한 곳에서 온다 — 복사 영수증·검색 칸과 같은 수를 적는다.
+    var L = M.dayLedger(model);
+    var pre = L.pre;
+    var pend = L.pending;
+    var part = L.partial;
+    var open = L.open;
+    var gone = L.gone;
+    var none = L.none;
+    var miss = L.miss;
+    var target = L.target;
+    var arrived = L.arrived;
     var totalVisits = model.groups.reduce(function (n, g) { return n + M.num(g.total); }, 0);
 
     var head = node('div', null, [
@@ -2541,8 +2660,8 @@ if (typeof window !== 'undefined') { window.BotMonitorModel = BotMonitorModel; }
             : (model.feed.stale > 0 || /^(stale|delayed)/.test(model.feed.status) ? t('hero.feedStale') : t('hero.feedDelayed')))
       })]),
       node('div', { cls: 'rline' }, [node('span', { text: t('receipt.closed') }), node('b', {
-        text: model.trendAvailable === false ? (M.num(days.target) ? t('hero.closedValue', { closed: M.num(days.complete), target: M.num(days.target) }) : t('hero.closedUnmeasured'))
-          : (target ? arrived + '/' + target : t('hero.closedUnmeasured'))
+        // 카드도 복사 영수증과 같은 식(dayLedger)을 쓴다 — 고정 창에서도 6/0이 아니라 6/6.
+        text: target ? t('hero.closedValue', { closed: arrived, target: target }) : t('hero.closedUnmeasured')
       })])
     ];
     function metaRow(label, value) {
@@ -2552,9 +2671,9 @@ if (typeof window !== 'undefined') { window.BotMonitorModel = BotMonitorModel; }
     metaRow(t('receipt.preInstall'), pre.length ? pre.length + ' (' + dayLabelRange(pre) + ')' : '');
     metaRow(t('receipt.pendingIdentity'), pend.length ? String(pend.length) : '');
     if (gone.length) metaRow(t('receipt.noRecordsPast'), gone.length + ' (' + dayLabelRange(gone) + ')');
-    if (M.num(days.receiver_alive) > 0) metaRow(t('receipt.unconfirmed'), String(M.num(days.receiver_alive)));
+    if (L.counts.none > 0) metaRow(t('receipt.unconfirmed'), String(L.counts.none));
     if (open.length) metaRow(t('receipt.notClosedDays'), String(open.length));
-    if (M.num(days.partial_missing) > 0) metaRow(t('receipt.partialDays'), String(M.num(days.partial_missing)));
+    if (L.counts.partial > 0) metaRow(t('receipt.partialDays'), String(L.counts.partial));
     // 방문이 있으면 '확정 0' 줄은 사용자 개념이 아니므로 숨긴다.
     if (totalVisits === 0) {
       meta.push(node('div', { cls: 'rline' }, [node('span', { text: t('receipt.confirmedZero') }), node('b', {
@@ -2577,12 +2696,18 @@ if (typeof window !== 'undefined') { window.BotMonitorModel = BotMonitorModel; }
     var fine = node('p', { cls: 'fine', text: t('receipt.fine') + (model.state === 'sample' ? (ko ? ' 이것은 샘플입니다.' : ' This receipt is a sample.') : '') });
     var dayNoteText = '';
     if (trend.length) {
-      var openRows = trend.filter(function (d) { return d.missing || stateOf(d) !== 'complete'; }).map(function (d) {
+      var openRows = trend.filter(function (d) {
+        // 오늘의 일별 조회 실패는 판정 대상이 아니다 — todayNote에서 따로 적는다.
+        if (d.isToday && d.missing && stateOf(d) !== 'pre_install') return false;
+        return d.missing || stateOf(d) !== 'complete';
+      }).map(function (d) {
         return d.label + ' (' + M.trendDayReading(d, lang).tag + ')';
       });
       dayNoteText = openRows.length ? t('receipt.unconfirmedDays') + ': ' + openRows.join(' · ') : t('receipt.allClosed');
     }
     var dayNote = dayNoteText ? node('p', { cls: 'fine', text: dayNoteText }) : null;
+    var todayNote = (L.today && L.today.missing && L.today.state !== 'pre_install')
+      ? node('p', { cls: 'fine', text: t('receipt.todayMissing') }) : null;
 
     fill(el.receiptCard, [
       head,
@@ -2593,7 +2718,7 @@ if (typeof window !== 'undefined') { window.BotMonitorModel = BotMonitorModel; }
       node('div', { cls: 'rhead', text: t('receipt.topBots') })
     ], top.length ? top : [node('div', { cls: 'fine', text: t('receipt.noBots') })], [
       node('hr')
-    ], meta, dayNote ? [dayNote] : [], [fine]));
+    ], meta, dayNote ? [dayNote] : [], todayNote ? [todayNote] : [], [fine]));
 
     var area = node('textarea', { attrs: { readonly: 'readonly', 'aria-label': 'Receipt text to copy', rows: '9' } });
     area.value = M.receiptText(model, lang);

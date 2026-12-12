@@ -1372,3 +1372,101 @@ test('토큰 지우기는 기억 표시(bot-monitor:remember)까지 지운다', 
   const clickFn = ui.slice(ui.indexOf("el.tokenClear.addEventListener('click'"));
   assert.match(clickFn.slice(0, 300), /purgeToken\(true\)/, "'토큰 지우기'가 그 분기를 쓴다");
 });
+
+// ─────────────────────────────────────────────────────────────
+// F. v0.5.4 Codex 18) — 오늘만 503 · reconcile 행 누락 · 503 상세 · 별칭 정규화 (2026-12-12)
+// ─────────────────────────────────────────────────────────────
+function ledgerOf(model) { return M.dayLedger(model); }
+
+test('분모: 오늘 일별 조회만 503이면 지난 6일 마감이 6/6을 유지한다 (오늘은 판정 대상 아님)', () => {
+  const dates = M.lastDates(TODAY, 7);
+  const rows = dates.map((d, i) => ({ date: d, status: i === 6 ? 'not_closed' : 'complete', reason: i === 6 ? 'day_open' : 'closed', coverage: 'full' }));
+  const dailies = dates.map((date, i) => ({ date, body: i === 6 ? null : dailyBody(date) }));
+  const body = periodBody(dates, rows, {
+    reconcile_status: 'complete',
+    reconcile_days: { complete: 6, receiver_alive: 0, partial_missing: 0, not_closed: 1, target: 6 },
+  });
+  const model = M.buildModel({ config: ossConfig(), response: body, dailies, now: NOW });
+  assert.equal(model.trend[6].isToday, true);
+  assert.equal(model.trend[6].missing, true, '오늘 일별 조회는 503(응답 없음)이다');
+  const L = ledgerOf(model);
+  assert.equal(L.target, 6, '분모는 수신기가 준 판정 대상 6일');
+  assert.equal(L.arrived, 6, '오늘의 실패로 분자를 깎지 않는다');
+  const ko = M.receiptText(model, 'ko');
+  const en = M.receiptText(model, 'en');
+  assert.match(ko, /기록 도착: 6\/6/, '복사 영수증도 6/6');
+  assert.match(en, /Records arrived: 6\/6/);
+  assert.match(ko, /오늘 일별 조회: 응답 없음/, '오늘 실패는 따로 한 줄로 적는다');
+  assert.equal(/기록 도착: [0-5]\/6/.test(ko), false, '5/6으로 떨어지지 않는다');
+
+  // 네 곳이 한 함수(dayLedger)를 쓴다 — 각자 세면 6/6과 5/6이 갈린다.
+  const ui = scriptBlock('bot-monitor-ui');
+  const heroFn = ui.slice(ui.indexOf('function renderHero'), ui.indexOf('function renderGroups'));
+  const trendFn = ui.slice(ui.indexOf('function renderTrend'), ui.indexOf('function renderReceipt'));
+  const receiptFn = ui.slice(ui.indexOf('function renderReceipt'), ui.indexOf('function renderIdentityChip'));
+  assert.match(heroFn, /M\.dayLedger\(/, '화면 옆 칸');
+  assert.match(trendFn, /M\.dayLedger\(/, '차트 주석');
+  assert.match(receiptFn, /M\.dayLedger\(/, '영수증 카드');
+  const receiptTextFn = scriptBlock('bot-monitor-model').slice(scriptBlock('bot-monitor-model').indexOf('function receiptText'));
+  assert.match(receiptTextFn, /dayLedger\(/, '복사 영수증');
+  assert.equal(/target - miss\.length/.test(ui), false, '화면이 분자를 따로 세지 않는다');
+});
+
+test('분모: 지난 날 reconcile 행이 빠져도 화면·영수증이 같은 6/6을 쓴다 (같은 대상 날짜 집합)', () => {
+  const dates = M.lastDates(TODAY, 7);
+  const rows = dates.map((d, i) => ({ date: d, status: i === 6 ? 'not_closed' : 'complete', reason: '', coverage: 'full' }))
+    .filter((r) => r.date !== dates[2]); // 12-06 행만 누락 (일별 응답은 200)
+  const dailies = dates.map((date, i) => ({ date, body: i === 6 ? null : dailyBody(date) }));
+  const model = M.buildModel({ config: ossConfig(), response: periodBody(dates, rows), dailies, now: NOW });
+  assert.equal(model.trend[2].status, 'unknown', '응답은 왔지만 그날 판정 행이 없다');
+  assert.equal(model.trend[2].missing, false, '기록은 도착한 날이다');
+  const L = ledgerOf(model);
+  assert.equal(L.target, 6, '행이 하나 빠져도 분모는 창의 지난 날 6일');
+  assert.equal(L.arrived, 6, '기록은 도착했으므로 분자도 6');
+  assert.equal(L.unknown.length, 1, '0이 확정 0이 아닌 날로 따로 센다');
+  const ko = M.receiptText(model, 'ko');
+  assert.match(ko, /기록 도착: 6\/6/);
+  assert.match(ko, /아직 모르는 날: 12\/06 \(상태 확인 중\)/, '판정 모르는 날은 같은 태그로 적는다');
+  assert.equal(L.arrived, L.target, '분자·분모가 같은 식에서 나온다');
+});
+
+test('모바일 상세: 응답 없는(503) 날의 목적 3종은 0건이 아니라 미측정이다', () => {
+  const dates = M.lastDates(TODAY, 7);
+  const dailies = dates.map((date, i) => ({ date, body: i === 0 ? null : dailyBody(date) }));
+  const body = periodBody(dates, dates.map((d, i) => ({ date: d, status: i === 6 ? 'not_closed' : 'complete', reason: '', coverage: 'full' })));
+  const model = M.buildModel({ config: ossConfig(), response: body, dailies, now: NOW });
+  assert.equal(model.trend[0].ai_citation, null, '응답 없는 날의 목적 값은 null(0이 아니다)');
+  const ui = scriptBlock('bot-monitor-ui');
+  const trendFn = ui.slice(ui.indexOf('function renderTrend'), ui.indexOf('function renderReceipt'));
+  assert.match(trendFn, /t\('day\.notMeasured'\)/, '상세가 미측정 문구로 적는다');
+  assert.equal(/M\.visitsText\(M\.num\(d\.ai_citation\)/.test(trendFn), false, 'null을 0건으로 바꾸지 않는다');
+  assert.equal(M.t('day.notMeasured', null, 'ko'), '미측정');
+  assert.equal(M.t('day.notMeasured', null, 'en'), 'Not measured');
+});
+
+test('신원: 모바일 상세도 groupRow와 같은 정규화로 spoofed_bot을 신원 다름으로 센다', () => {
+  const dates = M.lastDates(TODAY, 7);
+  const spoofDaily = (date) => {
+    const b = dailyBody(date);
+    b.summary.ai_citation.spoofed_bot = 1;
+    return b;
+  };
+  const dailies = dates.map((date, i) => ({ date, body: i === 6 ? null : spoofDaily(date) }));
+  const body = periodBody(dates, dates.map((d, i) => ({ date: d, status: i === 6 ? 'not_closed' : 'complete', reason: '', coverage: 'full' })));
+  const model = M.buildModel({ config: ossConfig(), response: body, dailies, now: NOW });
+  assert.equal(model.trend[0].verif.mismatch, 1, '그날 spoofed_bot 1건이 신원 다름 1건으로 온다');
+  const verLine = M.verLabel('mismatch', 'ko') + ' ' + model.trend[0].verif.mismatch;
+  assert.match(verLine, /신원 다름 1/);
+
+  // 표준 이름(spoofed_bot)과 계약 이름(mismatch)이 같이 오면 같은 수를 두 번 세지 않는다.
+  const both = dailyBody(dates[1]);
+  both.summary.ai_citation.mismatch = 2;
+  both.summary.ai_citation.spoofed_bot = 1;
+  const model2 = M.buildModel({
+    config: ossConfig(),
+    response: periodBody(dates, dates.map((d, i) => ({ date: d, status: 'complete', reason: '', coverage: 'full' }))),
+    dailies: dates.map((date, i) => ({ date, body: i === 1 ? both : dailyBody(date) })),
+    now: NOW,
+  });
+  assert.equal(model2.trend[1].verif.mismatch, 2, '별칭은 표준 이름이 없을 때만 센다');
+});
