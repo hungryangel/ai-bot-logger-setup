@@ -162,77 +162,85 @@ section{margin-top:14px}
   padding:2px 5px;border-radius:4px;white-space:nowrap;margin-left:6px
 }
 
-/* ── Headline ─────────────────────────────────────────── */
-.hero{padding:14px;display:grid;gap:14px;background:
-  radial-gradient(120% 140% at 0% 0%,var(--cite-wash),transparent 60%),var(--card)}
-@media (min-width:720px){.hero{grid-template-columns:minmax(0,1fr) 258px;align-items:start;column-gap:20px}}
-.hero .kicker{font-family:var(--mono);font-size:10px;font-weight:700;letter-spacing:.14em;text-transform:uppercase;color:var(--cite)}
-.big{display:flex;align-items:baseline;gap:6px;margin-top:4px}
-.big b{font-family:var(--mono);font-size:46px;line-height:1;font-weight:700;letter-spacing:-.05em}
-.big small{font-size:12px;font-weight:650;color:var(--ink-3)}
-.hero-sub{font-size:12px;color:var(--ink-3);margin-top:6px;line-height:1.5;max-width:46ch}
-.vergrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px 10px;margin-top:12px;padding-top:11px;border-top:1px dashed var(--line)}
-.vergrid div{min-width:0}
-.vergrid .k{font-family:var(--mono);font-size:9px;letter-spacing:.1em;text-transform:uppercase;color:var(--ink-4)}
-.vergrid .v{font-family:var(--mono);font-size:16px;font-weight:700;margin-top:1px}
-.vergrid .v.zero{color:var(--ink-4)}
-.hero-side{border:1px solid var(--line-2);border-radius:8px;background:var(--sunk);padding:10px 11px;min-width:0}
-.hero-side .rowline{display:flex;justify-content:space-between;gap:10px;align-items:baseline;padding:5px 0;border-bottom:1px solid var(--line-2);font-size:11.5px;color:var(--ink-2)}
-.hero-side .rowline:last-child{border-bottom:0}
-.hero-side .rowline b{font-family:var(--mono);font-size:13px;font-weight:700}
-.hero-side .rowline .lbl{display:flex;align-items:center;gap:5px;min-width:0}
-.hero-side .rowline .lbl i{width:7px;height:7px;border-radius:2px;flex:0 0 7px;background:var(--search)}
-.hero-side .rowline.cite .lbl i{background:var(--cite)}
-.hero-side .rowline.train .lbl i{background:var(--train)}
-.note{font-size:10.5px;color:var(--ink-4);line-height:1.5;margin-top:10px;padding-top:9px;border-top:1px dashed var(--line)}
-
-/* ── Purpose table ────────────────────────────────────── */
-.gtable{display:block}
-.grow{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px 10px;padding:10px 12px;border-bottom:1px solid var(--line-2)}
-.grow:last-child{border-bottom:0}
-.grow .name{display:flex;align-items:center;gap:6px;font-size:12.5px;font-weight:700;min-width:0}
-.grow .name i{width:8px;height:8px;border-radius:2px;flex:0 0 8px;background:var(--search)}
-.grow.cite .name i{background:var(--cite)}
-.grow.train .name i{background:var(--train)}
-.grow .num{font-family:var(--mono);font-size:16px;font-weight:700;text-align:right;white-space:nowrap}
-.grow .num small{font-size:10px;font-weight:600;color:var(--ink-4);margin-left:3px}
-.grow .gbar{grid-column:1/-1;height:6px;margin-top:6px;background:var(--line-2);border-radius:3px;overflow:hidden}
-.grow .gbar i{display:block;height:100%;min-width:3px;border-radius:3px;background:linear-gradient(90deg,#6b7280,#9aa3ae)}
-.grow.cite .gbar i{background:linear-gradient(90deg,var(--bar-cite-2),var(--bar-cite-1))}
-.grow.train .gbar i{background:linear-gradient(90deg,var(--bar-train-2),var(--bar-train-1))}
-.grow.mute .gbar i{background:repeating-linear-gradient(135deg,var(--ink-4) 0 3px,var(--line-2) 3px 6px)}
-.grow .meta{grid-column:1/-1;display:flex;flex-wrap:wrap;gap:4px;margin-top:6px}
-.chip{display:inline-flex;align-items:center;gap:3px;font-family:var(--mono);font-size:9.5px;font-weight:600;padding:2px 5px;border-radius:4px;border:1px solid var(--line-2);background:var(--sunk);color:var(--ink-3);white-space:nowrap}
-.chip b{font-weight:700;color:var(--ink-2)}
-.chip.on{color:var(--ok);border-color:color-mix(in srgb,var(--ok) 26%,var(--line));background:var(--ok-wash)}
-.chip.off{color:var(--warn);border-color:color-mix(in srgb,var(--warn) 26%,var(--line));background:var(--warn-wash)}
-.chip.dash{border-style:dashed}
-
-/* ── Bot list ─────────────────────────────────────────── */
-.blist{display:block}
+/* Reading order: finding, daily activity, purpose, individual crawlers. */
+:root{
+  --paper:#f5f7fb;--ink:#142039;--ink-2:#344158;--ink-3:#54637a;--ink-4:#64738a;
+  --cite:#225ce3;--cite-wash:#edf3ff;--neutral:#bdc8d9;--trace:#8999b0;--line:#dfe5ee;--line-2:#e9eef5;
+  --r:17px;--shadow:0 2px 4px #162c5004;
+}
+@media(prefers-color-scheme:dark){
+  :root{
+    --paper:#0c111b;--card:#151d2b;--sunk:#101725;--ink:#eef3ff;--ink-2:#d4deec;
+    --ink-3:#acbbcf;--ink-4:#9eadc4;--cite:#85b2ff;--cite-wash:#1c3257;
+    --neutral:#708299;--trace:#93a5bd;--line:#2a374c;--line-2:#253145;
+  }
+}
+body{font-variant-numeric:tabular-nums}
+.wrap{max-width:1152px;padding:0 24px 42px}
+.top{align-items:center;padding:26px 0 20px}
+.brand{align-items:center;gap:12px}
+.brand .mark{background:#245fea;color:white;border:0;border-radius:12px;width:44px;height:44px;flex-basis:44px}
+.mark svg{width:32px;height:32px}
+.brand .eyebrow{font:650 12px/1.25 var(--sans);letter-spacing:.01em;color:var(--ink-3);text-transform:none}
+.brand h1{font-size:21px;letter-spacing:-.035em;line-height:1.25;margin:2px 0 0}
+.brand .sub:empty{display:none}
+.top-actions{align-items:center}
+.badge,.ghost,.flag,.banner .tag{font-family:var(--sans);text-transform:none;letter-spacing:0}
+.badge{font-size:12px;padding:6px 10px;border-radius:25px}
+.badge.sample,.flag{background:var(--sunk);color:var(--ink-3);border-color:var(--line)}
+.banner.sample{background:transparent;border:0;border-top:1px solid var(--line);border-radius:0;padding:11px 0;color:var(--ink-3);align-items:center;margin:0}
+.banner.sample .tag{color:var(--ink-2);background:var(--line-2);font-size:11px;margin:0}
+.overview{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.32fr);gap:18px;align-items:start}
+.overview>section{margin:0;min-width:0}
+.overview>section:not(.hero){background:var(--card);border:1px solid var(--line);border-radius:var(--r);box-shadow:var(--shadow);overflow:hidden}
+.overview>section>.card{border:0;border-radius:0;box-shadow:none}
+.overview .sec-head{margin:0;padding:20px 22px 14px;align-items:center}
+.sec-head h2{font-size:17px;letter-spacing:-.03em;font-weight:720}
+.sec-head .hint{font:500 12px/1.4 var(--sans);color:var(--ink-3);letter-spacing:0}
+.flag{font-size:10px;padding:2px 6px;vertical-align:2px;border-radius:5px}
+.hero{padding:26px;align-self:stretch;display:flex;flex-direction:column;justify-content:space-between;gap:20px}
+.period{display:flex;align-items:center;gap:5px;color:var(--ink-3);font-weight:600;font-size:13px}
+.conclusion{font-size:clamp(30px,3vw,41px);font-weight:720;line-height:1.17;letter-spacing:-.05em;margin:18px 0 12px;overflow-wrap:anywhere;text-wrap:balance}
+.conclusion strong{font-size:1.27em;color:var(--cite);font-weight:720}
+.hero-sub{font-size:13px;line-height:1.55;color:var(--ink-3);text-wrap:pretty}
+.vergrid{display:flex;flex-wrap:wrap;gap:6px;margin-top:15px}
+.vergrid:empty,.lead-bot:empty{display:none}
+.lead-bot{display:flex;gap:8px;align-items:center;margin-top:18px;font-size:13px;color:var(--ink-3)}
+.lead-bot b{color:var(--ink-2);font-weight:600;overflow-wrap:anywhere}
+.lead-bot .blogo{width:18px;height:18px}
+.identity{display:inline-flex;gap:5px;align-items:center;color:var(--ink-2);background:var(--paper);font-size:12px;border-radius:6px;padding:4px 8px}
+.identity b{color:var(--ink)}
+.hero-side{display:flex;gap:16px;flex-wrap:wrap;border-top:1px solid var(--line);padding-top:14px}
+.rowline{display:flex;align-items:baseline;gap:7px;font-size:12px;color:var(--ink-3)}
+.rowline b{font-weight:650;color:var(--ink)}
+.rowline:first-child b{font-size:17px;letter-spacing:-.035em}
+.rowline:last-child{margin-left:auto}
+.grow,.brow{display:grid;align-items:center;gap:6px 16px;grid-template-columns:minmax(0,1fr) minmax(72px,26%) minmax(46px,auto);padding:14px 22px;border-top:1px solid var(--line-2)}
+.grow .name,.bname{font-size:14px;font-weight:650;line-height:1.3;overflow-wrap:anywhere}
+.grow.cite .name,.grow.cite .num{color:var(--cite)}
+.grow .num,.bnum{grid-column:3;font-size:19px;letter-spacing:-.04em;text-align:right;font-weight:680}
+.num small,.bnum small{display:block;font-size:11px;letter-spacing:0;color:var(--ink-3);font-weight:500}
+.gbar,.bar{height:5px;grid-column:1/-1;background:var(--line-2);border-radius:6px}
+.gbar i,.bar i{display:block;height:100%;border-radius:inherit;background:var(--neutral)}
+.cite .gbar i,.brow:not(.train,.search,.faint) .bar i{background:var(--cite)}
+.meta{display:flex;flex-wrap:wrap;gap:4px 12px;grid-column:1/-1}
+.chip{font-size:11.5px;line-height:1.4;color:var(--ink-3)}
+.chip b{font-weight:650;color:var(--ink-2)}
+.trace{grid-column:2;display:block;color:var(--trace);line-height:0}
+.trace.blue{color:var(--cite)}
+.spark{width:100%;max-height:34px}
 .sprite{position:absolute;width:0;height:0;overflow:hidden}
-.brow{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:3px 10px;padding:9px 12px;border-bottom:1px solid var(--line-2);align-items:center}
-.brow .bwho{display:flex;align-items:flex-start;gap:9px;min-width:0}
-.brow .bwho .blogo{margin-top:.5px} /* 18px mark centred on the 12.5px name line, not on the two-line block */
-.brow .bwho-t{min-width:0}
-.blogo{width:18px;height:18px;flex:0 0 18px;display:block;color:var(--ink)}
-.brow:last-child{border-bottom:0}
-.brow .bname{font-family:var(--mono);font-size:12.5px;font-weight:700;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.brow .bmeta{font-size:10.5px;color:var(--ink-4);margin-top:1px;display:flex;gap:5px;align-items:center;flex-wrap:wrap}
-.gtag{font-family:var(--mono);font-size:9px;font-weight:700;letter-spacing:.04em;padding:1px 4px;border-radius:3px;border:1px solid var(--line-2);color:var(--ink-3);background:var(--sunk);white-space:nowrap}
-.gtag.cite{color:var(--cite);border-color:color-mix(in srgb,var(--cite) 26%,var(--line));background:var(--cite-wash)}
-.gtag.train{color:var(--train);border-color:color-mix(in srgb,var(--train) 26%,var(--line));background:var(--train-wash)}
-.brow .bnum{font-family:var(--mono);font-size:15px;font-weight:700;text-align:right;white-space:nowrap}
-.brow .bnum small{font-size:10px;font-weight:600;color:var(--ink-4);margin-left:2px}
-.brow .bar{grid-column:1/-1;height:6px;background:var(--line-2);border-radius:3px;overflow:hidden;margin-top:5px}
-.brow .bar i{display:block;height:100%;min-width:3px;border-radius:3px;background:linear-gradient(90deg,var(--bar-cite-2),var(--bar-cite-1))}
-.brow.train .bar i{background:linear-gradient(90deg,var(--bar-train-2),var(--bar-train-1))}
-.brow.search .bar i{background:linear-gradient(90deg,#5b6470,#9aa3ae)}
-.brow.faint .bar i{background:repeating-linear-gradient(135deg,var(--ink-4) 0 3px,var(--line-2) 3px 6px)}
-.brow{transition:background .12s ease}
-.brow:hover{background:color-mix(in srgb,var(--sunk) 70%,transparent)}
-.emptyline{padding:14px 12px;font-size:12px;color:var(--ink-3);line-height:1.55}
-
+.brow{padding-block:11px}
+.more-bots summary{padding:12px 22px;border-top:1px solid var(--line-2);font-size:13px;color:var(--ink-2);cursor:pointer}
+.brow .bar{display:none}
+.brow:not(:has(.trace)) .bar{display:block;grid-row:1;grid-column:2}
+.bwho{display:flex;align-items:center;min-width:0;gap:12px}
+.blogo{width:23px;height:23px;flex-shrink:0;display:block;fill:currentColor}
+.bwho-t{min-width:0}
+.bmeta{display:flex;flex-wrap:wrap;gap:3px 8px;color:var(--ink-3);font-size:11.5px;margin-top:3px}
+.gtag.cite{color:var(--cite)}
+.brow:hover,.grow:hover{background:var(--paper)}
+.emptyline{padding:16px 22px;color:var(--ink-3)}
 /* ── 7-day bars ───────────────────────────────────────── */
 .chart{padding:12px 12px 10px}
 .legend{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:10px}
@@ -327,6 +335,91 @@ details.adv>summary{cursor:pointer;font-size:11px;color:var(--ink-3);font-weight
 .notprove{font-size:11px;color:var(--ink-4);line-height:1.6;margin:8px 2px 0}
 footer{margin-top:18px;padding-top:12px;border-top:1px solid var(--line);font-size:10.5px;color:var(--ink-4);line-height:1.6}
 footer b{color:var(--ink-3)}
+/* The date tile and paired bars share one accessible day selector. */
+#trendSection{align-self:stretch}
+.overview .chart{padding:4px 22px 17px}
+.legend{gap:14px}
+.legend span,.legend .scale{font:550 12px/1.4 var(--sans);color:var(--ink-3)}
+.legend .scale{width:auto;margin-left:auto}
+.legend i,.day .pair i{background:var(--cite)}
+.legend i.train,.day .pair i.train{background:var(--neutral)}
+.plot{height:159px;gap:7px;padding:24px 0 0;margin-bottom:62px}
+.day .pair i{border-radius:4px 4px 0 0;width:min(35%,19px)}
+.day .pair i .v{font:650 11px/1.25 var(--sans);color:var(--cite)}
+.day .pair i.train .v{color:var(--ink-3)}
+.day .dt{
+  display:flex;align-items:center;justify-content:center;gap:4px;bottom:-52px;height:43px;
+  border-radius:8px;font:550 12px/1.15 var(--sans);color:var(--ink-2);background:var(--sunk);border:1px solid transparent;
+}
+.dt b{font-size:14px}
+.day .density-1{background:var(--cite-wash)}
+.day .density-2{background:color-mix(in srgb,var(--cite) 18%,var(--card))}
+.day .density-3{background:color-mix(in srgb,var(--cite) 29%,var(--card));color:var(--ink)}
+.day .density-4{background:var(--cite);color:var(--card)}
+.day:focus-visible .dt,.day:hover .dt,.day.sel .dt{outline:2px solid var(--cite);outline-offset:2px}
+.cal-key{display:flex;gap:6px 15px;flex-wrap:wrap;font-size:11.5px;color:var(--ink-3);padding:3px 0}
+.cal-key>span{display:inline-flex;align-items:center;gap:5px}
+.cal-key i{display:block;width:13px;height:13px;border-radius:3px}
+[data-status="not_closed"] :is(.dt,i:only-of-type),.cal-key [data-status="not_closed"] i{border:1px dashed var(--ink-3)}
+[data-status="partial_missing"] .dt,.cal-key [data-status="partial_missing"] i{box-shadow:inset 0 -3px 0 var(--ink-3);background-image:repeating-linear-gradient(135deg,transparent 0 4px,var(--grid) 4px 7px)}
+[data-status="missing"] .dt,.cal-key [data-status="missing"] i{color:var(--ink-2);background:repeating-linear-gradient(135deg,var(--line) 0 3px,transparent 3px 6px)}
+[data-status="pre_install"] .dt,.cal-key [data-status="pre_install"] i{border:1px dotted var(--ink-4);color:var(--ink-4);background:transparent}
+:is([data-status="receiver_alive"],[data-status="not_closed_past"],[data-status="unknown"],[data-status="legacy"],[data-status="pending_identity"]) .dt,
+.cal-key i{border:1px solid var(--line);background-color:var(--sunk);color:var(--ink-2)}
+.scale-key{margin-left:auto}
+.scale-key i{border:0;width:10px;height:10px;background:var(--cite)}
+.scale-key i:first-of-type{opacity:.2}
+.scale-key i:nth-of-type(2){opacity:.48}
+.daydetail{margin:0 0 12px;font-size:13px}
+.daydetail .dh button{font-size:12px;padding:4px 6px}
+.chart .cnotes{display:block;margin-top:10px;padding-top:10px;border-top:1px solid var(--line-2);font-size:12px;color:var(--ink-3)}
+.cnotes summary{cursor:pointer}
+.chart .cnotes .cnote{margin-top:6px;font-size:12px;color:var(--ink-3)}
+.receipt,.audit,.bench{border-radius:var(--r)}
+#receiptSection,#auditSection{margin-top:26px}
+@media(max-width:880px){
+  .overview{grid-template-columns:minmax(0,1fr);gap:14px}
+  .wrap{max-width:720px}
+}
+@media(max-width:600px){
+  .wrap{padding:0 12px 32px}
+  .top{gap:8px;padding:calc(12px + env(safe-area-inset-top)) 0 11px}
+  .brand{flex:1 1 120px;gap:8px}
+  .brand .mark{width:33px;height:33px;flex-basis:33px;border-radius:9px}
+  .mark svg{width:24px;height:24px}
+  .brand h1{font-size:16px}
+  .brand .eyebrow{font-size:10px}
+  .top-actions{gap:5px;flex:0 1 auto;flex-wrap:wrap}
+  .badge{font-size:10px;padding:5px 7px}
+  .ghost{padding:0 9px;min-height:35px}
+  .overview{gap:12px}
+  .hero{padding:17px;gap:13px}
+  .period{font-size:12px}
+  .conclusion{margin:10px 0 8px;font-size:29px}
+  .hero-sub{font-size:12px}
+  .vergrid{margin-top:9px;gap:4px}
+  .identity{padding:3px 6px;font-size:11px}
+  .lead-bot{margin-top:10px;font-size:12px}
+  .hero-side{padding-top:10px;gap:8px}
+  .rowline{font-size:11px;gap:4px}
+  .rowline:first-child b{font-size:14px}
+  .overview .sec-head{padding:15px 15px 11px;gap:4px}
+  .sec-head h2{font-size:15px}
+  .sec-head .hint{font-size:11px}
+  .overview .chart{padding:1px 15px 13px}
+  .plot{height:130px;gap:4px}
+  .day .dt{flex-direction:column;gap:2px;font-size:10px}
+  .day .pair{gap:2px}
+  .day .pair i .v{font-size:9px;padding:0}
+  .grow,.brow{padding:12px 15px;gap:5px 9px;grid-template-columns:minmax(0,1fr) 23% minmax(38px,auto)}
+  .bwho{gap:8px}
+  .bname,.grow .name{font-size:13px}
+  .bmeta,.chip{font-size:11px}
+  .brow .bnum,.grow .num{font-size:17px}
+  .blogo{width:20px;height:20px}
+  .sourcebar .sourcenote{flex-basis:100%;order:3}
+}
+
 @media print{
   body{background:#fff}
   .top-actions,.receipt-actions,footer,.banner,.setup-panel{display:none!important}
@@ -414,15 +507,24 @@ footer b{color:var(--ink-3)}
     </div>
   </section>
 
+  <div class="overview">
   <section class="card hero" id="heroPanel" hidden>
     <div>
-      <span class="kicker"><span data-i18n="hero.kicker">Citation</span> <span class="flag" id="heroFlag" data-i18n="flag.sample" hidden>Sample</span></span>
-      <div class="big"><b id="heroVisits">0</b><small><span data-i18n="hero.visits">visits</span><span id="heroBots"></span></small></div>
+      <div class="period"><span id="heroPrev"></span><span class="flag" id="heroFlag" data-i18n="flag.sample" hidden>Sample</span></div>
+      <h2 class="conclusion"><span id="heroVisits"></span></h2>
       <p class="hero-sub" id="heroSub"></p>
-      <p class="hero-prev" id="heroPrev"></p>
       <div class="vergrid" id="verGrid"></div>
+      <div id="heroBots" class="lead-bot"></div>
     </div>
     <div class="hero-side" id="heroSide"></div>
+  </section>
+
+  <section id="trendSection" hidden>
+    <div class="sec-head">
+      <h2><span data-i18n="trend.title">Last 7 days</span> <span class="flag" id="trendFlag" data-i18n="flag.sample" hidden>Sample</span></h2>
+      <span class="hint" data-i18n="trend.hint">Citation and training, separately</span>
+    </div>
+    <div class="card chart" id="trendCard"></div>
   </section>
 
   <section id="groupSection" hidden>
@@ -441,13 +543,7 @@ footer b{color:var(--ink-3)}
     <div class="card blist" id="botList"></div>
   </section>
 
-  <section id="trendSection" hidden>
-    <div class="sec-head">
-      <h2><span data-i18n="trend.title">Last 7 days</span> <span class="flag" id="trendFlag" data-i18n="flag.sample" hidden>Sample</span></h2>
-      <span class="hint" data-i18n="trend.hint">Citation and training, separately</span>
-    </div>
-    <div class="card chart" id="trendCard"></div>
-  </section>
+  </div>
 
   <section id="receiptSection" hidden>
     <div class="sec-head">
@@ -569,7 +665,7 @@ var BotMonitorModel = (function () {
     { id: 'ccbot', name: 'CCBot', vendor: 'Common Crawl', group: 'training', feed: null, watchlist: true }
   ];
   var BOTS = { unknown: { name: 'Unknown UA', vendor: 'Unidentified' } };
-  REGISTRY.forEach(function (b) { BOTS[b.id] = { name: b.name, vendor: b.vendor }; });
+  REGISTRY.forEach(function (b) { BOTS[b.id] = { name: b.name, vendor: b.vendor, group: b.group }; });
 
   /** Registry-derived counts. The only place these numbers come from. */
   function registryStats() {
@@ -611,21 +707,21 @@ var BotMonitorModel = (function () {
       'banner.needToken': 'Waiting to connect — no token yet. Add the read token under Connection to read this receiver.',
       'badge.error': 'Connection failed',
       'purpose.title': 'By purpose',
-      'purpose.hint': 'Each line separately (bars scale to the largest)',
+      'purpose.hint': 'Counted separately',
       'bots.title': 'Visits by bot',
       'bots.count': '{n} · most first',
       'bots.empty': 'No bots recorded in this period yet.',
       'bots.notCollected': 'Not collected',
       'bots.collectorNote': '{n} of {total} bot types are not sent by this collector — they are shown as “Not collected”, not 0.',
-      'trend.title': 'Last 7 days',
-      'trend.hint': 'Citation and training, separately',
-      'trend.scale': 'scale 0–{max} visits · one bar, one day, never summed',
+      'trend.title': 'Daily activity',
+      'trend.hint': 'Select a day for details',
+      'trend.scale': '0–{max} visits per day',
       'trend.missing': 'No records arrived for {n} day(s) — that is “no response”, not 0.',
       'trend.todayUnavailable': 'The daily read for today returned nothing — today is an open day and is not judged, so the records-arrived count is unchanged.',
       'day.notMeasured': 'Not measured',
       'trend.ok': 'Citation and training are drawn side by side, never added together.',
       'trend.coverage': 'Sitemap coverage — not recorded by this receiver (it stores counts only, not paths). Compare sitemap URLs with bot visits using check_access.sh.',
-      'trend.closed': 'Records arrived {arrived}/{target} days · before install {pre} · identity pending {pending}',
+      'trend.closed': 'Records arrived {arrived}/{target} days · before install {pre} · identity not confirmed {pending}',
       'trend.noRecordsPast': 'No records · {range} — this past day has no receiver records (installed later, or the receiver stopped). It is not “today, collecting”.',
       'trend.closedUnmeasured': 'Records arrived: not measured — there is no past day to judge.',
       'trend.publicFixed': 'A public read returns a fixed 7-day total only — it cannot be split by day, so no daily bars are drawn.',
@@ -765,7 +861,7 @@ var BotMonitorModel = (function () {
       'receipt.downloaded': 'Downloaded',
       'receipt.saveBlocked': 'Saving is blocked — copy from the box below',
       'receipt.noBots': 'No bots recorded',
-      'demo.banner': 'Public demo — sample data only. This page never asks for or stores a read token, and it changes no file.',
+      'demo.banner': 'Sample data only. No live site is connected.',
       'flag.sample': 'Sample',
       'notprove': 'A summary for reference — unsigned, so it is not an official certificate.'
     },
@@ -789,21 +885,21 @@ var BotMonitorModel = (function () {
       'banner.needToken': '토큰이 없어 연결 대기 중 — 연결에서 조회 토큰을 넣으면 이 수신기의 기록을 읽습니다.',
       'badge.error': '연결 실패',
       'purpose.title': '목적별',
-      'purpose.hint': '각 항목을 따로 봅니다 (막대는 가장 큰 항목 기준)',
+      'purpose.hint': '목적별 별도 집계',
       'bots.title': '봇별 방문',
       'bots.count': '{n} · 많은 순',
       'bots.empty': '아직 방문한 봇이 없습니다.',
       'bots.notCollected': '미수집',
       'bots.collectorNote': '판정 {total}종 중 {n}종은 이 수집기가 보내지 않습니다 — 0이 아니라 “미수집”으로 표시합니다.',
-      'trend.title': '최근 7일',
-      'trend.hint': '인용용·학습용을 따로',
-      'trend.scale': '눈금 0–{max}건 · 막대 하나는 하루 하나, 합산하지 않음',
+      'trend.title': '일별 출입',
+      'trend.hint': '날짜를 눌러 상세 보기',
+      'trend.scale': '하루 0–{max}건',
       'trend.missing': '{n}일은 기록을 받지 못했습니다 — 0건이 아닙니다.',
       'trend.todayUnavailable': '오늘 일별 조회는 응답이 없습니다 — 오늘은 열린 날이라 판정 대상이 아니므로 기록 도착 수는 그대로입니다.',
       'day.notMeasured': '미측정',
       'trend.ok': '인용과 학습을 나란히 그리되 더하지 않습니다.',
       'trend.coverage': '사이트맵 커버리지 — 이 수신기는 경로를 저장하지 않아 셀 수 없습니다. 사이트맵 URL과 봇 방문은 check_access.sh로 맞춰 보세요.',
-      'trend.closed': '기록 도착 {arrived}/{target}일 · 설치 전 {pre} · 신원 확인 중 {pending}일',
+      'trend.closed': '기록 도착 {arrived}/{target}일 · 설치 전 {pre} · 신원 미확인 {pending}일',
       'trend.noRecordsPast': '수신 기록 없음 · {range} — 지난 날인데 수신 기록이 없습니다(설치 전이거나 수신기가 멈춤). 오늘 집계 중이 아닙니다.',
       'trend.closedUnmeasured': '기록 도착: 미측정 — 판정할 지난 날이 없습니다.',
       'trend.publicFixed': '공개 읽기는 고정 7일 합계만 돌려줍니다 — 일별로 나눌 수 없어 막대를 그리지 않습니다.',
@@ -943,7 +1039,7 @@ var BotMonitorModel = (function () {
       'receipt.downloaded': '저장됨',
       'receipt.saveBlocked': '저장이 막혔습니다 — 아래 칸에서 복사하세요',
       'receipt.noBots': '기록된 봇 없음',
-      'demo.banner': '공개 데모 — 샘플 데이터만 보여 줍니다. 이 화면은 조회 토큰을 묻지도 저장하지도 않고, 파일을 바꾸지도 않습니다.',
+      'demo.banner': '예시 데이터입니다. 실제 사이트와 연결되지 않았습니다.',
       'flag.sample': '샘플',
       'notprove': '참고용 요약 — 서명이 없어 공식 증명서가 아닙니다.'
     }
@@ -1491,6 +1587,7 @@ var BotMonitorModel = (function () {
         ai_citation: stats ? stats.ai_citation : null,
         training: stats ? stats.training : null,
         search_engine: stats ? stats.search_engine : null,
+        series: stats ? byDate[date].summary : null,
         verif: stats ? dayVerification(byDate[date]) : null,
         missing: !stats,
         // 일별 응답 자체가 없으면 상태를 말할 수 없다(missing). 있으면 수신기의 그날 판정을 그대로 쓴다.
@@ -1807,13 +1904,34 @@ var BotMonitorModel = (function () {
   function sampleModel(config, now) {
     var date = now instanceof Date ? now : new Date();
     var endYmd = kstStamp(date).slice(0, 10);
-    var summary = {
-      ai_citation: { total: 5, verified_bot: 3, unverified: 1, not_checked: 0, not_verifiable: 1, by_bot: { oai_searchbot: 3, perplexitybot: 1, shap_user: 1 } },
-      training: { total: 11, verified_bot: 7, unverified: 0, not_checked: 0, not_verifiable: 4, by_bot: { gptbot: 7, claude_bot: 2, deepseek: 1, bytespider: 1 } },
-      search_engine: { total: 22, verified_bot: 22, unverified: 0, not_checked: 0, not_verifiable: 0, by_bot: { googlebot: 18, bingbot: 4 } },
-      excluded: { total: 1, verified_bot: 1, unverified: 0, not_checked: 0, not_verifiable: 0, by_bot: { ads_naver: 1 } },
-      unknown: { total: 3, verified_bot: 0, unverified: 0, not_checked: 3, not_verifiable: 0, by_bot: { unknown: 3 } }
-    };
+    // Sample only. Derive the period and daily views from the same per-bot rows.
+    var series = [
+      ['oai_searchbot', 'verified_bot', [1, 0, 0, 0, 0, 2, 0]],
+      ['shap_user', 'not_verifiable', [0, 0, 1, 0, 0, 0, 0]],
+      ['google_cloudvertexbot', 'unverified', [0, 0, 0, 0, 1, 0, 0]],
+      ['gptbot', 'verified_bot', [2, 1, 0, 1, 0, 2, 1]],
+      ['claude_bot', 'not_verifiable', [0, 0, 2, 0, 0, 0, 0]],
+      ['meta_external_agent', 'not_verifiable', [0, 0, 0, 0, 1, 0, 0]],
+      ['deepseek', 'not_verifiable', [0, 0, 0, 1, 0, 0, 0]],
+      ['googlebot', 'verified_bot', [3, 2, 4, 1, 2, 5, 1]],
+      ['bingbot', 'verified_bot', [0, 0, 1, 0, 1, 2, 0]],
+      ['ads_naver', 'verified_bot', [0, 1, 0, 0, 0, 0, 0]],
+      ['unknown', 'not_checked', [0, 0, 1, 0, 2, 0, 0]]
+    ];
+    function sampleTotals(index) {
+      var summary = {};
+      GROUPS.forEach(function (g) { summary[g.id] = { total: 0, by_bot: {} }; });
+      series.forEach(function (row) {
+        var id = row[0], status = row[1], daily = row[2];
+        var count = index == null ? daily.reduce(function (a, b) { return a + b; }, 0) : daily[index];
+        var group = summary[BOTS[id].group || 'unknown'];
+        group.total += count;
+        group[status] = (group[status] || 0) + count;
+        group.by_bot[id] = count;
+      });
+      return summary;
+    }
+    var summary = sampleTotals();
     var response = {
       schema_version: SCHEMA_VERSION,
       site: (config && config.siteSlug) || 'sample-site',
@@ -1849,12 +1967,7 @@ var BotMonitorModel = (function () {
         body: {
           schema_version: SCHEMA_VERSION,
           window: { days: 1, start: d, end: d, timezone: 'Asia/Seoul' },
-          // 검증 4상태까지 채운다 — 샘플이라도 상세 카드의 신원 4칸이 0으로 비어 보이지 않게.
-          summary: {
-            ai_citation: { total: [1, 0, 1, 0, 1, 1, 0][i], verified_bot: [1, 0, 1, 0, 0, 1, 0][i], unverified: [0, 0, 0, 0, 1, 0, 0][i], not_checked: 0, not_verifiable: 0, by_bot: {} },
-            training: { total: [3, 1, 1, 2, 1, 1, 0][i], verified_bot: [2, 1, 1, 2, 1, 1, 0][i], unverified: 0, not_checked: 0, not_verifiable: [1, 0, 0, 0, 0, 0, 0][i], by_bot: {} },
-            search_engine: { total: [3, 2, 4, 3, 3, 4, 3][i], verified_bot: [3, 2, 4, 3, 3, 4, 3][i], unverified: 0, not_checked: 0, not_verifiable: 0, by_bot: {} }
-          }
+          summary: sampleTotals(i)
         }
       };
     });
@@ -2197,12 +2310,15 @@ if (typeof window !== 'undefined') { window.BotMonitorModel = BotMonitorModel; }
   /* Source switch — Sample is always available; Live only once a receiver is set. */
   function renderSource() {
     var cfg = state.config || {};
+    document.getElementById('sourceBar').hidden = !!cfg.demo;
+    el.refresh.hidden = !!cfg.demo;
     var live = !!cfg.configured && !cfg.demo;
     el.modeSampleBtn.setAttribute('aria-pressed', state.mode === 'sample' ? 'true' : 'false');
     el.modeLiveBtn.setAttribute('aria-pressed', state.mode === 'live' ? 'true' : 'false');
-    el.modeLiveBtn.textContent = live ? M.liveLabel(cfg) : 'Live';
+    el.modeLiveBtn.textContent = live ? M.liveLabel(cfg) : (M.getLang() === 'ko' ? '실측' : 'Live');
+    el.modeSampleBtn.textContent = t('flag.sample');
     el.modeLiveBtn.disabled = !live;
-    el.modeLiveBtn.title = live ? 'Read this receiver now' : 'Connect a receiver address first';
+    el.modeLiveBtn.title = M.getLang() === 'ko' ? (live ? '수신기 조회' : '수신기를 먼저 연결하세요') : (live ? 'Read this receiver now' : 'Connect a receiver address first');
     if (state.view === 'error') {
       el.sourceNote.textContent = t('source.error');
     } else if (live && state.mode === 'live' && state.model && state.model.state !== 'sample') {
@@ -2224,7 +2340,7 @@ if (typeof window !== 'undefined') { window.BotMonitorModel = BotMonitorModel; }
     var tokenBlocked = !!state.model && state.model.state === 'sample' && state.config && state.config.configured
       && !state.config.publicRead && !state.token;
     var hasModel = !!state.model && view !== 'error' && !tokenBlocked;
-    showSection('setup', view === 'setup');
+    showSection('setup', view === 'setup' && !state.config.demo && (!hasModel || tokenBlocked));
     showSection('error', view === 'error');
     showSection('hero', hasModel);
     ['groupSection', 'botSection', 'trendSection', 'receiptSection', 'auditSection'].forEach(function (k) {
@@ -2327,43 +2443,75 @@ if (typeof window !== 'undefined') { window.BotMonitorModel = BotMonitorModel; }
   /* ── Model screen ─────────────────────────────────────── */
   function flagOf(model) { return model.state === 'sample'; }
 
+  // Each trace uses only the named purpose or bot; unobserved dates break the line.
+  function sparkline(model, group, id) {
+    if (!model.trendAvailable || !model.trend.length) return null;
+    var points = model.trend.map(function (day) {
+      var row = day.series && day.series[group];
+      if (!row || day.missing) return null;
+      var count = row.total;
+      if (id) {
+        if (!row.by_bot || (row.total && !Object.keys(row.by_bot).length)) return null;
+        count = Object.prototype.hasOwnProperty.call(row.by_bot, id) ? row.by_bot[id] : 0;
+      }
+      if (count == null) return null;
+      return M.num(count) || (M.trendDayReading(day).confirmedZero ? 0 : null);
+    });
+    var observed = points.filter(function (v) { return v != null; });
+    if (!observed.length) return null;
+    var max = Math.max.apply(null, observed.concat(1));
+    var label = model.trend.map(function (d, i) {
+      return d.label + ' ' + (points[i] == null ? t('day.notMeasured') : M.visitsText(points[i]));
+    }).join(' · ');
+    function shape(tag, attrs) {
+      var el = document.createElementNS(SVG_NS, tag);
+      Object.keys(attrs).forEach(function (key) { el.setAttribute(key, String(attrs[key])); });
+      return el;
+    }
+    var svg = shape('svg', { viewBox: '0 0 112 32', role: 'img', 'aria-label': label, class: 'spark' });
+    var path = '';
+    points.forEach(function (v, i) {
+      if (v == null) return;
+      var x = 4 + 104 * i / Math.max(1, points.length - 1);
+      var y = 28 - Math.round(24 * v / max);
+      path += (points[i - 1] == null ? 'M' : 'L') + x + ' ' + y;
+      if (points[i + 1] == null) svg.appendChild(shape('circle', { cx: x, cy: y, r: 2.8, fill: 'currentColor' }));
+    });
+    svg.appendChild(shape('path', { d: path, fill: 'none', stroke: 'currentColor', 'stroke-width': 2, 'stroke-linejoin': 'round', 'stroke-linecap': 'round' }));
+    return node('span', { cls: 'trace' + (group === 'ai_citation' ? ' blue' : ''), title: label }, [svg]);
+  }
+
   function renderHero(model) {
     var h = model.headline;
-    el.heroVisits.textContent = comma(h.visits);
-    el.heroBots.textContent = h.bots ? ' · ' + M.botsText(h.bots) : '';
-    var rec = model.reconcile || { days: {} };
-    var notClosed = M.num(rec.days.not_closed);
-    var unconfirmed = M.num(rec.days.receiver_alive);
-    if (model.state === 'sample') {
-      el.heroSub.textContent = t('hero.sub.sample');
-    } else if (h.visits === 0) {
-      el.heroSub.textContent = notClosed > 0
-        ? t('hero.sub.zeroUnclosed', { n: notClosed })
-        : unconfirmed > 0
-          ? t('hero.sub.zeroUnconfirmed', { n: unconfirmed })
-          : t('hero.sub.zero');
+    var rec = model.reconcile;
+    var ko = M.getLang() === 'ko';
+    var duration = M.pluralDays(model.window.days);
+    el.heroPrev.textContent = (ko ? '최근 ' : 'Last ') + duration + '  ·  ' + model.window.start.slice(5).replace('-', '/') + ' – ' + model.window.end.slice(5).replace('-', '/');
+    var count = node('strong', { text: comma(h.visits) });
+    if (h.visits) {
+      fill(el.heroVisits, ko
+        ? [node('span', { text: 'AI 인용 봇이' }), node('br'), count, node('span', { text: '번 방문했어요' })]
+        : [count, node('span', { text: h.visits === 1 ? ' visit from' : ' visits from' }), node('br'), node('span', { text: 'AI citation bots' })]);
     } else {
-      el.heroSub.textContent = t('hero.sub.normal');
+      el.heroVisits.textContent = rec.confirmedZero
+        ? (ko ? '마감된 기간의 AI 인용 봇 방문은 0건입니다' : 'No citation bot visits in the closed period')
+        : (ko ? '아직 AI 인용 봇 방문 기록이 없어요' : 'No citation bot visits recorded yet');
     }
-    el.heroPrev.textContent = t('hero.prev');
-
-    var cells = M.VERIFICATIONS.map(function (v) {
-      var n = M.num(h.counts[v.id]);
-      return node('div', null, [
-        node('div', { cls: 'k', text: M.verLabel(v.id) }),
-        node('div', { cls: 'v' + (n ? '' : ' zero'), text: comma(n) })
+    el.heroSub.textContent = h.visits
+      ? (ko ? '인용 목적의 요청입니다. 실제 답변에 인용됐는지는 알 수 없습니다.' : 'These requests do not confirm a citation in an answer.')
+      : (rec.confirmedZero ? t('hero.sub.zero') : (ko ? '수집이 마감되기 전에는 0건으로 확정할 수 없습니다.' : 'A zero is provisional until collection closes.'));
+    var cells = M.VERIFICATIONS.filter(function (v) { return M.num(h.counts[v.id]) > 0; }).map(function (v) {
+      return node('span', { cls: 'identity' }, [
+        node('span', { text: M.verLabel(v.id) }), node('b', { text: comma(h.counts[v.id]) })
       ]);
     });
     fill(el.verGrid, cells);
+    var lead = model.bots.find(function (bot) { return bot.group === 'ai_citation'; });
+    fill(el.heroBots, lead ? [
+      botLogo(lead.id), node('b', { text: lead.name }),
+      node('span', { text: M.visitsText(lead.visits) })
+    ] : []);
     el.heroFlag.hidden = !flagOf(model);
-
-    var rows = model.others.map(function (g) {
-      var cls = 'rowline' + (g.id === 'training' ? ' train' : (g.id === 'search_engine' ? ' search' : ''));
-      return node('div', { cls: cls }, [
-        node('span', { cls: 'lbl' }, [node('i'), node('span', { text: M.groupLabel(g.id) })]),
-        node('b', { text: g.botCount ? M.visitsText(g.total) + ' · ' + M.botsText(g.botCount) : M.visitsText(g.total) })
-      ]);
-    });
     var days = rec.days || {};
     var unconfirmed = M.num(days.receiver_alive);
     // 화면 옆 칸도 차트·복사 영수증과 같은 식을 쓴다: 도착(응답 있음)/판정 대상 — 모델의 dayLedger 한 곳.
@@ -2385,7 +2533,7 @@ if (typeof window !== 'undefined') { window.BotMonitorModel = BotMonitorModel; }
       node('span', { cls: 'lbl', text: t('hero.feed') }),
       node('b', { text: model.state === 'sample' ? t('hero.feedSample') : (model.feed.status === 'fresh' ? t('hero.feedFresh') : (model.feed.stale > 0 || /^(stale|delayed)/.test(model.feed.status) ? t('hero.feedStale') : t('hero.feedDelayed'))) })
     ]);
-    fill(el.heroSide, rows.concat([closedRow, foot]));
+    fill(el.heroSide, [closedRow, foot]);
   }
 
   function renderGroups(model) {
@@ -2405,11 +2553,12 @@ if (typeof window !== 'undefined') { window.BotMonitorModel = BotMonitorModel; }
       var barW = M.num(g.total) > 0 ? Math.max(2, Math.round((M.num(g.total) / maxTotal) * 100)) : 0;
       return node('div', { cls: cls }, [
         node('div', { cls: 'name' }, [node('i'), node('span', { text: M.groupLabel(g.id) })]),
+        sparkline(model, g.id),
         node('div', { cls: 'num' }, [
           node('span', { text: comma(g.total) }),
           node('small', { text: M.botsText(g.botCount) })
         ]),
-        node('div', { cls: 'gbar', title: M.groupLabel(g.id) + ' · ' + M.visitsText(g.total) + ' — bar length is scaled to the largest line (' + maxTotal + '), not to a total of all lines' },
+        node('div', { cls: 'gbar', title: M.groupLabel(g.id) + ' · ' + M.visitsText(g.total) },
           M.num(g.total) > 0 ? [node('i', { attrs: { style: 'width:' + barW + '%' } })] : []),
         node('div', { cls: 'meta' }, chips)
       ]);
@@ -2417,7 +2566,7 @@ if (typeof window !== 'undefined') { window.BotMonitorModel = BotMonitorModel; }
     fill(el.groupTable, rows);
   }
 
-  function botRow(b, toneOverride) {
+  function botRow(model, b, toneOverride) {
     var tone = toneOverride || b.tone;
     var cls = 'brow' + (tone === 'train' ? ' train' : (tone === 'search' ? ' search' : (tone === 'faint' ? ' faint' : '')));
     return node('div', { cls: cls }, [
@@ -2431,6 +2580,7 @@ if (typeof window !== 'undefined') { window.BotMonitorModel = BotMonitorModel; }
           ])
         ])
       ]),
+      b.notCollected ? null : sparkline(model, b.group, b.id),
       node('div', { cls: 'bnum' }, [
         node('span', { text: b.notCollected ? t('bots.notCollected') : comma(b.visits) }),
         b.notCollected || M.getLang() === 'ko' ? null : node('small', { text: b.visits === 1 ? ' visit' : ' visits' })
@@ -2449,7 +2599,12 @@ if (typeof window !== 'undefined') { window.BotMonitorModel = BotMonitorModel; }
       return;
     }
     botRow.max = model.bots.length ? model.bots[0].visits || 1 : 1;
-    var rows = model.bots.map(function (b) { return botRow(b); });
+    var rows = model.bots.map(function (b) { return botRow(model, b); });
+    if (rows.length > 7) {
+      var rest = rows.splice(7);
+      var expand = node('summary', { text: M.getLang() === 'ko' ? '나머지 ' + rest.length + '종 보기' : 'More bots (' + rest.length + ')' });
+      rows.push(node('details', { cls: 'more-bots' }, [expand].concat(rest)));
+    }
     var notCollected = (model.collector && model.collector.notCollected) || [];
     if (notCollected.length) {
       rows.push(node('p', { cls: 'emptyline', text: t('bots.collectorNote', { n: notCollected.length, total: M.REGISTRY_STATS.total }) }));
@@ -2457,7 +2612,7 @@ if (typeof window !== 'undefined') { window.BotMonitorModel = BotMonitorModel; }
         var entry = null;
         M.REGISTRY.forEach(function (r) { if (r.id === id) entry = r; });
         if (!entry) return;
-        rows.push(botRow({ id: entry.id, name: entry.name, vendor: entry.vendor, group: entry.group, visits: 0, notCollected: true }, 'faint'));
+        rows.push(botRow(model, { id: entry.id, name: entry.name, vendor: entry.vendor, group: entry.group, visits: 0, notCollected: true }, 'faint'));
       });
     }
     fill(el.botList, rows);
@@ -2508,6 +2663,7 @@ if (typeof window !== 'undefined') { window.BotMonitorModel = BotMonitorModel; }
     var arrived = L.arrived;
 
     var max = Math.max(1, model.trendMax);
+    var citationPeak = trend.reduce(function (peak, d) { return Math.max(peak, d.ai_citation || 0); }, 1);
     var plot = node('div', { cls: 'plot' });
     var detail = node('div', { cls: 'daydetail' });
     detail.hidden = true;
@@ -2577,10 +2733,20 @@ if (typeof window !== 'undefined') { window.BotMonitorModel = BotMonitorModel; }
       var st = stateOf(d);
       var dayCls = 'day' + (st === 'pre_install' ? ' pre' : '')
         + (st === 'missing' || st === 'unknown' ? ' has-void' : '');
+      var reading = M.trendDayReading(d, lang);
+      var label = d.date + ' · ' + (reading.tag || (ko ? '마감' : 'Closed'));
+      var count = d.ai_citation;
+      var density = count ? Math.ceil(4 * count / citationPeak) : 0;
+      var weekday = new Date(d.date + 'T00:00:00Z').getUTCDay();
+      var dayNames = ko ? '일월화수목금토'.split('') : ['Su','Mo','Tu','We','Th','Fr','Sa'];
+      var tile = node('span', { cls: 'dt density-' + density }, [
+        node('span', { text: dayNames[weekday] }),
+        node('b', { text: d.date.slice(-2) })
+      ]);
       var day = node('div', {
         cls: dayCls,
-        attrs: { 'data-date': d.date, role: 'button', tabindex: '0', 'aria-label': d.label + (ko ? ' 상세 보기' : ' details') }
-      }, [pair, node('span', { cls: 'dt', text: d.label })]);
+        attrs: { 'data-date': d.date, role: 'button', tabindex: '0', 'aria-label': label, 'aria-pressed': 'false', 'data-status': st, title: label }
+      }, [pair, tile]);
       function pick() {
         if (state.selectedDay === d.date) { state.selectedDay = null; detail.hidden = true; }
         else { state.selectedDay = d.date; fillDetail(d); detail.hidden = false; }
@@ -2621,7 +2787,29 @@ if (typeof window !== 'undefined') { window.BotMonitorModel = BotMonitorModel; }
       ? t('trend.closed', { arrived: arrived, target: target, pre: pre.length, pending: pend.length })
       : t('trend.closedUnmeasured', { pre: pre.length }) }));
     notes.push(node('p', { cls: 'cnote', text: t('trend.coverage') }));
-    fill(el.trendCard, [legend, plot, detail, node('div', { cls: 'xaxis' }), node('div', { cls: 'cnotes' }, notes)]);
+    var statusLine = notes.splice(notes.length - 2, 1)[0];
+    var summary = node('summary', { text: statusLine.textContent });
+    var explanations = node('details', { cls: 'cnotes' }, [summary]);
+    notes.forEach(function (note) { explanations.appendChild(note); });
+    var statusKey = [];
+    trend.forEach(function (d) {
+      var reading = M.trendDayReading(d, lang);
+      if (!reading.tag || statusKey.some(function (entry) { return entry.state === reading.state; })) return;
+      statusKey.push(reading);
+    });
+    var key = node('div', { cls: 'cal-key' }, statusKey.map(function (reading) {
+      return node('span', { attrs: { 'data-status': reading.state } }, [
+        node('i'), node('span', { text: reading.tag })
+      ]);
+    }));
+    var scaleKey = node('span', { cls: 'scale-key' }, [
+      node('span', { text: ko ? '인용 적음' : 'Fewer' }),
+      node('i'), node('i'), node('i'),
+      node('span', { text: ko ? '많음' : 'More citation visits' })
+    ]);
+    key.appendChild(scaleKey);
+    fill(el.trendCard, [legend, plot, detail, key, explanations]);
+
     if (state.selectedDay) {
       var sel = trend.filter(function (d) { return d.date === state.selectedDay; })[0];
       if (sel) { fillDetail(sel); detail.hidden = false; syncSel(); } else { state.selectedDay = null; }
@@ -2804,8 +2992,9 @@ if (typeof window !== 'undefined') { window.BotMonitorModel = BotMonitorModel; }
     // 연결 전 샘플은 안내판을 함께 보여 준다 — 안내판 문장도 지금 언어로 다시 그린다.
     if (model.state === 'sample' && !cfg.configured) renderSetup();
     el.siteName.textContent = cfg.siteName || model.site || 'AI Bot Monitor';
-    el.siteSub.textContent = 'slug ' + (cfg.siteSlug || model.site) + ' · ' + M.pluralDays(model.window.days) + ' · ' + (model.window.timezone || 'Asia/Seoul');
+    el.siteSub.textContent = cfg.demo ? '' : (cfg.siteSlug || '');
 
+    el.idChip.hidden = true;
     if (model.state === 'sample') {
       // 설정된 주소에 토큰만 없는 화면 — '샘플 · 미연결'이 아니라 '연결 필요'로 말한다(숫자도 그리지 않는다).
       var needToken = !cfg.demo && cfg.configured && !cfg.publicRead && !state.token;
@@ -2814,7 +3003,7 @@ if (typeof window !== 'undefined') { window.BotMonitorModel = BotMonitorModel; }
         setBanner('setup', t('badge.needToken'), t('banner.needToken'));
       } else {
         setBadge('sample', t('badge.sample'));
-        setBanner('sample', cfg.demo ? 'Demo' : 'Sample', cfg.demo ? t('demo.banner') : (M.getLang() === 'ko'
+        setBanner('sample', cfg.demo ? (M.getLang() === 'ko' ? '데모' : 'Demo') : t('flag.sample'), cfg.demo ? t('demo.banner') : (M.getLang() === 'ko'
           ? '수신기에 연결되지 않았습니다. 아래 숫자는 설명을 위한 샘플이며 실제 기록이 아닙니다.'
           : 'Not connected to a receiver. The numbers below are sample data for illustration, not real records.'));
       }
