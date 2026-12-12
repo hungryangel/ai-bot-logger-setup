@@ -14,325 +14,285 @@
   the 'Sample' badge. Values are inserted with textContent only — no innerHTML, no eval.
 -->
 <style>
-/* ── Tokens ───────────────────────────────────────────────── */
-:root{
-  --paper:#f7f7f8;
-  --card:#ffffff;
-  --sunk:#f0f1f3;
-  --ink:#111214;
-  --ink-2:#3f444a;
-  --ink-3:#6b7280;
-  --ink-4:#9aa0a6;
-  --line:#e3e5e8;
-  --line-2:#eceef1;
-  --cite:#0064e0;      /* Citation — the only accent color */
-  --cite-wash:rgba(0,100,224,.08);
-  --train:#6b7280;     /* Training — neutral gray */
-  --train-wash:rgba(107,114,128,.10);
-  --search:#5b6470;
-  --bad:#d92d20;
-  --bad-wash:rgba(217,45,32,.08);
-  --warn:#b54708;
-  --warn-wash:rgba(181,71,8,.10);
-  --ok:#067647;
-  --ok-wash:rgba(6,118,71,.08);
-  --grid:rgba(20,24,26,.045);
-  --bar-cite-1:#5b9dff; /* Citation bar — light end */
-  --bar-cite-2:#1d4ed8; /* Citation bar — deep end  */
-  --bar-train-1:#c3c8cf; /* Training bar — light end */
-  --bar-train-2:#7b838d; /* Training bar — deep end  */
-  --bar-label:#1d4ed8; /* Value label above a citation bar */
-  --sans:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,"Helvetica Neue",Arial,system-ui,sans-serif;
-  --mono:ui-monospace,"SF Mono",Menlo,Consolas,"Liberation Mono",monospace;
-  --r:10px;
-  --shadow:0 1px 0 rgba(20,24,26,.04),0 10px 26px -22px rgba(20,24,26,.5);
+/* One canvas. Only marks that encode AI citation activity get the accent. */
+:root {
+  --paper:#fff;--ink:#17191d;--secondary:#505967;--muted:#626b78;--line:#e3e6eb;
+  --light:#f5f6f8;--accent:#205be1;--grey:#414b59;--quiet:#858e9a;
+  --hatch:repeating-linear-gradient(135deg,transparent 0 4px,var(--quiet) 4px 5px);
+  --mono:ui-monospace,SFMono-Regular,Consolas,monospace;
+  --gutter:clamp(18px,3.2vw,48px);
 }
 @media (prefers-color-scheme: dark){
-  :root{
-    --paper:#0e0f11;
-    --card:#17181b;
-    --sunk:#121316;
-    --ink:#e8eaed;
-    --ink-2:#c3c8cd;
-    --ink-3:#9aa0a6;
-    --ink-4:#6b7280;
-    --line:#26282c;
-    --line-2:#1e2024;
-    --cite:#5b9dff;
-    --cite-wash:rgba(91,157,255,.14);
-    --train:#9aa0a6;
-    --train-wash:rgba(154,160,166,.14);
-    --search:#9aa0a6;
-    --bad:#f97066;
-    --bad-wash:rgba(249,112,102,.14);
-    --warn:#fdb022;
-    --warn-wash:rgba(253,176,34,.14);
-    --ok:#32d583;
-    --ok-wash:rgba(50,213,131,.14);
-    --grid:rgba(232,234,237,.05);
-    --bar-cite-1:#8fbcff;
-    --bar-cite-2:#2f6fe0;
-    --bar-train-1:#b7bec7;
-    --bar-train-2:#767e88;
-    --bar-label:#9cc4ff;
-    --shadow:0 1px 0 rgba(255,255,255,.03),0 18px 40px -32px rgba(0,0,0,.9);
-  }
+  :root{--paper:#131518;--ink:#f4f5f9;--secondary:#ced3db;--muted:#adb6c5;--line:#30353d;--light:#202329;--accent:#89b0ff;--grey:#cdd4dd;--quiet:#8b94a2}
 }
 *{box-sizing:border-box}
-html{-webkit-text-size-adjust:100%;background:var(--paper)}
-body{
-  margin:0;background:var(--paper);
-  color:var(--ink);font-family:var(--sans);font-size:14px;line-height:1.5;
-  letter-spacing:-.011em;word-break:keep-all;overflow-wrap:break-word;
-  -webkit-font-smoothing:antialiased;
-}
-h1,h2,h3,p,ul,ol,li{margin:0}
-ul,ol{list-style:none;padding:0}
-button{font:inherit;color:inherit;background:none;border:0;padding:0;cursor:pointer;letter-spacing:inherit}
-input{font:inherit;color:inherit}
+body,h1,h2,h3,p,ol{margin:0}
+body{color:var(--ink);background:var(--paper);font:14px/1.5 -apple-system,BlinkMacSystemFont,"Inter","Helvetica Neue",Arial,"Apple SD Gothic Neo",sans-serif;letter-spacing:-.015em;-webkit-font-smoothing:antialiased;font-variant-numeric:tabular-nums;word-break:keep-all;overflow-wrap:anywhere}
+button,input,select,textarea{font:inherit;letter-spacing:inherit;color:inherit}
+button,select,summary{cursor:pointer}
+button{border:0;background:transparent;padding:0;transition:background-color .15s,color .15s,box-shadow .15s}
+button:disabled{opacity:.55;cursor:default}
+button:hover:not(:disabled),summary:hover{background:var(--light)}
+button:focus-visible,summary:focus-visible,select:focus-visible,input:focus-visible{outline:2px solid var(--ink);outline-offset:2px;z-index:4}
+input:not([type=checkbox]),textarea{display:block;min-width:0;max-width:100%;background:var(--paper);padding:10px;border-radius:6px;border:1px solid var(--quiet)}
 [hidden]{display:none!important}
-:focus-visible{outline:2px solid var(--cite);outline-offset:2px;border-radius:4px}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+.sprite{position:absolute}
+.blogo{color:var(--ink);width:23px;height:23px;flex-shrink:0;filter:grayscale(1)}
+.wrap{max-width:1344px;margin:auto;padding:0 clamp(24px,5.6vw,84px) calc(30px + env(safe-area-inset-bottom))}
+.top,.brand,.top-actions,.solid,.mast,.titles,.scenario,.timebar,#periods,.heading,.reading,.number,.caption,.directory,.info,.drawerHead,.legend,.sec-head,.tokenrow,.receipt-actions,.rline{display:flex;align-items:center}
+.top{min-height:75px;justify-content:space-between;gap:12px;border-bottom:1px solid var(--line);padding:12px 0;flex-wrap:wrap}
+.brand{gap:10px;min-width:0}
+.brand strong{font-size:20px;font-weight:720;letter-spacing:-.053em;white-space:nowrap}
+.slash{font-weight:300;color:var(--quiet);font-size:17px;margin:0 5px}
+h1{font-size:14px;font-weight:500;color:var(--secondary);max-width:30ch}
+.top-actions{flex-wrap:wrap;gap:8px;font-size:13px;font-weight:590}
+.top-actions button,.ghost{border:1px solid var(--line);padding:7px 13px;min-height:36px;border-radius:9px}
+.top-actions .solid,.pri{background:var(--ink);border-color:var(--ink);color:var(--paper);gap:7px}
+button.solid:hover:not(:disabled),button.pri:hover:not(:disabled){background:var(--secondary)}
+#switcher button[aria-pressed=true]{background:var(--light)}
+.badge,#idChip{font-size:12px;font-weight:650}
+.mast{justify-content:space-between;padding:34px 0 23px;gap:15px;flex-wrap:wrap}
+.titles{gap:16px}
+h2{font-size:clamp(26px,2.65vw,38px);letter-spacing:-.055em;line-height:1.22;font-weight:710}
+.scenario{font-size:13px;background:var(--light);padding:0 8px 0 12px;border-radius:20px;gap:6px}
+.sample-dot{width:6px;height:6px;background:var(--secondary);border-radius:50%}
+.scenario select{border:0;background:transparent;padding:8px 1px;font-weight:570}
+option{color:var(--ink);background:var(--paper)}
+.timebar{gap:18px;color:var(--secondary);font-size:13px}
+#dateSpan{font-variant-numeric:tabular-nums;white-space:pre}
+#periods{padding:3px;background:var(--light);border-radius:10px;gap:2px}
+#periods button{border-radius:7px;padding:6px 14px;font-weight:590;white-space:nowrap}
+#periods button[aria-pressed=true]{color:var(--ink);background:var(--paper);box-shadow:0 1px 4px #10182822}
+#groupTable{display:flex;border-bottom:1px solid var(--line);gap:clamp(12px,3vw,46px)}
+#groupTable button{position:relative;display:flex;align-items:center;justify-content:center;gap:15px;color:var(--muted);padding:12px 2px 16px;font-size:15px;font-weight:570}
+#groupTable [aria-pressed=true]{color:var(--ink);font-weight:700}
+#groupTable .cite[aria-pressed=true]{color:var(--accent)}
+#groupTable button[aria-pressed=true]:after{content:"";height:3px;position:absolute;bottom:-1px;inset-inline:0;background:currentColor;border-radius:3px}
+.spark{width:65px;height:22px;overflow:visible;color:var(--quiet)}
+#groupTable button[aria-pressed=true] .spark{color:inherit}
+main{--series:var(--grey)}
+main.citation{--series:var(--accent)}
+.workspace{display:grid;grid-template-columns:minmax(0,1.9fr) minmax(335px,1fr)}
+.workspace>section{min-width:0;padding-block:28px;border-bottom:1px solid var(--line)}
+#trendSection,#calendarSection{padding-right:var(--gutter);border-right:1px solid var(--line)}
+#botSection,#verifySection{padding-left:var(--gutter)}
+#trendSection{display:flex;flex-direction:column}
+.heading{gap:9px;margin-bottom:15px}
+h3{font-weight:680;font-size:18px;letter-spacing:-.035em;line-height:1.38}
+#botHint,#calendarRange,#verifyHelp{margin-left:auto;font-size:12px;color:var(--muted);text-align:right}
+.flag{line-height:1.2;display:inline-flex;padding:3px 5px;border:1px solid var(--line);border-radius:5px;background:var(--paper);font-size:11px;color:var(--muted);font-weight:550}
+.reading{gap:10px;justify-content:space-between;flex-wrap:wrap}
+.caption{gap:9px;font-size:15px;font-weight:620}
+.number{gap:6px;flex-wrap:wrap;margin-top:6px}
+#heroVisits{font-size:clamp(50px,5.1vw,78px);letter-spacing:-.062em;line-height:1.06;font-weight:640;color:var(--series)}
+#unit{font-size:18px;align-self:flex-end;margin-bottom:7px;color:var(--secondary)}
+#heroPrev{margin-left:10px;color:var(--series);border-radius:8px;padding:7px 10px;font-size:13px;background:color-mix(in srgb,var(--series) 8%,var(--paper));font-weight:620}
+.basis{display:grid;text-align:right;font-size:13px;color:var(--muted);gap:3px}
+.basis strong{font-size:16px;color:var(--ink);letter-spacing:-.028em}
+#trendCard{flex:1;display:flex;flex-direction:column;justify-content:center}
+.plot{display:flex;flex-direction:column;flex:1;min-height:270px;margin:30px 22px 44px 41px}
+.graphBox{position:relative;flex:1;isolation:isolate;color:var(--series)}
+.rule{position:absolute;width:100%;height:1px;border-top:1px dashed var(--line)}
+.rule span,.dt{position:absolute;color:var(--muted);font-size:12px;white-space:nowrap}
+.rule span{right:calc(100% + 14px);transform:translateY(-50%)}
+.curve{position:absolute;width:100%;height:100%;overflow:visible;animation:arrive .38s ease-out both}
+.day{position:absolute;height:100%;transform:translateX(-50%);border-radius:5px;max-width:100%}
+.day:first-of-type{transform:none}
+.day:last-of-type{transform:translateX(-100%)}
+.day:first-of-type .pair,.day:first-of-type .dt{left:0}
+.day:last-of-type .pair,.day:last-of-type .dt{left:100%}
+.day:first-of-type,.day:last-of-type{width:calc(var(--half) * 1%)!important}
+.day:only-of-type{transform:translateX(-50%);width:70%!important}
+.day:only-of-type .pair,.day:only-of-type .dt{left:50%}
+.day:hover:not(:disabled){background:transparent}
+.dt{bottom:-29px;left:50%;transform:translateX(-50%)}
+.day .pair{position:absolute;left:50%;inset-block:0;width:1px}
+.day .pair i{position:absolute;width:9px;height:9px;transform:translate(-50%,-50%);background:var(--paper);border:2px solid currentColor;border-radius:50%}
+.day.latest .pair i.pending{width:13px;height:13px;border:3px solid var(--paper);background:var(--series);box-shadow:0 0 0 5px color-mix(in srgb,var(--series) 15%,transparent)}
+.day .pair i.void{height:100%;width:13px;transform:translateX(-50%);border:0;border-radius:0;background:var(--hatch)}
+.day .pair i.unclosed{height:100%;border:0;border-left:2px dashed var(--quiet);width:0;background:none;transform:none;border-radius:0}
+.day .pair i.pre{height:100%;width:8px;transform:translateX(-50%);border:0;border-radius:0;background:var(--line)}
+.day:is(:focus-visible,:hover) .pair{background:var(--quiet)}
+.day:is(:focus-visible,:hover) .pair i{box-shadow:0 0 0 5px color-mix(in srgb,var(--series) 16%,transparent)}
+.tooltip{display:none;position:absolute;top:0;left:50%;transform:translate(-50%,-50%);text-align:left;border-radius:8px;box-shadow:0 4px 15px #0002;background:var(--ink);color:var(--paper);padding:8px 12px;font-size:12px;width:max-content;max-width:148px}
+.tooltip b{display:block;font-size:15px}
+.tooltip.start{left:5%;transform:translateY(-50%)}
+.tooltip.end{left:auto;right:5%;transform:translateY(-50%)}
+.day:focus-visible,.day:hover{z-index:2}
+.day:focus-visible .tooltip,.day:hover .tooltip{display:block}
+.legend{gap:16px;color:var(--muted);font-size:12px;flex-wrap:wrap;position:relative}
+.legend>span{display:flex;align-items:center;gap:6px}
+.legend i{display:block;width:13px;height:13px;border-radius:3px}
+.legend i.line,.legend i.dash{height:0;width:18px;border-top:3px solid var(--series)}
+.legend i.dash{border-top:2px dashed var(--quiet)}
+.legend i.void{background:var(--hatch);border:1px solid var(--quiet)}
+#heroSide{margin-left:auto;color:var(--secondary);font-size:12px;font-weight:560}
+.explain{text-align:right}
+#compactRegistry{display:none}
+.cell.linked{outline:2px solid var(--ink);outline-offset:1px}
+.day.linked .pair{background:var(--quiet)}
+.day.linked .pair i{box-shadow:0 0 0 4px color-mix(in srgb,var(--series) 15%,transparent)}
+.explain[open]{width:100%;text-align:left;line-height:1.8}
+.explain summary{font-weight:580;color:var(--secondary)}
+.explain p:first-of-type{margin-top:8px}
+#botList{display:grid;gap:1px}
+.bot{display:grid;grid-template-columns:26px minmax(0,1fr) 60px minmax(30px,auto) 9px;align-items:center;gap:12px;min-height:51px;padding:5px 0;text-align:left;border-bottom:1px solid var(--line)}
+.bot .spark{color:var(--series);width:58px;height:20px}
+.botName{font-size:14px;font-weight:550;letter-spacing:-.024em}
+.bot b{text-align:right;font-weight:650;font-size:15px}
+.chev,.arrow{font-size:20px;font-weight:400;line-height:1;color:var(--muted)}
+.directory{width:100%;gap:8px;font-weight:570;color:var(--secondary);margin-top:17px;font-size:13px;text-align:left;padding:9px 0}
+.arrow{margin-left:auto}
+#botList p,#verifyNote,.hintline,.notprove,footer,.fine,.arow p,.bench p,.hint,.rsub{font-size:13px;line-height:1.65;color:var(--muted)}
+#botList p{padding:23px 0;border-bottom:1px solid var(--line)}
+#calendar{display:grid;gap:5px}
+.week{display:grid;grid-template-columns:45px repeat(7,minmax(0,1fr));align-items:center;gap:5px}
+.weekLabel{font-size:12px;color:var(--muted)}
+.cell{padding:8px 7px;font-size:11px;display:flex;align-items:center;justify-content:space-between;gap:2px;min-height:38px;border-radius:6px;border:1px solid transparent}
+.cell b{font-size:14px;letter-spacing:-.025em}
+.level1,.level2,.level3{background:color-mix(in srgb,var(--series) var(--heat),var(--paper))}
+.level1{--heat:8%}.level2{--heat:15%}.level3{--heat:24%}
+.level4{background:var(--series);color:var(--paper)}
+.level0{background:var(--paper);border:1px solid var(--quiet)}
+.pending{border:1px dashed var(--secondary)}
+.void{background:var(--hatch)}
+.cell.void span,.cell.void b{background:var(--paper)}
+.pre{background:var(--light);color:var(--muted)}
+.cell:hover:not(:disabled){color:var(--ink);box-shadow:inset 0 0 0 1px var(--ink)}
+#calLegend{margin-top:16px}
+.expand{text-decoration:underline}
+#verifyHelp{width:23px;height:23px;border-radius:50%;border:1px solid var(--quiet);text-align:center}
+#verGrid{display:grid;grid-template-columns:36% 1fr;gap:20px;align-items:center;min-height:161px}
+.dialBox{position:relative;aspect-ratio:1;display:flex;flex-direction:column;justify-content:center;align-items:center;line-height:1.3}
+.dial{position:absolute;inset:0;width:100%;height:100%}
+.dialBox span:first-of-type{font-size:clamp(19px,2vw,32px);font-weight:650;letter-spacing:-.04em}
+.dialBox span:last-of-type{color:var(--muted);font-size:12px}
+.info,.rline{justify-content:space-between;gap:10px;line-height:1.5;margin:9px 0}
+.info b,.rline b{text-align:right}
+.breakdown .info{font-size:13px;color:var(--secondary)}
+.breakdown .info b{color:var(--ink)}
+#verifyNote{margin-top:15px}
 
-.wrap{max-width:920px;margin:0 auto;padding:0 14px calc(28px + env(safe-area-inset-bottom))}
-.mono{font-family:var(--mono);font-variant-numeric:tabular-nums;letter-spacing:-.02em}
-.micro{font-family:var(--mono);font-size:9.5px;font-weight:700;letter-spacing:.14em;text-transform:uppercase;color:var(--ink-4)}
-
-/* ── Header ───────────────────────────────────────────── */
-.top{display:flex;align-items:flex-start;gap:12px;padding:calc(env(safe-area-inset-top) + 16px) 0 10px;flex-wrap:wrap}
-.brand{display:flex;gap:10px;align-items:flex-start;min-width:0;flex:1 1 200px}
-.mark{width:36px;height:36px;flex:0 0 36px;border:1px solid var(--line);border-radius:9px;background:var(--card);display:grid;place-items:center}
-.mark svg{display:block}
-.eyebrow{font-family:var(--mono);font-size:9.5px;letter-spacing:.16em;text-transform:uppercase;color:var(--ink-4)}
-h1{font-size:22px;font-weight:800;letter-spacing:-.04em;line-height:1.2;margin-top:2px;overflow-wrap:anywhere}
-.sub{font-size:11.5px;color:var(--ink-3);margin-top:3px}
-.top-actions{display:flex;align-items:center;gap:6px;flex:0 0 auto;margin-left:auto}
-.badge{
-  display:inline-flex;align-items:center;gap:5px;font-family:var(--mono);font-size:10px;font-weight:700;
-  padding:5px 8px;border-radius:6px;border:1px solid var(--line);background:var(--card);color:var(--ink-2);white-space:nowrap
+dialog{position:fixed;inset:0 0 0 auto;margin:0;width:min(450px,100%);max-width:none;height:100dvh;max-height:100dvh;border:0;background:var(--paper);color:var(--ink);padding:26px 30px;box-shadow:-12px 0 60px #0001}
+dialog::backdrop{background:#0b12234d}
+dialog[open]{animation:arrive .22s ease-out}
+.drawerHead{justify-content:space-between;color:var(--muted);font-size:13px;gap:8px}
+#inspectClose{font-size:27px;width:40px;height:40px;border-radius:50%;line-height:1;background:var(--light)}
+#inspectTitle{font-size:26px;margin:28px 0 16px}
+#inspectBody input{width:100%;margin-bottom:12px}
+#inspectBody p{margin:14px 0;color:var(--secondary);line-height:1.72}
+#inspectBody .info,.catalogRow{padding:12px 0;border-bottom:1px solid var(--line);margin:0}
+.daydetail{font-size:15px}
+.catalogRow{display:grid;grid-template-columns:auto 1fr 37%;align-items:center;gap:12px}
+.catalogRow span{display:block;font-size:12px;color:var(--muted)}
+.catalogRow>span{text-align:right}
+.more{padding:20px 0}
+.more>summary{font-weight:620;font-size:16px}
+.more section,footer,.setup-panel,.errbox{margin:24px auto;max-width:760px}
+.more h2,.setup-panel h2,.errbox h2{font-size:21px}
+.sec-head,.tokenrow,.receipt-actions{gap:10px;flex-wrap:wrap;margin:16px 0}
+.receipt,.audit,.bench{border-radius:10px;background:var(--light);padding:22px}
+.rhead{font-weight:680;margin:12px 0}
+hr{border:0;border-top:1px dashed var(--quiet);margin:18px 0}
+textarea{width:100%;font:13px/1.65 var(--mono)}
+.arow,.bench p,.chk,.setup-panel p,.errbox p{display:block;margin-bottom:10px}
+.chk input{accent-color:var(--ink)}
+.tokenrow input{flex:auto;width:180px}
+.banner,#idChip{display:block;padding:12px 14px;background:var(--light);margin-top:10px;color:var(--secondary)}
+.tag{font-weight:650;margin-right:6px}
+@keyframes arrive{from{opacity:.2;transform:translateY(5px)}to{opacity:1;transform:translateY(0)}}
+@media (max-width:1060px){
+  .wrap{padding-inline:28px}
+  .basis{text-align:left;display:flex;gap:8px;align-items:baseline;flex-wrap:wrap}
+  .basis strong{font-size:14px}
+  .workspace{grid-template-columns:minmax(0,1fr) 335px}
+  #groupTable{justify-content:space-between;gap:8px}
+  #groupTable .spark{width:49px}
+  .cell{flex-direction:column;padding:3px}
+  .plot{min-height:230px}
 }
-.badge .led{width:6px;height:6px;border-radius:50%;background:currentColor;flex:0 0 6px}
-.badge.live{color:var(--ok);border-color:color-mix(in srgb,var(--ok) 34%,var(--line));background:var(--ok-wash)}
-.badge.sample{color:var(--warn);border-color:color-mix(in srgb,var(--warn) 34%,var(--line));background:var(--warn-wash)}
-.badge.error{color:var(--bad);border-color:color-mix(in srgb,var(--bad) 34%,var(--line));background:var(--bad-wash)}
-.badge.setup{color:var(--ink-3);border-style:dashed}
-.badge.plain{color:var(--cite);border-color:color-mix(in srgb,var(--cite) 30%,var(--line));background:var(--cite-wash)}
-.ghost{
-  min-height:36px;padding:0 11px;border:1px solid var(--line);border-radius:7px;background:var(--card);
-  font-size:12px;font-weight:650;color:var(--ink-2);white-space:nowrap
+@media (max-width:840px){
+  .workspace{display:flex;flex-direction:column}
+  #compactRegistry{display:flex;justify-content:center;gap:8px;background:var(--light);border-radius:8px;margin-top:16px;padding:10px 12px}
+  #registryBtn{display:none}
+  #compactRegistry:hover{background:var(--line)}
+  .week .cell{width:100%}
+  .wrap{max-width:750px;padding-inline:21px}
+  .workspace>section{padding:23px 0}
+  #trendSection,#calendarSection,#botSection,#verifySection{border-right:0;padding-inline:0}
+  #calendarSection{order:1}
+  #botSection{order:2}
+  #verifySection{order:3}
+  #groupTable button{font-size:14px;gap:8px}
+  #groupTable .spark{width:34px;height:17px}
+  .mast{padding:24px 0 12px}
+  .plot{min-height:204px}
+  .number{margin:4px 0}
+  .basis{display:grid;text-align:right;gap:3px}
+  #verGrid{grid-template-columns:124px 1fr}
+  .day .pair i{height:7px;width:7px}
+  .titles{flex-wrap:wrap}
 }
-.ghost:hover{border-color:var(--ink-4)}
-.ghost:disabled{opacity:.5;cursor:progress}
-.ghost.pri{background:var(--cite);border-color:var(--cite);color:#fff}
-@media (prefers-color-scheme: dark){.ghost.pri{color:#06201c}}
-
-.banner{
-  display:flex;gap:9px;align-items:flex-start;padding:11px 12px;border-radius:var(--r);
-  border:1px solid var(--line);background:var(--card);font-size:12px;line-height:1.5;color:var(--ink-2);margin-bottom:12px
+@media (max-width:650px){
+  .wrap{padding-inline:18px}
+  .top{min-height:62px;gap:8px}
+  .brand{gap:7px}
+  .brand strong{font-size:18px}
+  .brand svg{width:25px;height:25px}
+  .brand .slash{display:none}
+  .brand h1{font-size:12px;max-width:26vw;line-height:1.25}
+  .top-actions{gap:5px;font-size:12px;min-width:0;max-width:100%}
+  #switcher,#modeLiveBtn{max-width:100%}
+  .top-actions button{padding:6px 9px;min-height:34px;border-radius:8px}
+  .top-actions .solid{gap:4px}
+  .titles,.timebar{width:100%;justify-content:space-between;gap:8px}
+  .scenario{font-size:12px;padding-left:9px;padding-right:5px;gap:3px}
+  .timebar{font-size:12px;flex-wrap:wrap}
+  #periods button{padding:5px 11px}
+  #groupTable .spark{display:none}
+  #groupTable button{font-size:13px;white-space:nowrap;min-height:42px;padding:8px 0 13px}
+  .workspace>section{padding-block:19px}
+  .reading{gap:3px}
+  .basis{display:flex;text-align:left;align-items:baseline;gap:5px 9px;font-size:12px}
+  .basis strong{font-size:13px;font-weight:610}
+  .caption{font-size:14px}
+  #heroVisits{font-size:48px}
+  #heroPrev{font-size:12px;margin-left:6px}
+  #unit{font-size:15px;margin-bottom:5px}
+  .plot{min-height:160px;margin:23px 15px 39px 31px}
+  .dt,.rule span{font-size:11px}
+  .rule span{right:calc(100% + 8px)}
+  .dt{bottom:-24px}
+  .legend{font-size:11px;gap:8px 10px}
+  .legend i{height:11px;width:11px}
+  #heroSide{font-size:11px}
+  #botHint{max-width:53%}
+  .heading{margin-bottom:13px}
+  h3{font-size:17px}
+  .week{gap:4px;grid-template-columns:repeat(7,minmax(0,1fr))}
+  .weekLabel{display:none}
+  .cell{padding:3px;align-items:center;justify-content:center;gap:0;line-height:1.35}
+  .cell span{font-size:10px}
+  .cell b{font-size:13px}
+  #calLegend{margin-top:11px}
+  .bot{min-height:48px}
+  .more>summary{font-size:14px}
+  .receipt,.audit,.bench{padding:14px}
+  dialog{inset:auto 0 0;height:auto;max-height:83dvh;border-radius:20px 20px 0 0;width:100%;padding:18px 22px calc(27px + env(safe-area-inset-bottom))}
+  #inspectTitle{margin-top:12px}
 }
-.banner .tag{font-family:var(--mono);font-size:9.5px;font-weight:700;letter-spacing:.1em;text-transform:uppercase;padding:2px 5px;border-radius:4px;flex:0 0 auto;margin-top:1px}
-.banner.sample{border-color:color-mix(in srgb,var(--warn) 34%,var(--line));background:var(--warn-wash)}
-.banner.sample .tag{background:var(--warn);color:var(--card)}
-.banner.error{border-color:color-mix(in srgb,var(--bad) 34%,var(--line));background:var(--bad-wash)}
-.banner.error .tag{background:var(--bad);color:#fff}
-.banner.setup{border-color:var(--line);background:var(--sunk)}
-.banner.setup .tag{background:var(--ink-2);color:var(--card)}
-
-/* ── Source switch (Sample / Live) ─────────────────────── */
-.sourcebar{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin:0 2px 12px}
-.seg{display:inline-flex;border:1px solid var(--line);border-radius:7px;background:var(--card);overflow:hidden}
-.seg button{min-height:32px;padding:0 11px;font-family:var(--mono);font-size:11px;font-weight:700;color:var(--ink-3);white-space:nowrap}
-.seg button+button{border-left:1px solid var(--line)}
-.seg button[aria-pressed="true"]{background:var(--cite);color:#fff}
-@media (prefers-color-scheme: dark){.seg button[aria-pressed="true"]{color:#06201c}}
-.seg button:disabled{opacity:.45;cursor:not-allowed}
-.sourcenote{font-size:11px;color:var(--ink-4);line-height:1.45;min-width:0}
-.sourcebar .ghost{margin-left:auto;min-height:32px;font-size:11px}
-.chk{display:flex;align-items:center;gap:7px;font-size:11.5px;color:var(--ink-2);line-height:1.4}
-.chk input{flex:0 0 auto;width:15px;height:15px;margin:0}
-
-/* ── Cards ────────────────────────────────────────────── */
-section{margin-top:14px}
-.card{background:var(--card);border:1px solid var(--line);border-radius:var(--r);box-shadow:var(--shadow)}
-.sec-head{display:flex;align-items:baseline;justify-content:space-between;gap:8px;margin:0 2px 6px;flex-wrap:wrap}
-.sec-head h2{font-size:13px;font-weight:780;letter-spacing:-.02em}
-.sec-head .hint{font-size:10.5px;color:var(--ink-4);font-weight:600}
-.flag{
-  display:inline-flex;align-items:center;font-family:var(--mono);font-size:9px;font-weight:700;letter-spacing:.08em;
-  text-transform:uppercase;color:var(--warn);background:var(--warn-wash);border:1px solid color-mix(in srgb,var(--warn) 36%,var(--line));
-  padding:2px 5px;border-radius:4px;white-space:nowrap;margin-left:6px
+@media (max-width:370px){
+  .wrap{padding-inline:13px}
+  #groupTable button{font-size:12px}
+  #periods button{padding-inline:8px}
+  .brand h1{max-width:18vw}
+  #verGrid{grid-template-columns:102px 1fr}
 }
-
-/* ── Headline ─────────────────────────────────────────── */
-.hero{padding:14px;display:grid;gap:14px;background:
-  radial-gradient(120% 140% at 0% 0%,var(--cite-wash),transparent 60%),var(--card)}
-@media (min-width:720px){.hero{grid-template-columns:minmax(0,1fr) 258px;align-items:start;column-gap:20px}}
-.hero .kicker{font-family:var(--mono);font-size:10px;font-weight:700;letter-spacing:.14em;text-transform:uppercase;color:var(--cite)}
-.big{display:flex;align-items:baseline;gap:6px;margin-top:4px}
-.big b{font-family:var(--mono);font-size:46px;line-height:1;font-weight:700;letter-spacing:-.05em}
-.big small{font-size:12px;font-weight:650;color:var(--ink-3)}
-.hero-sub{font-size:12px;color:var(--ink-3);margin-top:6px;line-height:1.5;max-width:46ch}
-.vergrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px 10px;margin-top:12px;padding-top:11px;border-top:1px dashed var(--line)}
-.vergrid div{min-width:0}
-.vergrid .k{font-family:var(--mono);font-size:9px;letter-spacing:.1em;text-transform:uppercase;color:var(--ink-4)}
-.vergrid .v{font-family:var(--mono);font-size:16px;font-weight:700;margin-top:1px}
-.vergrid .v.zero{color:var(--ink-4)}
-.hero-side{border:1px solid var(--line-2);border-radius:8px;background:var(--sunk);padding:10px 11px;min-width:0}
-.hero-side .rowline{display:flex;justify-content:space-between;gap:10px;align-items:baseline;padding:5px 0;border-bottom:1px solid var(--line-2);font-size:11.5px;color:var(--ink-2)}
-.hero-side .rowline:last-child{border-bottom:0}
-.hero-side .rowline b{font-family:var(--mono);font-size:13px;font-weight:700}
-.hero-side .rowline .lbl{display:flex;align-items:center;gap:5px;min-width:0}
-.hero-side .rowline .lbl i{width:7px;height:7px;border-radius:2px;flex:0 0 7px;background:var(--search)}
-.hero-side .rowline.cite .lbl i{background:var(--cite)}
-.hero-side .rowline.train .lbl i{background:var(--train)}
-.note{font-size:10.5px;color:var(--ink-4);line-height:1.5;margin-top:10px;padding-top:9px;border-top:1px dashed var(--line)}
-
-/* ── Purpose table ────────────────────────────────────── */
-.gtable{display:block}
-.grow{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px 10px;padding:10px 12px;border-bottom:1px solid var(--line-2)}
-.grow:last-child{border-bottom:0}
-.grow .name{display:flex;align-items:center;gap:6px;font-size:12.5px;font-weight:700;min-width:0}
-.grow .name i{width:8px;height:8px;border-radius:2px;flex:0 0 8px;background:var(--search)}
-.grow.cite .name i{background:var(--cite)}
-.grow.train .name i{background:var(--train)}
-.grow .num{font-family:var(--mono);font-size:16px;font-weight:700;text-align:right;white-space:nowrap}
-.grow .num small{font-size:10px;font-weight:600;color:var(--ink-4);margin-left:3px}
-.grow .gbar{grid-column:1/-1;height:6px;margin-top:6px;background:var(--line-2);border-radius:3px;overflow:hidden}
-.grow .gbar i{display:block;height:100%;min-width:3px;border-radius:3px;background:linear-gradient(90deg,#6b7280,#9aa3ae)}
-.grow.cite .gbar i{background:linear-gradient(90deg,var(--bar-cite-2),var(--bar-cite-1))}
-.grow.train .gbar i{background:linear-gradient(90deg,var(--bar-train-2),var(--bar-train-1))}
-.grow.mute .gbar i{background:repeating-linear-gradient(135deg,var(--ink-4) 0 3px,var(--line-2) 3px 6px)}
-.grow .meta{grid-column:1/-1;display:flex;flex-wrap:wrap;gap:4px;margin-top:6px}
-.chip{display:inline-flex;align-items:center;gap:3px;font-family:var(--mono);font-size:9.5px;font-weight:600;padding:2px 5px;border-radius:4px;border:1px solid var(--line-2);background:var(--sunk);color:var(--ink-3);white-space:nowrap}
-.chip b{font-weight:700;color:var(--ink-2)}
-.chip.on{color:var(--ok);border-color:color-mix(in srgb,var(--ok) 26%,var(--line));background:var(--ok-wash)}
-.chip.off{color:var(--warn);border-color:color-mix(in srgb,var(--warn) 26%,var(--line));background:var(--warn-wash)}
-.chip.dash{border-style:dashed}
-
-/* ── Bot list ─────────────────────────────────────────── */
-.blist{display:block}
-.sprite{position:absolute;width:0;height:0;overflow:hidden}
-.brow{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:3px 10px;padding:9px 12px;border-bottom:1px solid var(--line-2);align-items:center}
-.brow .bwho{display:flex;align-items:flex-start;gap:9px;min-width:0}
-.brow .bwho .blogo{margin-top:.5px} /* 18px mark centred on the 12.5px name line, not on the two-line block */
-.brow .bwho-t{min-width:0}
-.blogo{width:18px;height:18px;flex:0 0 18px;display:block;color:var(--ink)}
-.brow:last-child{border-bottom:0}
-.brow .bname{font-family:var(--mono);font-size:12.5px;font-weight:700;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.brow .bmeta{font-size:10.5px;color:var(--ink-4);margin-top:1px;display:flex;gap:5px;align-items:center;flex-wrap:wrap}
-.gtag{font-family:var(--mono);font-size:9px;font-weight:700;letter-spacing:.04em;padding:1px 4px;border-radius:3px;border:1px solid var(--line-2);color:var(--ink-3);background:var(--sunk);white-space:nowrap}
-.gtag.cite{color:var(--cite);border-color:color-mix(in srgb,var(--cite) 26%,var(--line));background:var(--cite-wash)}
-.gtag.train{color:var(--train);border-color:color-mix(in srgb,var(--train) 26%,var(--line));background:var(--train-wash)}
-.brow .bnum{font-family:var(--mono);font-size:15px;font-weight:700;text-align:right;white-space:nowrap}
-.brow .bnum small{font-size:10px;font-weight:600;color:var(--ink-4);margin-left:2px}
-.brow .bar{grid-column:1/-1;height:6px;background:var(--line-2);border-radius:3px;overflow:hidden;margin-top:5px}
-.brow .bar i{display:block;height:100%;min-width:3px;border-radius:3px;background:linear-gradient(90deg,var(--bar-cite-2),var(--bar-cite-1))}
-.brow.train .bar i{background:linear-gradient(90deg,var(--bar-train-2),var(--bar-train-1))}
-.brow.search .bar i{background:linear-gradient(90deg,#5b6470,#9aa3ae)}
-.brow.faint .bar i{background:repeating-linear-gradient(135deg,var(--ink-4) 0 3px,var(--line-2) 3px 6px)}
-.brow{transition:background .12s ease}
-.brow:hover{background:color-mix(in srgb,var(--sunk) 70%,transparent)}
-.emptyline{padding:14px 12px;font-size:12px;color:var(--ink-3);line-height:1.55}
-
-/* ── 7-day bars ───────────────────────────────────────── */
-.chart{padding:12px 12px 10px}
-.legend{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:10px}
-.legend span{display:inline-flex;align-items:center;gap:5px;font-size:10.5px;font-weight:600;color:var(--ink-3)}
-.legend i{width:9px;height:9px;border-radius:2px;flex:0 0 9px;background:linear-gradient(180deg,var(--bar-cite-1),var(--bar-cite-2))}
-.legend i.train{background:linear-gradient(180deg,var(--bar-train-1),var(--bar-train-2))}
-.legend i.void{background-image:repeating-linear-gradient(135deg,var(--ink-4) 0 3px,transparent 3px 6px);background-color:transparent}
-.legend i.pre{background:var(--line-2)}
-.legend .scale{margin-left:auto;font-family:var(--mono);font-size:9.5px;font-weight:600;letter-spacing:.02em;color:var(--ink-4)}
-.plot{display:flex;align-items:flex-end;gap:6px;height:152px;padding:26px 2px 0;border-bottom:1px solid var(--line);position:relative;
-  background-image:repeating-linear-gradient(to top,var(--line-2) 0 1px,transparent 1px calc(100% / 3));background-position:0 0}
-.day{flex:1 1 0;min-width:0;display:flex;flex-direction:column;justify-content:flex-end;gap:2px;height:100%;position:relative}
-.day .pair{display:flex;align-items:flex-end;gap:4px;height:100%;justify-content:center}
-.day .pair i{position:relative;display:block;width:min(44%,22px);min-height:3px;border-radius:3px 3px 0 0;
-  background:linear-gradient(180deg,var(--bar-cite-1),var(--bar-cite-2));transition:filter .12s ease}
-.day .pair i.train{background:linear-gradient(180deg,var(--bar-train-1),var(--bar-train-2))}
-.day .pair i.void{background-image:repeating-linear-gradient(135deg,var(--line) 0 3px,transparent 3px 6px);border-radius:2px}
-.day .pair i .v{position:absolute;bottom:100%;left:50%;transform:translateX(-50%);margin-bottom:2px;padding:0 2px;
-  background:var(--card);border-radius:2px;font-family:var(--mono);font-size:9px;line-height:1.1;font-weight:700;color:var(--bar-label);white-space:nowrap}
-.day .pair i.train .v{color:var(--ink-3)}
-.day:hover .pair i{filter:saturate(1.2) brightness(1.06)}
-.day:hover .dt{color:var(--ink-2);font-weight:700}
-.day .dt{position:absolute;bottom:-17px;left:0;right:0;text-align:center;font-family:var(--mono);font-size:9px;color:var(--ink-4);white-space:nowrap;overflow:hidden}
-.day{cursor:pointer;-webkit-tap-highlight-color:transparent}
-.day:focus-visible{outline:2px solid var(--cite);outline-offset:1px;border-radius:4px}
-.day.sel{background:transparent}
-.day.sel .pair{outline:1.5px dashed var(--cite);outline-offset:3px;border-radius:6px}
-.day.sel .dt{color:var(--cite);font-weight:800}
-.day.pre .dt{color:var(--ink-4);font-weight:600}
-.day .pair i.pre{height:2px!important;min-height:2px;border-radius:1px;background:var(--line-2)}
-.day.unconfirmed .dt{color:var(--warn);font-weight:700}
-.daydetail{margin-top:24px;padding:10px 11px;border:1px solid var(--line);border-radius:8px;background:var(--sunk);font-size:11.5px;line-height:1.6;color:var(--ink-2)}
-.daydetail .dh{display:flex;justify-content:space-between;gap:8px;align-items:baseline;font-weight:700;color:var(--ink);margin-bottom:3px}
-.daydetail .dh button{font-size:10.5px;color:var(--ink-3);font-weight:600}
-details.adv{margin-top:8px}
-details.adv>summary{cursor:pointer;font-size:11px;color:var(--ink-3);font-weight:600}
-@media (max-width:430px){.plot{height:136px;gap:3px}.day .pair i{width:44%}.day .pair i .v{font-size:8px}.legend .scale{width:100%;margin-left:0}}
-.xaxis{height:16px}
-.chart .cnote{font-size:10.5px;color:var(--ink-4);line-height:1.5;margin-top:20px;padding-top:8px;border-top:1px dashed var(--line)}
-.chart .cnotes{margin-top:20px;padding-top:8px;border-top:1px dashed var(--line);display:grid;gap:6px}
-.chart .cnotes .cnote{margin:0;padding:0;border:0}
-
-/* ── Receipt ──────────────────────────────────────────── */
-.receipt{
-  background:var(--card);color:var(--ink);border:1px solid var(--line);border-radius:6px;padding:16px 16px 14px;
-  font-family:var(--mono);font-size:11.5px;line-height:1.65;letter-spacing:-.01em;
-  box-shadow:var(--shadow);position:relative;overflow:hidden
+@media (prefers-reduced-motion: reduce){
+  *,*::before,*::after{animation:none!important;transition:none!important}
 }
-.receipt h3{font-family:var(--sans);font-size:13px;font-weight:800;letter-spacing:-.02em;margin-bottom:2px}
-.receipt .rsub{font-size:10px;color:var(--ink-3);margin-bottom:10px}
-.receipt .rline{display:flex;justify-content:space-between;gap:12px;padding:2px 0}
-.receipt .rline span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.receipt .rline b{font-weight:700;text-align:right}
-.receipt hr{border:0;border-top:1px dashed var(--line);margin:9px 0}
-.receipt .rhead{font-size:10px;letter-spacing:.1em;text-transform:uppercase;color:var(--ink-4);margin-bottom:3px}
-.receipt .total{display:flex;justify-content:space-between;font-size:13px;font-weight:700;padding:3px 0}
-.receipt .fine{font-size:10px;color:var(--ink-3);line-height:1.6;margin-top:10px;padding-top:8px;border-top:1px dashed var(--line)}
-.receipt textarea{
-  width:100%;min-height:220px;margin-top:10px;border:1px solid var(--line);border-radius:5px;background:var(--paper);
-  color:var(--ink);font-family:var(--mono);font-size:11px;line-height:1.6;padding:9px;resize:vertical
-}
-.receipt-actions{display:flex;gap:6px;flex-wrap:wrap;margin-top:9px}
-.receipt-actions .ghost:not(.pri){background:var(--card)}
-.receipt-actions .msg{font-size:11px;color:var(--ok);align-self:center;font-weight:650}
-
-/* ── Setup · errors ───────────────────────────────────── */
-.setup-panel{padding:14px;display:grid;gap:10px}
-.setup-panel h2{font-size:14px;font-weight:780;letter-spacing:-.02em}
-.setup-panel p{font-size:12px;color:var(--ink-2);line-height:1.6}
-.setup-panel ol{padding-left:18px;list-style:decimal;font-size:12px;color:var(--ink-2);line-height:1.7}
-.setup-panel code{font-family:var(--mono);font-size:11px;background:var(--sunk);border:1px solid var(--line-2);border-radius:4px;padding:1px 4px;overflow-wrap:anywhere}
-.tokenrow{display:flex;gap:6px;flex-wrap:wrap;align-items:center}
-.tokenrow input{
-  flex:1 1 200px;min-width:0;min-height:38px;padding:0 10px;border:1px solid var(--line);border-radius:7px;
-  background:var(--paper);font-family:var(--mono);font-size:12px
-}
-.setup-panel .hintline{font-size:10.5px;color:var(--ink-4);line-height:1.5}
-.errbox{padding:12px;display:grid;gap:6px}
-.errbox .code{font-family:var(--mono);font-size:10px;color:var(--ink-4);letter-spacing:.06em;text-transform:uppercase}
-.errbox h2{font-size:13.5px;font-weight:780}
-.errbox p{font-size:12px;color:var(--ink-2);line-height:1.6}
-
-.hero-prev{font-size:11.5px;color:var(--ink-4);margin-top:6px}
-.audit{padding:4px 14px}
-.arow{display:flex;justify-content:space-between;gap:12px;padding:11px 0;border-bottom:1px solid var(--line-2);align-items:flex-start}
-.arow:last-child{border-bottom:0}
-.arow b{font-size:12.5px}
-.arow p{font-size:11.5px;color:var(--ink-3);line-height:1.55;margin:3px 0 0}
-.astate{font-family:var(--mono);font-size:10px;font-weight:700;color:var(--ink-3);background:var(--sunk);border:1px solid var(--line-2);border-radius:4px;padding:3px 6px;white-space:nowrap;flex:0 0 auto}
-.bench{padding:14px}
-.bench p{font-size:12px;color:var(--ink-2);line-height:1.6;margin:0 0 10px}
-.notprove{font-size:11px;color:var(--ink-4);line-height:1.6;margin:8px 2px 0}
-footer{margin-top:18px;padding-top:12px;border-top:1px solid var(--line);font-size:10.5px;color:var(--ink-4);line-height:1.6}
-footer b{color:var(--ink-3)}
-@media print{
-  body{background:#fff}
-  .top-actions,.receipt-actions,footer,.banner,.setup-panel{display:none!important}
-  .card{box-shadow:none;border-color:#ccc}
-  .receipt{box-shadow:none}
-}
+@media print{.top-actions,.receipt-actions,.setup-panel{display:none}}
 </style>
 </head>
 <body>
@@ -341,38 +301,33 @@ footer b{color:var(--ink-3)}
      Marks belong to their owners and identify the service; they are not an endorsement. -->
 <svg class="sprite" aria-hidden="true" focusable="false" width="0" height="0"><symbol id="lg-openai" viewBox="0 0 24 24"><path fill="currentColor" d="M22.2819 9.8211a5.9847 5.9847 0 0 0-.5157-4.9108 6.0462 6.0462 0 0 0-6.5098-2.9A6.0651 6.0651 0 0 0 4.9807 4.1818a5.9847 5.9847 0 0 0-3.9977 2.9 6.0462 6.0462 0 0 0 .7427 7.0966 5.98 5.98 0 0 0 .511 4.9107 6.051 6.051 0 0 0 6.5146 2.9001A5.9847 5.9847 0 0 0 13.2599 24a6.0557 6.0557 0 0 0 5.7718-4.2058 5.9894 5.9894 0 0 0 3.9977-2.9001 6.0557 6.0557 0 0 0-.7475-7.0729zm-9.022 12.6081a4.4755 4.4755 0 0 1-2.8764-1.0408l.1419-.0804 4.7783-2.7582a.7948.7948 0 0 0 .3927-.6813v-6.7369l2.02 1.1686a.071.071 0 0 1 .038.052v5.5826a4.504 4.504 0 0 1-4.4945 4.4944zm-9.6607-4.1254a4.4708 4.4708 0 0 1-.5346-3.0137l.142.0852 4.783 2.7582a.7712.7712 0 0 0 .7806 0l5.8428-3.3685v2.3324a.0804.0804 0 0 1-.0332.0615L9.74 19.9502a4.4992 4.4992 0 0 1-6.1408-1.6464zM2.3408 7.8956a4.485 4.485 0 0 1 2.3655-1.9728V11.6a.7664.7664 0 0 0 .3879.6765l5.8144 3.3543-2.0201 1.1685a.0757.0757 0 0 1-.071 0l-4.8303-2.7865A4.504 4.504 0 0 1 2.3408 7.872zm16.5963 3.8558L13.1038 8.364 15.1192 7.2a.0757.0757 0 0 1 .071 0l4.8303 2.7913a4.4944 4.4944 0 0 1-.6765 8.1042v-5.6772a.79.79 0 0 0-.407-.667zm2.0107-3.0231l-.142-.0852-4.7735-2.7818a.7759.7759 0 0 0-.7854 0L9.409 9.2297V6.8974a.0662.0662 0 0 1 .0284-.0615l4.8303-2.7866a4.4992 4.4992 0 0 1 6.6802 4.66zM8.3065 12.863l-2.02-1.1638a.0804.0804 0 0 1-.038-.0567V6.0742a4.4992 4.4992 0 0 1 7.3757-3.4537l-.142.0805L8.704 5.459a.7948.7948 0 0 0-.3927.6813zm1.0976-2.3654l2.602-1.4998 2.6069 1.4998v2.9994l-2.5974 1.4997-2.6067-1.4997Z"/></symbol><symbol id="lg-claude" viewBox="0 0 24 24"><path fill="#D97757" d="m4.7144 15.9555 4.7174-2.6471.079-.2307-.079-.1275h-.2307l-.7893-.0486-2.6956-.0729-2.3375-.0971-2.2646-.1214-.5707-.1215-.5343-.7042.0546-.3522.4797-.3218.686.0608 1.5179.1032 2.2767.1578 1.6514.0972 2.4468.255h.3886l.0546-.1579-.1336-.0971-.1032-.0972L6.973 9.8356l-2.55-1.6879-1.3356-.9714-.7225-.4918-.3643-.4614-.1578-1.0078.6557-.7225.8803.0607.2246.0607.8925.686 1.9064 1.4754 2.4893 1.8336.3643.3035.1457-.1032.0182-.0728-.164-.2733-1.3539-2.4467-1.445-2.4893-.6435-1.032-.17-.6194c-.0607-.255-.1032-.4674-.1032-.7285L6.287.1335 6.6997 0l.9957.1336.419.3642.6192 1.4147 1.0018 2.2282 1.5543 3.0296.4553.8985.2429.8318.091.255h.1579v-.1457l.1275-1.706.2368-2.0947.2307-2.6957.0789-.7589.3764-.9107.7468-.4918.5828.2793.4797.686-.0668.4433-.2853 1.8517-.5586 2.9021-.3643 1.9429h.2125l.2429-.2429.9835-1.3053 1.6514-2.0643.7286-.8196.85-.9046.5464-.4311h1.0321l.759 1.1293-.34 1.1657-1.0625 1.3478-.8804 1.1414-1.2628 1.7-.7893 1.36.0729.1093.1882-.0183 2.8535-.607 1.5421-.2794 1.8396-.3157.8318.3886.091.3946-.3278.8075-1.967.4857-2.3072.4614-3.4364.8136-.0425.0304.0486.0607 1.5482.1457.6618.0364h1.621l3.0175.2247.7892.522.4736.6376-.079.4857-1.2142.6193-1.6393-.3886-3.825-.9107-1.3113-.3279h-.1822v.1093l1.0929 1.0686 2.0035 1.8092 2.5075 2.3314.1275.5768-.3218.4554-.34-.0486-2.2039-1.6575-.85-.7468-1.9246-1.621h-.1275v.17l.4432.6496 2.3436 3.5214.1214 1.0807-.17.3521-.6071.2125-.6679-.1214-1.3721-1.9246L14.38 17.959l-1.1414-1.9428-.1397.079-.674 7.2552-.3156.3703-.7286.2793-.6071-.4614-.3218-.7468.3218-1.4753.3886-1.9246.3157-1.53.2853-1.9004.17-.6314-.0121-.0425-.1397.0182-1.4328 1.9672-2.1796 2.9446-1.7243 1.8456-.4128.164-.7164-.3704.0667-.6618.4008-.5889 2.386-3.0357 1.4389-1.882.929-1.0868-.0062-.1579h-.0546l-6.3385 4.1164-1.1293.1457-.4857-.4554.0608-.7467.2307-.2429 1.9064-1.3114Z"/></symbol><symbol id="lg-perplexity" viewBox="0 0 24 24"><path fill="#20808D" d="M22.3977 7.0896h-2.3106V.0676l-7.5094 6.3542V.1577h-1.1554v6.1966L4.4904 0v7.0896H1.6023v10.3976h2.8882V24l6.932-6.3591v6.2005h1.1554v-6.0469l6.9318 6.1807v-6.4879h2.8882V7.0896zm-3.4657-4.531v4.531h-5.355l5.355-4.531zm-13.2862.0676 4.8691 4.4634H5.6458V2.6262zM2.7576 16.332V8.245h7.8476l-6.1149 6.1147v1.9723H2.7576zm2.8882 5.0404v-3.8852h.0001v-2.6488l5.7763-5.7764v7.0111l-5.7764 5.2993zm12.7086.0248-5.7766-5.1509V9.0618l5.7766 5.7766v6.5588zm2.8882-5.0652h-1.733v-1.9723L13.3948 8.245h7.8478v8.087z"/></symbol><symbol id="lg-google" viewBox="0 0 24 24"><path fill="#4285F4" d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92c-.26 1.37-1.04 2.53-2.21 3.31v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.09z"/><path fill="#34A853" d="M12 23c2.97 0 5.46-.98 7.28-2.66l-3.57-2.77c-.98.66-2.23 1.06-3.71 1.06-2.86 0-5.29-1.93-6.16-4.53H2.18v2.84C3.99 20.53 7.7 23 12 23z"/><path fill="#FBBC05" d="M5.84 14.09c-.22-.66-.35-1.36-.35-2.09s.13-1.43.35-2.09V7.07H2.18C1.43 8.55 1 10.22 1 12s.43 3.45 1.18 4.93l2.85-2.22.81-.62z"/><path fill="#EA4335" d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1 7.7 1 3.99 3.47 2.18 7.07l3.66 2.84c.87-2.6 3.3-4.53 6.16-4.53z"/></symbol><symbol id="lg-bing" viewBox="0 0 24 24"><rect x="2.5" y="2.5" width="8.6" height="8.6" fill="#F25022"/><rect x="12.9" y="2.5" width="8.6" height="8.6" fill="#7FBA00"/><rect x="2.5" y="12.9" width="8.6" height="8.6" fill="#00A4EF"/><rect x="12.9" y="12.9" width="8.6" height="8.6" fill="#FFB900"/></symbol><symbol id="lg-naver" viewBox="0 0 24 24"><path fill="#03C75A" d="M16.273 12.845 7.376 0H0v24h7.726V11.156L16.624 24H24V0h-7.727v12.845Z"/></symbol><symbol id="lg-meta" viewBox="0 0 24 24"><path fill="#0668E1" d="M6.915 4.03c-1.968 0-3.683 1.28-4.871 3.113C.704 9.208 0 11.883 0 14.449c0 .706.07 1.369.21 1.973a6.624 6.624 0 0 0 .265.86 5.297 5.297 0 0 0 .371.761c.696 1.159 1.818 1.927 3.593 1.927 1.497 0 2.633-.671 3.965-2.444.76-1.012 1.144-1.626 2.663-4.32l.756-1.339.186-.325c.061.1.121.196.183.3l2.152 3.595c.724 1.21 1.665 2.556 2.47 3.314 1.046.987 1.992 1.22 3.06 1.22 1.075 0 1.876-.355 2.455-.843a3.743 3.743 0 0 0 .81-.973c.542-.939.861-2.127.861-3.745 0-2.72-.681-5.357-2.084-7.45-1.282-1.912-2.957-2.93-4.716-2.93-1.047 0-2.088.467-3.053 1.308-.652.57-1.257 1.29-1.82 2.05-.69-.875-1.335-1.547-1.958-2.056-1.182-.966-2.315-1.303-3.454-1.303zm10.16 2.053c1.147 0 2.188.758 2.992 1.999 1.132 1.748 1.647 4.195 1.647 6.4 0 1.548-.368 2.9-1.839 2.9-.58 0-1.027-.23-1.664-1.004-.496-.601-1.343-1.878-2.832-4.358l-.617-1.028a44.908 44.908 0 0 0-1.255-1.98c.07-.109.141-.224.211-.327 1.12-1.667 2.118-2.602 3.358-2.602zm-10.201.553c1.265 0 2.058.791 2.675 1.446.307.327.737.871 1.234 1.579l-1.02 1.566c-.757 1.163-1.882 3.017-2.837 4.338-1.191 1.649-1.81 1.817-2.486 1.817-.524 0-1.038-.237-1.383-.794-.263-.426-.464-1.13-.464-2.046 0-2.221.63-4.535 1.66-6.088.454-.687.964-1.226 1.533-1.533a2.264 2.264 0 0 1 1.088-.285z"/></symbol><symbol id="lg-mistral" viewBox="0 0 24 24"><path fill="#FA520F" d="M17.143 3.429v3.428h-3.429v3.429h-3.428V6.857H6.857V3.43H3.43v13.714H0v3.428h10.286v-3.428H6.857v-3.429h3.429v3.429h3.429v-3.429h3.428v3.429h-3.428v3.428H24v-3.428h-3.43V3.429z"/></symbol><symbol id="lg-apple" viewBox="0 0 24 24"><path fill="currentColor" d="M12.152 6.896c-.948 0-2.415-1.078-3.96-1.04-2.04.027-3.91 1.183-4.961 3.014-2.117 3.675-.546 9.103 1.519 12.09 1.013 1.454 2.208 3.09 3.792 3.039 1.52-.065 2.09-.987 3.935-.987 1.831 0 2.35.987 3.96.948 1.637-.026 2.676-1.48 3.676-2.948 1.156-1.688 1.636-3.325 1.662-3.415-.039-.013-3.182-1.221-3.22-4.857-.026-3.04 2.48-4.494 2.597-4.559-1.429-2.09-3.623-2.324-4.39-2.376-2-.156-3.675 1.09-4.61 1.09zM15.53 3.83c.843-1.012 1.4-2.427 1.245-3.83-1.207.052-2.662.805-3.532 1.818-.78.896-1.454 2.338-1.273 3.714 1.338.104 2.715-.688 3.559-1.701"/></symbol><symbol id="lg-cohere" viewBox="0 0 24 24"><rect x="1.6" y="1.6" width="20.8" height="20.8" rx="6" fill="#FF7759" stroke="rgba(128,128,128,.35)" stroke-width=".9"/><text x="12" y="12.4" text-anchor="middle" dominant-baseline="central" font-family="ui-sans-serif,system-ui,-apple-system,'Segoe UI',Roboto,Arial,sans-serif" font-size="13" font-weight="800" letter-spacing="-0.6" fill="#fff">C</text></symbol><symbol id="lg-ai2" viewBox="0 0 24 24"><rect x="1.6" y="1.6" width="20.8" height="20.8" rx="6" fill="#123B5C" stroke="rgba(128,128,128,.35)" stroke-width=".9"/><text x="12" y="12.2" text-anchor="middle" dominant-baseline="central" font-family="ui-sans-serif,system-ui,-apple-system,'Segoe UI',Roboto,Arial,sans-serif" font-size="9.2" font-weight="800" letter-spacing="-0.6" fill="#fff">AI2</text></symbol><symbol id="lg-commoncrawl" viewBox="0 0 24 24"><rect x="1.6" y="1.6" width="20.8" height="20.8" rx="6" fill="#101033" stroke="rgba(128,128,128,.35)" stroke-width=".9"/><text x="12" y="12.3" text-anchor="middle" dominant-baseline="central" font-family="ui-sans-serif,system-ui,-apple-system,'Segoe UI',Roboto,Arial,sans-serif" font-size="10.6" font-weight="800" letter-spacing="-0.6" fill="#fff">CC</text></symbol><symbol id="lg-deepseek" viewBox="0 0 24 24"><path fill="#4D6BFE" d="M23.748 4.651c-.254-.124-.364.113-.512.233-.051.04-.094.09-.137.137-.372.397-.806.657-1.373.626-.829-.046-1.537.214-2.163.848-.133-.782-.575-1.248-1.247-1.548-.352-.155-.708-.311-.955-.65-.172-.24-.219-.509-.305-.774-.055-.16-.11-.323-.293-.35-.2-.031-.278.136-.356.276-.313.572-.434 1.202-.422 1.84.027 1.436.633 2.58 1.838 3.393.137.094.172.187.129.323-.082.28-.18.553-.266.833-.055.179-.137.218-.328.14a5.5 5.5 0 0 1-1.737-1.179c-.857-.828-1.631-1.743-2.597-2.46a12 12 0 0 0-.689-.47c-.985-.957.13-1.743.387-1.836.27-.098.094-.433-.778-.428-.872.003-1.67.295-2.687.685a3 3 0 0 1-.465.136 9.6 9.6 0 0 0-2.883-.101c-1.885.21-3.39 1.1-4.497 2.622C.082 8.776-.231 10.854.152 13.02c.403 2.284 1.568 4.175 3.36 5.653 1.857 1.533 3.997 2.284 6.438 2.14 1.482-.085 3.132-.284 4.994-1.86.47.234.962.328 1.78.398.629.058 1.235-.031 1.705-.129.735-.155.684-.836.418-.961-2.155-1.004-1.682-.595-2.112-.926 1.095-1.295 2.768-3.598 3.284-6.733.05-.346.115-.834.108-1.114-.004-.171.035-.238.23-.257a4.2 4.2 0 0 0 1.545-.475c1.397-.763 1.96-2.016 2.093-3.517.02-.23-.004-.467-.247-.588M11.58 18.168c-2.088-1.642-3.101-2.183-3.52-2.16-.39.024-.32.472-.234.763.09.288.207.487.371.74.114.167.192.416-.113.603-.673.416-1.842-.14-1.897-.168-1.361-.801-2.5-1.86-3.301-3.306-.775-1.393-1.225-2.888-1.299-4.482-.02-.385.094-.522.477-.592a4.7 4.7 0 0 1 1.53-.038c2.131.311 3.946 1.264 5.467 2.774.868.86 1.525 1.887 2.202 2.89.72 1.066 1.494 2.082 2.48 2.915.348.291.626.513.892.677-.802.09-2.14.109-3.055-.615zm1.001-6.44a.306.306 0 0 1 .415-.287.3.3 0 0 1 .113.074.3.3 0 0 1 .086.214c0 .17-.136.307-.308.307a.303.303 0 0 1-.306-.307m3.11 1.596c-.2.081-.4.151-.591.16a1.25 1.25 0 0 1-.798-.254c-.274-.23-.47-.358-.551-.758a1.7 1.7 0 0 1 .015-.588c.07-.327-.007-.537-.238-.727-.188-.156-.426-.199-.689-.199a.6.6 0 0 1-.254-.078.253.253 0 0 1-.114-.358 1 1 0 0 1 .192-.21c.356-.202.767-.136 1.146.016.352.144.618.408 1.001.782.392.451.462.576.685.915.176.264.336.536.446.848.066.194-.02.353-.25.45"/></symbol><symbol id="lg-bytedance" viewBox="0 0 24 24"><path fill="#3C8CFF" d="M19.8772 1.4685L24 2.5326v18.9426l-4.1228 1.0563V1.4685zm-13.3481 9.428l4.115 1.0641v8.9786l-4.115 1.0642v-11.107zM0 2.572l4.115 1.0642v16.7354L0 21.428V2.572zm17.4553 5.6205v11.107l-4.1228-1.0642V9.2568l4.1228-1.0642z"/></symbol><symbol id="lg-qwen" viewBox="0 0 24 24"><path fill="#6950EF" d="M23.919 14.545 20.817 9.17l1.47-2.544a.56.56 0 0 0 0-.566l-1.633-2.83a.57.57 0 0 0-.49-.283h-6.207L12.487.402a.57.57 0 0 0-.49-.284H8.732a.56.56 0 0 0-.49.284L5.139 5.775h-2.94a.56.56 0 0 0-.49.284L.077 8.887a.56.56 0 0 0 0 .567L3.18 14.83l-1.47 2.545a.56.56 0 0 0 0 .566l1.634 2.83a.57.57 0 0 0 .49.283h6.205l1.47 2.545a.57.57 0 0 0 .49.284h3.266a.57.57 0 0 0 .49-.284l3.104-5.375h2.94a.57.57 0 0 0 .49-.283l1.634-2.828a.55.55 0 0 0-.004-.568M8.733.686l1.634 2.828-1.634 2.828H21.8L20.164 9.17H7.425L5.63 6.06Zm1.306 19.801-6.205-.002 1.634-2.83h3.265L2.201 6.344h3.267q3.182 5.517 6.367 11.032zm10.124-5.66L18.53 12l-6.532 11.315-1.634-2.83c2.129-3.673 4.25-7.351 6.373-11.028h3.592l3.102 5.374z"/></symbol><symbol id="lg-xai" viewBox="0 0 24 24"><rect x="1.6" y="1.6" width="20.8" height="20.8" rx="6" fill="#141414" stroke="rgba(128,128,128,.35)" stroke-width=".9"/><text x="12" y="12.6" text-anchor="middle" dominant-baseline="central" font-family="ui-sans-serif,system-ui,-apple-system,'Segoe UI',Roboto,Arial,sans-serif" font-size="14" font-weight="800" letter-spacing="-0.6" fill="#fff">x</text></symbol><symbol id="lg-gemini" viewBox="0 0 24 24"><defs><linearGradient id="lg-gem-grad" x1="4" y1="2" x2="20" y2="22" gradientUnits="userSpaceOnUse"><stop stop-color="#4285F4"/><stop offset="1" stop-color="#8E75B2"/></linearGradient></defs><path fill="url(#lg-gem-grad)" d="M11.04 19.32Q12 21.51 12 24q0-2.49.93-4.68.96-2.19 2.58-3.81t3.81-2.55Q21.51 12 24 12q-2.49 0-4.68-.93a12.3 12.3 0 0 1-3.81-2.58 12.3 12.3 0 0 1-2.58-3.81Q12 2.49 12 0q0 2.49-.96 4.68-.93 2.19-2.55 3.81a12.3 12.3 0 0 1-3.81 2.58Q2.49 12 0 12q2.49 0 4.68.96 2.19.93 3.81 2.55t2.55 3.81"/></symbol><symbol id="lg-you" viewBox="0 0 24 24"><path fill="#5368EE" transform="translate(-2.12 0) scale(0.857)" d="M16.2936 0.5295C14.931 -0.1765 13.3081 -0.1765 11.9454 0.5295L2.53237 5.40803C0.976569 6.21398 0 7.81634 0 9.56151V18.5142C0 20.261 0.976569 21.8618 2.53237 22.6677L11.9454 27.5463C12.3683 27.7652 12.815 27.9159 13.273 28V21.619C13.273 17.897 10.238 14.8811 6.49607 14.8811H3.38926V13.1963H6.49607C10.2396 13.1963 13.273 10.1787 13.273 6.4583V3.36936H14.9676V6.4583C14.9676 10.1802 18.0027 13.1963 21.7445 13.1963H28.239V9.56151C28.239 7.8148 27.2625 6.21398 25.7066 5.40803L16.2936 0.5295ZM28.239 14.8811H21.7445C18.001 14.8811 14.9676 17.8986 14.9676 21.619V28C15.424 27.9175 15.8724 27.7652 16.2952 27.5463L25.7082 22.6677C27.264 21.8618 28.2406 20.2594 28.2406 18.5142V14.8795L28.239 14.8811Z"/></symbol><symbol id="lg-relay" viewBox="0 0 24 24"><rect x="1.6" y="1.6" width="20.8" height="20.8" rx="6" fill="#5B6470" stroke="rgba(128,128,128,.35)" stroke-width=".9"/><path d="M6 9h11m0 0-3-3m3 3-3 3M18 15H7m0 0 3-3m-3 3 3 3" fill="none" stroke="#fff" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></symbol><symbol id="lg-unknown" viewBox="0 0 24 24"><rect x="4" y="7.2" width="16" height="12" rx="3.4" fill="none" stroke="#6B7280" stroke-width="1.7"/><path d="M12 7.2V4.2" stroke="#6B7280" stroke-width="1.7" stroke-linecap="round"/><circle cx="12" cy="3.2" r="1.5" fill="#6B7280"/><circle cx="9.2" cy="13.2" r="1.35" fill="#6B7280"/><circle cx="14.8" cy="13.2" r="1.35" fill="#6B7280"/><path d="M2.6 11.6v3.2M21.4 11.6v3.2" stroke="#6B7280" stroke-width="1.7" stroke-linecap="round"/></symbol></svg>
 <div class="wrap">
-  <header class="top">
+  <header class="top" id="sourceBar">
     <div class="brand">
-      <div class="mark" aria-hidden="true">
-        <svg width="20" height="20" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round">
-          <circle cx="10" cy="10" r="7.2" opacity=".35"></circle>
-          <circle cx="10" cy="10" r="4" opacity=".55"></circle>
-          <path d="M10 10 L15.8 5.6" opacity=".9"></path>
-          <circle cx="10" cy="10" r="1.2" fill="currentColor" stroke="none"></circle>
-        </svg>
-      </div>
-      <div style="min-width:0">
-        <p class="eyebrow" data-i18n="eyebrow">AI bot visit log</p>
-        <h1 id="siteName">{{SITE_NAME}}</h1>
-        <p class="sub" id="siteSub">Receiver aggregates · separated by purpose</p>
-      </div>
+      <svg aria-hidden="true" viewBox="0 0 32 32" width="31" height="31" fill="currentColor">
+        <path d="M0 13 5 8v15l-5 5zm7-7 5-5v25l-5 5zm7 2 5-5v18l-5 5zm7 3 5-5v12l-5 5zm7 1 4-4v7l-4 4z"/>
+      </svg>
+      <strong>Bot Logger</strong>
+      <span class="slash">/</span>
+      <h1 id="siteName">{{SITE_NAME}}</h1>
+      <span id="siteSub" hidden></span>
     </div>
     <div class="top-actions">
-      <span class="badge plain" id="idChip" role="status" aria-live="polite" hidden><span id="idChipText"></span></span>
-      <span class="badge setup" id="stateBadge" role="status" aria-live="polite"><i class="led"></i><span id="stateBadgeText">Checking</span></span>
-      <button class="ghost" id="langBtn" type="button" aria-label="Switch language">한국어</button>
-      <button class="ghost" id="refreshBtn" type="button">Refresh</button>
+      <span id="stateBadge" role="status"><span id="stateBadgeText"></span></span>
+      <span id="sourceNote" class="sr"></span>
+      <span id="switcher">
+        <button type="button" id="modeSampleBtn" data-i18n="flag.sample">Sample</button>
+        <button type="button" id="modeLiveBtn">Live</button>
+      </span>
+      <button id="refreshBtn" type="button">Refresh</button>
+      <button id="connToggle" type="button" aria-controls="setupPanel" aria-expanded="false">Connection</button>
+      <button id="langBtn" type="button">한국어</button>
+      <button id="receiptBtn" class="solid" type="button" hidden>
+        <svg aria-hidden="true" width="16" height="16" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"><path d="M4 2h12v16l-3-2-3 2-3-2-3 2zM7 7h6M7 11h4"/></svg>
+        <span id="receiptLabel"></span>
+      </button>
     </div>
   </header>
-
-  <div class="sourcebar" id="sourceBar">
-    <div class="seg" role="group" aria-label="Data source">
-      <button type="button" id="modeSampleBtn" aria-pressed="true">Sample</button>
-      <button type="button" id="modeLiveBtn" aria-pressed="false" title="Connect a receiver address first">Live</button>
-    </div>
-    <span class="sourcenote" id="sourceNote">Sample values — not a real record</span>
-    <button class="ghost" id="connToggle" type="button" aria-expanded="false">Connection</button>
-  </div>
+  <span id="idChip" role="status" hidden><span id="idChipText"></span></span>
 
   <div class="banner setup" id="banner" hidden>
     <span class="tag" id="bannerTag">Notice</span>
@@ -414,41 +369,76 @@ footer b{color:var(--ink-3)}
     </div>
   </section>
 
-  <section class="card hero" id="heroPanel" hidden>
-    <div>
-      <span class="kicker"><span data-i18n="hero.kicker">Citation</span> <span class="flag" id="heroFlag" data-i18n="flag.sample" hidden>Sample</span></span>
-      <div class="big"><b id="heroVisits">0</b><small><span data-i18n="hero.visits">visits</span><span id="heroBots"></span></small></div>
-      <p class="hero-sub" id="heroSub"></p>
-      <p class="hero-prev" id="heroPrev"></p>
-      <div class="vergrid" id="verGrid"></div>
+  <main id="heroPanel" hidden>
+    <div class="mast">
+      <div class="titles">
+        <h2 id="overviewTitle"></h2>
+        <label class="scenario" id="sampleControl">
+          <span class="sample-dot"></span>
+          <select id="sceneSelect">
+            <option id="scenePulse" value="pulse">Sample</option>
+            <option id="sceneGap" value="gap">Gaps</option>
+            <option id="sceneQuiet" value="quiet">No citation visits</option>
+          </select>
+        </label>
+      </div>
+      <div class="timebar">
+        <span id="dateSpan"></span>
+        <div id="periods" role="group"></div>
+      </div>
     </div>
-    <div class="hero-side" id="heroSide"></div>
-  </section>
-
-  <section id="groupSection" hidden>
-    <div class="sec-head">
-      <h2><span data-i18n="purpose.title">By purpose</span> <span class="flag" id="groupFlag" data-i18n="flag.sample" hidden>Sample</span></h2>
-      <span class="hint" data-i18n="purpose.hint">Bar vs. the largest line · never summed</span>
+    <section id="groupSection" hidden>
+      <div id="groupTable" role="group"></div>
+    </section>
+    <div class="workspace">
+      <section id="trendSection" hidden>
+        <div class="reading">
+          <div>
+            <div class="caption"><span id="measureName"></span><span class="flag" id="heroFlag" data-i18n="flag.sample">Sample</span></div>
+            <div class="number"><b id="heroVisits"></b><span id="unit"></span><button type="button" id="heroPrev" hidden></button></div>
+          </div>
+          <div class="basis"><strong id="heroBots"></strong><span id="heroSub"></span></div>
+        </div>
+        <div id="trendCard"></div>
+        <div id="heroSide"></div>
+        <button type="button" class="directory" id="compactRegistry"></button>
+      </section>
+      <section id="botSection" hidden>
+        <div class="heading">
+          <h3 id="rankTitle"></h3><span class="flag" id="botFlag" data-i18n="flag.sample">Sample</span>
+          <span id="botHint"></span>
+        </div>
+        <div id="botList"></div>
+        <button type="button" class="directory" id="registryBtn"></button>
+      </section>
+      <section id="calendarSection">
+        <div class="heading">
+          <h3 id="calTitle"></h3><span id="trendFlag" class="flag" data-i18n="flag.sample">Sample</span>
+          <span id="calendarRange"></span>
+        </div>
+        <div id="calendar"></div>
+        <div id="calLegend" class="legend"></div>
+      </section>
+      <section id="verifySection">
+        <div class="heading">
+          <h3 id="verifyTitle"></h3><span class="flag" id="groupFlag" data-i18n="flag.sample">Sample</span>
+          <button id="verifyHelp" type="button" aria-label="Details">?</button>
+        </div>
+        <div id="verGrid"></div>
+        <p id="verifyNote"></p>
+      </section>
     </div>
-    <div class="card gtable" id="groupTable"></div>
-  </section>
+    <dialog id="inspector" aria-labelledby="inspectTitle">
+      <div class="drawerHead">
+        <span id="inspectSource"></span>
+        <button type="button" id="inspectClose" autofocus>×</button>
+      </div>
+      <h2 id="inspectTitle"></h2>
+    </dialog>
+  </main>
 
-  <section id="botSection" hidden>
-    <div class="sec-head">
-      <h2><span data-i18n="bots.title">Visits by bot</span> <span class="flag" id="botFlag" data-i18n="flag.sample" hidden>Sample</span></h2>
-      <span class="hint" id="botHint"></span>
-    </div>
-    <div class="card blist" id="botList"></div>
-  </section>
-
-  <section id="trendSection" hidden>
-    <div class="sec-head">
-      <h2><span data-i18n="trend.title">Last 7 days</span> <span class="flag" id="trendFlag" data-i18n="flag.sample" hidden>Sample</span></h2>
-      <span class="hint" data-i18n="trend.hint">Citation and training, separately</span>
-    </div>
-    <div class="card chart" id="trendCard"></div>
-  </section>
-
+  <details class="more" id="proof" hidden>
+    <summary id="proofLabel"></summary>
   <section id="receiptSection" hidden>
     <div class="sec-head">
       <h2><span data-i18n="receipt.title">Activity receipt</span> <span class="flag" id="receiptFlag" data-i18n="flag.sample" hidden>Sample</span></h2>
@@ -490,6 +480,7 @@ footer b{color:var(--ink-3)}
     <p style="margin-top:6px"><b data-i18n="footer.readT">How to read it</b><span data-i18n="footer.readB"> — “Verified” means the visit came from the bot’s official IP range. “Identity unconfirmed” means the check could not be completed, so it is not called a different network.</span></p>
     <p style="margin-top:6px"><b data-i18n="footer.notShowT">What it does not show</b><span data-i18n="footer.notShowB"> — hostile probing and 403/429 blocks are not counted separately by this receiver.</span></p>
   </footer>
+  </details>
 </div>
 
 <noscript>
@@ -629,7 +620,7 @@ var BotMonitorModel = (function () {
       'trend.noRecordsPast': 'No records · {range} — this past day has no receiver records (installed later, or the receiver stopped). It is not “today, collecting”.',
       'trend.closedUnmeasured': 'Records arrived: not measured — there is no past day to judge.',
       'trend.publicFixed': 'A public read returns a fixed 7-day total only — it cannot be split by day, so no daily bars are drawn.',
-      'trend.legendVoid': 'Not known yet',
+      'trend.legendVoid': 'Not measured',
       'trend.preInstallNote': 'Before install · {range} — the logger was not set up yet, so there are no records. They start on {start}.',
       'trend.pendingNote': 'Not confirmed · {range} — every record arrived, but the receiver could not confirm these visits’ identity.',
       'trend.unconfirmed': 'Hatched means “not known yet” — {n} day(s) with no records or no close verdict.',
@@ -807,7 +798,7 @@ var BotMonitorModel = (function () {
       'trend.noRecordsPast': '수신 기록 없음 · {range} — 지난 날인데 수신 기록이 없습니다(설치 전이거나 수신기가 멈춤). 오늘 집계 중이 아닙니다.',
       'trend.closedUnmeasured': '기록 도착: 미측정 — 판정할 지난 날이 없습니다.',
       'trend.publicFixed': '공개 읽기는 고정 7일 합계만 돌려줍니다 — 일별로 나눌 수 없어 막대를 그리지 않습니다.',
-      'trend.legendVoid': '아직 모름',
+      'trend.legendVoid': '미측정',
       'trend.preInstallNote': '설치 전 · {range} — 로거를 설치하기 전이라 기록이 없습니다. 설치일({start})부터 쌓입니다.',
       'trend.pendingNote': '신원 미확인 · {range} — 기록은 모두 도착했지만, 수신기가 이 방문의 신원을 확인하지 못했습니다.',
       'trend.unconfirmed': '빗금은 “0건”이 아니라 “아직 모름”입니다 — 기록이 없거나 마감 판정을 받지 못한 날 {n}일.',
@@ -1428,7 +1419,7 @@ var BotMonitorModel = (function () {
 
     var groups = GROUPS.map(function (g) { return groupRow(g.id, body.summary ? body.summary[g.id] : null); });
     var cite = groups[0];
-    var totalAll = groups.reduce(function (sum, g) { return sum + g.total; }, 0);
+    var hasVisits = groups.some(function (g) { return g.total > 0; });
 
     var bots = [];
     groups.forEach(function (g) {
@@ -1444,18 +1435,22 @@ var BotMonitorModel = (function () {
     bots.sort(function (a, b) { return b.visits - a.visits || a.name.localeCompare(b.name); });
 
     // 신원 축 합계 — 칩·영수증·상세가 같은 수를 세도록 한 곳에서 만든다(집계 제외 그룹은 뺀다).
-    var identity = { verified_bot: 0, not_checked: 0, not_verifiable: 0, unverified: 0, mismatch: 0, total: 0 };
+    var identity = { verified_bot: 0, not_checked: 0, not_verifiable: 0, unverified: 0, mismatch: 0 };
     groups.forEach(function (g) {
       if (g.id === 'excluded') return;
       VERIFICATIONS.forEach(function (v) { identity[v.id] += num(g.counts[v.id]); });
-      identity.total += num(g.total);
+
     });
 
     var end = str(body.window && body.window.end);
     var fixedWindow = body.window && body.window.fixed === true;
-    var dates = fixedWindow ? [] : lastDates(end, MAX_TREND_DAYS);
-    var byDate = {};
-    dailies.forEach(function (d) { if (d && d.date) byDate[d.date] = d.body || null; });
+    var dates = fixedWindow ? [] : lastDates(end, input.trendDays || MAX_TREND_DAYS);
+    var byDate = Object.create(null), duplicateDates = false;
+    dailies.forEach(function (d) {
+      if (!d || !d.date) return;
+      if (d.date in byDate) duplicateDates = true;
+      byDate[d.date] = d.body || null;
+    });
     // 설치일 — 서버(수신기)가 명시한 값만 쓴다.
     // 첫 성공 응답 날짜로 설치일을 추정하면 그 앞의 조회 실패일이 '설치 전'으로 지워져 분모가 줄어든다(Codex P0).
     var installStart = str(body.install_start) || str(body.installed_at) || '';
@@ -1463,9 +1458,10 @@ var BotMonitorModel = (function () {
     // Reconcile — one entry per date in the window, including dates nothing happened.
     // 날짜별 판정을 차트보다 먼저 읽는다: 그날의 0을 '0건'이라 부를지 '미확인'이라 부를지 이 값이 정한다.
     var reconcileRows = Array.isArray(body.reconcile) ? body.reconcile : [];
-    var dayStatus = {};
+    var dayStatus = Object.create(null);
     reconcileRows.forEach(function (r) {
       if (!r || !r.date) return;
+      if (r.date in dayStatus) duplicateDates = true;
       dayStatus[str(r.date)] = {
         status: str(r.status) || 'unknown',
         reason: str(r.reason),
@@ -1491,6 +1487,7 @@ var BotMonitorModel = (function () {
         ai_citation: stats ? stats.ai_citation : null,
         training: stats ? stats.training : null,
         search_engine: stats ? stats.search_engine : null,
+        series: stats ? byDate[date].summary : null,
         verif: stats ? dayVerification(byDate[date]) : null,
         missing: !stats,
         // 일별 응답 자체가 없으면 상태를 말할 수 없다(missing). 있으면 수신기의 그날 판정을 그대로 쓴다.
@@ -1525,7 +1522,7 @@ var BotMonitorModel = (function () {
     var windowClosed = body.window_closed === true;
 
     return {
-      state: totalAll > 0 ? 'live' : 'live_empty',
+      state: hasVisits ? 'live' : 'live_empty',
       config: config,
       demo: config.demo === true,
       now: now,
@@ -1549,6 +1546,7 @@ var BotMonitorModel = (function () {
       identity: identity,
       bots: bots,
       trend: trend,
+      duplicateDates: duplicateDates,
       trendAvailable: !fixedWindow,
       trendMax: trendMax,
       installStart: installStart,
@@ -1575,10 +1573,10 @@ var BotMonitorModel = (function () {
     };
   }
 
-  /** 그날 일별 응답에 실린 방문 합 — 판정 행이 없는 날을 수집 증거로 인정할지 판단할 때만 쓴다. */
-  function dayVisitSum(day) {
+  /** 판정 행이 없을 때는 목적 하나에라도 방문 증거가 있는지 확인한다. */
+  function dayVisitEvidence(day) {
     if (!day) return 0;
-    return num(day.ai_citation) + num(day.training) + num(day.search_engine);
+    return num(day.ai_citation) || num(day.training) || num(day.search_engine);
   }
 
   /**
@@ -1624,7 +1622,7 @@ var BotMonitorModel = (function () {
       else if (st === 'unknown') {
         if (!d.isToday) {
           out.unknown.push(d);
-          if (dayVisitSum(d) > 0) evidence++;
+          if (dayVisitEvidence(d) > 0) evidence++;
         }
       }
     });
@@ -1751,7 +1749,7 @@ var BotMonitorModel = (function () {
       : (l === 'ko' ? '기록 도착: 미측정' : 'Records arrived: not measured') +
         (preN ? ' · ' + (l === 'ko' ? '설치 전 ' : 'before install ') + preN : '') +
         ' — ' + (l === 'ko' ? '판정할 지난 날이 없습니다.' : 'no past day to judge.'));
-    var totalV = (model.groups || []).reduce(function (n, g) { return n + num(g.total); }, 0);
+    var hasVisits = (model.groups || []).some(function (g) { return num(g.total) > 0; });
     if (num(ids.not_checked)) lines.push((l === 'ko' ? '신원 미확인: ' : 'Not confirmed: ') + num(ids.not_checked) + (l === 'ko' ? '건' : ' visits'));
     if (num(ids.unverified)) lines.push((l === 'ko' ? '대역 밖: ' : 'Outside official range: ') + num(ids.unverified) + (l === 'ko' ? '건' : ' visits'));
     if (num(ids.mismatch)) lines.push((l === 'ko' ? '신원 다름: ' : 'Different network: ') + num(ids.mismatch) + (l === 'ko' ? '건' : ' visits'));
@@ -1760,7 +1758,7 @@ var BotMonitorModel = (function () {
     if (partN) lines.push((l === 'ko' ? '일부 도착: ' : 'Partially arrived: ') + partN);
     if (openN) lines.push((l === 'ko' ? '오늘 집계 중: ' : 'Still collecting today: ') + openN);
     if (stopN) lines.push((l === 'ko' ? '수신 기록 없음(설치 전·수신기 정지): ' : 'No records (before install or receiver stopped): ') + stopN);
-    if (!totalV) {
+    if (!hasVisits) {
       lines.push((l === 'ko' ? '확정 0: ' : 'confirmed zero: ') + (rec.confirmedZero
         ? (l === 'ko' ? '예' : 'yes')
         : (l === 'ko' ? '아니오' : 'no') + (rec.confirmedZeroReason ? ' (' + zeroReasonLabel(rec.confirmedZeroReason, l) + ')' : ' (0 = unknown)')));
@@ -1804,63 +1802,211 @@ var BotMonitorModel = (function () {
   }
 
   /* ── Sample (shows the pre-connection shape; badge required) ─ */
-  function sampleModel(config, now) {
-    var date = now instanceof Date ? now : new Date();
-    var endYmd = kstStamp(date).slice(0, 10);
-    var summary = {
-      ai_citation: { total: 5, verified_bot: 3, unverified: 1, not_checked: 0, not_verifiable: 1, by_bot: { oai_searchbot: 3, perplexitybot: 1, shap_user: 1 } },
-      training: { total: 11, verified_bot: 7, unverified: 0, not_checked: 0, not_verifiable: 4, by_bot: { gptbot: 7, claude_bot: 2, deepseek: 1, bytespider: 1 } },
-      search_engine: { total: 22, verified_bot: 22, unverified: 0, not_checked: 0, not_verifiable: 0, by_bot: { googlebot: 18, bingbot: 4 } },
-      excluded: { total: 1, verified_bot: 1, unverified: 0, not_checked: 0, not_verifiable: 0, by_bot: { ads_naver: 1 } },
-      unknown: { total: 3, verified_bot: 0, unverified: 0, not_checked: 3, not_verifiable: 0, by_bot: { unknown: 3 } }
-    };
-    var response = {
-      schema_version: SCHEMA_VERSION,
-      site: (config && config.siteSlug) || 'sample-site',
-      generated_at: date.toISOString(),
-      window: { days: 7, start: lastDates(endYmd, 7)[0], end: endYmd, timezone: 'Asia/Seoul' },
-      purpose_separation: { sum_across_purposes: false, headline: 'ai_citation', rule: 'Citation, training, traditional search, and excluded are different events, so they are never summed.' },
-      summary: summary,
-      feed_status: 'stale_not_checked',
-      feeds: [],
-      reconcile_status: 'partial_missing',
-      window_closed: false,
-      confirmed_zero: false,
-      confirmed_zero_reason: 'partial_missing',
-      reconcile_days: { complete: 5, receiver_alive: 0, partial_missing: 1, not_closed: 1, target: 6 },
-      reconcile: lastDates(endYmd, 7).map(function (d, i, all) {
-        // Sample shape: the last day is still open, one day has a gap, the rest are closed.
-        var status = i === all.length - 1 ? 'not_closed' : i === 3 ? 'partial_missing' : 'complete';
-        return {
-          date: d,
-          status: status,
-          reason: status === 'not_closed' ? 'day_open' : status === 'partial_missing' ? 'heartbeat_gap' : 'closed',
-          coverage: status === 'complete' ? 'full' : status === 'partial_missing' ? 'partial' : 'none',
-          stale_rejected_lines: 0,
-          rate_limited_lines: 0
-        };
-      }),
-      stale_rejected_attempt_lines: 0,
-      rate_limited_lines: 0
-    };
-    var dailies = lastDates(endYmd, 7).map(function (d, i) {
-      return {
-        date: d,
-        body: {
-          schema_version: SCHEMA_VERSION,
-          window: { days: 1, start: d, end: d, timezone: 'Asia/Seoul' },
-          // 검증 4상태까지 채운다 — 샘플이라도 상세 카드의 신원 4칸이 0으로 비어 보이지 않게.
-          summary: {
-            ai_citation: { total: [1, 0, 1, 0, 1, 1, 0][i], verified_bot: [1, 0, 1, 0, 0, 1, 0][i], unverified: [0, 0, 0, 0, 1, 0, 0][i], not_checked: 0, not_verifiable: 0, by_bot: {} },
-            training: { total: [3, 1, 1, 2, 1, 1, 0][i], verified_bot: [2, 1, 1, 2, 1, 1, 0][i], unverified: 0, not_checked: 0, not_verifiable: [1, 0, 0, 0, 0, 0, 0][i], by_bot: {} },
-            search_engine: { total: [3, 2, 4, 3, 3, 4, 3][i], verified_bot: [3, 2, 4, 3, 3, 4, 3][i], unverified: 0, not_checked: 0, not_verifiable: 0, by_bot: {} }
-          }
-        }
-      };
+  // Use two adjacent sets of closed dates. An open day never enters either total.
+  function deltaFor(model, groupId) {
+    var prior = model && model.prior;
+    var win = model && model.window;
+    var trend = model && model.trend;
+    var rec = model && model.reconcile;
+    if (!win || win.fixed || model.trendAvailable === false || model.duplicateDates ||
+        (model.config && model.config.publicRead) || !Array.isArray(trend) ||
+        !Object.prototype.hasOwnProperty.call(GROUP_INDEX, groupId) ||
+        !rec || !rec.windowClosed || rec.status !== 'complete' || !prior || !prior.window ||
+        prior.window.fixed || prior.window_closed !== true || prior.reconcile_status !== 'complete' ||
+        !Array.isArray(prior.reconcile) || !prior.summary || !prior.summary[groupId] ||
+        (prior.site && model.site && prior.site !== model.site) ||
+        (prior.window.timezone && prior.window.timezone !== win.timezone)) return null;
+
+    var dates = lastDates(win.end, trend.length);
+    if (!dates.length || dates.length !== win.days || dates[0] !== win.start ||
+        dates[dates.length - 1] !== win.end) return null;
+    var today = kstStamp(model.now).slice(0, 10);
+    var days = dates.length - (win.end === today ? 1 : 0);
+    if (!days || win.end > today || (rec.targetDeclared && rec.targetDeclared !== days) ||
+        (rec.closedUntil && rec.closedUntil !== dates[days - 1])) return null;
+    var before = lastDates(win.start, days + 1).slice(0, days);
+    if (prior.window.days !== days || prior.window.start !== before[0] ||
+        prior.window.end !== before[days - 1] || prior.reconcile.length !== days ||
+        (prior.window.closed_until && prior.window.closed_until !== prior.window.end) ||
+        (prior.reconcile_days && (prior.reconcile_days.target !== days ||
+          prior.reconcile_days.complete !== days))) return null;
+
+    var current = 0;
+    for (var i = 0; i < trend.length; i++) {
+      var day = trend[i];
+      if (!day || day.date !== dates[i] || !!day.isToday !== (day.date === today)) return null;
+      if (i === days) continue;
+      var row = prior.reconcile[i];
+      var group = day.series && day.series[groupId];
+      if (day.missing || day.status !== 'complete' || !row || row.date !== before[i] ||
+          row.status !== 'complete' || !group || !Number.isSafeInteger(group.total) ||
+          group.total < 0) return null;
+      current += group.total;
+    }
+    var previous = prior.summary[groupId].total;
+    if (!Number.isSafeInteger(current) || !Number.isSafeInteger(previous) || previous < 0) return null;
+    var percent = previous < 10 ? null : Math.round((current - previous) * 100 / previous);
+    return { current: current, previous: previous, percent: percent || null, days: days,
+      start: dates[0], end: dates[days - 1], prevStart: before[0], prevEnd: before[days - 1] };
+  }
+
+  function emptySampleSummary() {
+    var summary = {};
+    GROUPS.forEach(function (g) {
+      summary[g.id] = { total: 0, by_bot: {} };
+      VERIFICATIONS.forEach(function (v) { summary[g.id][v.id] = 0; });
     });
-    var model = buildModel({ config: config || {}, response: response, dailies: dailies, now: date });
+    return summary;
+  }
+
+  // Each sample visit contributes once to a bot, its purpose and one identity bucket.
+  function sampleDay(offset, scenario) {
+    var result = emptySampleSummary();
+    var counts = {};
+    var weekday = (56 - offset) % 7;
+    function distribute(total, weights) {
+      var sum = 0, assigned = 0;
+      Object.keys(weights).forEach(function (id) {
+        sum += weights[id];
+        var next = Math.round(total * sum / 100);
+        counts[id] = next - assigned;
+        assigned = next;
+      });
+    }
+    if (scenario === 'legacy') {
+      var i = 6 - offset;
+      counts = {
+        oai_searchbot: [1,0,1,0,0,1,0][i], perplexitybot: i === 4 ? 1 : 0, shap_user: i === 6 ? 1 : 0,
+        gptbot: [2,1,1,2,1,0,0][i], claude_bot: i === 0 || i === 5 ? 1 : 0,
+        deepseek: i === 5 ? 1 : 0, bytespider: i === 6 ? 1 : 0,
+        googlebot: [3,2,3,2,2,3,3][i], bingbot: i >= 2 && i <= 5 ? 1 : 0,
+        ads_naver: i === 2 ? 1 : 0, unknown: i % 3 === 0 ? 1 : 0
+      };
+    } else if (scenario === 'gap' && (offset >= 6 || offset === 4 || offset === 3)) {
+      return result;
+    } else if (scenario === 'quiet' || (scenario === 'gap' && offset === 1)) {
+      // A complete AI zero needs independent collection evidence for the same site.
+      counts.googlebot = 3 + weekday;
+      counts.bingbot = weekday % 3;
+    } else {
+      var citation = [
+        16,23,18,33,25,36,30, 24,37,22,29,42,30,49,
+        32,28,46,35,54,36,52, 24,39,28,61,44,78,56
+      ];
+      var n = offset < 28 ? citation[27 - offset] : 13 + (offset * 13) % 19;
+      if (scenario === 'gap' && offset === 2) n = 9;
+      var shift = (offset * 7) % 13 - 6;
+      distribute(n, { oai_searchbot: 34 + shift, chatgpt_user: 22 - shift, perplexitybot: 17,
+        claude_user: 11, claude_searchbot: 8, perplexity_user: 5, mistralai_user: 3 });
+      distribute([15,9,20,14,25,12,19][weekday] + (offset * 5) % 9,
+        { gptbot: 49, claude_bot: 23, meta_external_agent: 14, deepseek: 9, bytespider: 5 });
+      distribute([74,93,86,102,69,123,108][weekday] + (offset * 17) % 29,
+        { googlebot: 63, bingbot: 22, naver_yeti: 10, applebot: 5 });
+      counts.ads_naver = 1 + offset % 4;
+      counts.blueno = offset % 3;
+      counts.unknown = (offset * 3 + 1) % 5;
+    }
+    function add(id, purpose, feed) {
+      var count = counts[id];
+      if (!count) return;
+      var row = result[purpose];
+      row.by_bot[id] = count;
+      row.total += count;
+      if (!feed) { row.not_verifiable += count; return; }
+      var outside = id === 'perplexitybot' && offset % 2 === 0 ? 1 : 0;
+      var unchecked = scenario !== 'legacy' && count >= 8 ? 1 + offset % 2 : 0;
+      row.unverified += outside;
+      row.not_checked += unchecked;
+      row.verified_bot += count - outside - unchecked;
+    }
+    REGISTRY.forEach(function (bot) { add(bot.id, bot.group, bot.feed); });
+    add('unknown', 'unknown', null);
+    return result;
+  }
+
+  function samplePeriod(rows, site, now) {
+    var summary = emptySampleSummary();
+    var days = { complete: 0, partial_missing: 0, receiver_alive: 0, pre_install: 0, not_closed: 0, target: 0 };
+    var closedUntil = '';
+    var reconcile = rows.map(function (day) {
+      GROUPS.forEach(function (g) {
+        var src = day.summary[g.id], dst = summary[g.id];
+        dst.total += src.total;
+        VERIFICATIONS.forEach(function (v) { dst[v.id] += src[v.id]; });
+        Object.keys(src.by_bot).forEach(function (id) {
+          dst.by_bot[id] = (dst.by_bot[id] || 0) + src.by_bot[id];
+        });
+      });
+      days[day.status]++;
+      if (day.offset && day.status !== 'pre_install') {
+        days.target++;
+        closedUntil = day.date;
+      }
+      return { date: day.date, status: day.status, reason: day.reason,
+        coverage: day.status === 'complete' || day.status === 'receiver_alive' ? 'full'
+          : day.status === 'partial_missing' || !day.offset ? 'partial' : 'none' };
+    });
+    var status = !days.target || days.not_closed > (rows[rows.length - 1].offset ? 0 : 1) ? 'not_closed'
+      : days.partial_missing ? 'partial_missing' : days.receiver_alive ? 'receiver_alive' : 'complete';
+    return {
+      schema_version: SCHEMA_VERSION, site: site, generated_at: now.toISOString(),
+      window: { days: rows.length, start: rows[0].date, end: rows[rows.length - 1].date,
+        timezone: 'Asia/Seoul', closed_until: closedUntil },
+      summary: summary, reconcile: reconcile, reconcile_days: days, reconcile_status: status,
+      window_closed: status === 'complete', confirmed_zero: false,
+      confirmed_zero_reason: days.target ? 'counts_present' : 'no_closed_day',
+      purpose_separation: { sum_across_purposes: false, headline: 'ai_citation',
+        rule: 'Citation, training, traditional search, and excluded are different events, so they are never summed.' }
+    };
+  }
+
+  function sampleWindow(config, now, scenario, days) {
+    var date = now ? new Date(now) : new Date();
+    var site = (config && config.siteSlug) || 'sample-site';
+    var end = kstStamp(date).slice(0, 10);
+    var history = lastDates(end, scenario === 'legacy' ? 7 : 55).map(function (ymd, i, all) {
+      var offset = all.length - 1 - i;
+      var status = offset ? 'complete' : 'not_closed';
+      var reason = offset ? 'closed' : 'day_open';
+      if (scenario === 'gap') {
+        if (offset >= 6) { status = 'pre_install'; reason = 'pre_install'; }
+        if (offset === 4) { status = 'not_closed'; reason = 'no_receiver_evidence'; }
+        if (offset === 3) { status = 'receiver_alive'; reason = 'no_site_collection_evidence'; }
+        if (offset === 2) { status = 'partial_missing'; reason = 'heartbeat_gap'; }
+      }
+      if (scenario === 'legacy' && offset === 3) { status = 'partial_missing'; reason = 'heartbeat_gap'; }
+      return { date: ymd, offset: offset, status: status, reason: reason, summary: sampleDay(offset, scenario) };
+    });
+    var rows = history.slice(-days);
+    var response = samplePeriod(rows, site, date);
+    if (scenario === 'gap') response.install_start = rows[days - 6].date;
+    var providers = {};
+    REGISTRY.forEach(function (b) { if (b.feed) providers[b.feed] = true; });
+    response.feed_status = scenario === 'legacy' ? 'stale_not_checked' : 'fresh';
+    response.feeds = scenario === 'legacy' ? [] : Object.keys(providers).map(function (provider) {
+      return { provider: provider, state: 'fresh' };
+    });
+    var dailies = rows.map(function (row) {
+      var missing = scenario === 'gap' && row.offset === 4;
+      return { date: row.date, status: missing ? 503 : 200,
+        body: missing || row.status === 'pre_install' ? null : { summary: row.summary } };
+    });
+    var model = buildModel({ config: config || {}, response: response, dailies: dailies, now: date, trendDays: days });
     model.state = 'sample';
+    if (scenario !== 'legacy') {
+      model.scenario = scenario;
+      model.prior = samplePeriod(history.slice(1 - 2 * days, -days), site, date);
+    }
     return model;
+  }
+
+  function sampleModel(config, now) {
+    return sampleWindow(config, now, 'legacy', 7);
+  }
+
+  function exploreSample(config, now, scenario, days) {
+    return sampleWindow(config, now, scenario === 'gap' || scenario === 'quiet' ? scenario : 'pulse',
+      days === 14 || days === 28 ? days : 7);
   }
 
   return {
@@ -1904,6 +2050,9 @@ var BotMonitorModel = (function () {
     dayLedger: dayLedger,
     receiptText: receiptText,
     sampleModel: sampleModel,
+    exploreSample: exploreSample,
+    deltaFor: deltaFor,
+    identityCounts: identityCounts,
     botLabel: botLabel,
     botVendor: botVendor,
     lastDates: lastDates,
@@ -1933,7 +2082,8 @@ if (typeof window !== 'undefined') { window.BotMonitorModel = BotMonitorModel; }
     if (!raw) return '';
     var m = /(?:^#|&)token=([^&]*)/.exec(raw);
     var tok = '';
-    if (m && m[1]) { try { tok = decodeURIComponent(m[1]); } catch (e) { tok = m[1]; } }
+    if (!m) return '';
+    if (m[1]) { try { tok = decodeURIComponent(m[1]); } catch (e) { tok = m[1]; } }
     try {
       if (window.history && window.history.replaceState) {
         window.history.replaceState(null, '', window.location.pathname + window.location.search);
@@ -2013,6 +2163,7 @@ if (typeof window !== 'undefined') { window.BotMonitorModel = BotMonitorModel; }
     auditSection: document.getElementById('auditSection')
   };
 
+  var readEpoch = 0;
   var state = {
     config: null,
     base: null,
@@ -2124,6 +2275,8 @@ if (typeof window !== 'undefined') { window.BotMonitorModel = BotMonitorModel; }
   }
 
   function applyConfig() {
+    readEpoch++;
+    state.busy = false;
     var previousOrigin = state.origin;
     state.config = state.local ? M.withLocal(state.base, state.local) : state.base;
     state.days = state.config.windowDays || 7;
@@ -2151,6 +2304,8 @@ if (typeof window !== 'undefined') { window.BotMonitorModel = BotMonitorModel; }
         headers: headers,
         cache: 'no-store',
         credentials: 'omit',
+        redirect: 'error',
+        referrerPolicy: 'no-referrer',
         mode: 'cors',
         signal: controller ? controller.signal : undefined
       });
@@ -2202,6 +2357,10 @@ if (typeof window !== 'undefined') { window.BotMonitorModel = BotMonitorModel; }
     el.modeLiveBtn.setAttribute('aria-pressed', state.mode === 'live' ? 'true' : 'false');
     el.modeLiveBtn.textContent = live ? M.liveLabel(cfg) : 'Live';
     el.modeLiveBtn.disabled = !live;
+    byId('switcher').hidden = !live;
+    el.connToggle.hidden = !!cfg.demo;
+    el.refresh.hidden = !live || state.mode === 'sample';
+    el.badge.hidden = state.mode === 'sample' && !el.hero.hidden;
     el.modeLiveBtn.title = live ? 'Read this receiver now' : 'Connect a receiver address first';
     if (state.view === 'error') {
       el.sourceNote.textContent = t('source.error');
@@ -2227,6 +2386,11 @@ if (typeof window !== 'undefined') { window.BotMonitorModel = BotMonitorModel; }
     showSection('setup', view === 'setup');
     showSection('error', view === 'error');
     showSection('hero', hasModel);
+    byId('proof').hidden = byId('receiptBtn').hidden = !hasModel;
+    if (!hasModel) {
+      byId('proof').open = false;
+      el.idChip.hidden = true;
+    }
     ['groupSection', 'botSection', 'trendSection', 'receiptSection', 'auditSection'].forEach(function (k) {
       showSection(k, hasModel);
     });
@@ -2303,6 +2467,7 @@ if (typeof window !== 'undefined') { window.BotMonitorModel = BotMonitorModel; }
     // 정상 조회 뒤 오류로 넘어가면 직전 숫자를 들고 있지 않는다 — 화면 카드도 비워 되살아나지 않게.
     state.model = null;
     state.selectedDay = null;
+    if (drawer.open) drawer.close();
     if (el.heroVisits) el.heroVisits.textContent = '';
     if (el.heroBots) el.heroBots.textContent = '';
     if (el.heroSub) el.heroSub.textContent = '';
@@ -2327,142 +2492,335 @@ if (typeof window !== 'undefined') { window.BotMonitorModel = BotMonitorModel; }
   /* ── Model screen ─────────────────────────────────────── */
   function flagOf(model) { return model.state === 'sample'; }
 
-  function renderHero(model) {
-    var h = model.headline;
-    el.heroVisits.textContent = comma(h.visits);
-    el.heroBots.textContent = h.bots ? ' · ' + M.botsText(h.bots) : '';
-    var rec = model.reconcile || { days: {} };
-    var notClosed = M.num(rec.days.not_closed);
-    var unconfirmed = M.num(rec.days.receiver_alive);
-    if (model.state === 'sample') {
-      el.heroSub.textContent = t('hero.sub.sample');
-    } else if (h.visits === 0) {
-      el.heroSub.textContent = notClosed > 0
-        ? t('hero.sub.zeroUnclosed', { n: notClosed })
-        : unconfirmed > 0
-          ? t('hero.sub.zeroUnconfirmed', { n: unconfirmed })
-          : t('hero.sub.zero');
-    } else {
-      el.heroSub.textContent = t('hero.sub.normal');
-    }
-    el.heroPrev.textContent = t('hero.prev');
-
-    var cells = M.VERIFICATIONS.map(function (v) {
-      var n = M.num(h.counts[v.id]);
-      return node('div', null, [
-        node('div', { cls: 'k', text: M.verLabel(v.id) }),
-        node('div', { cls: 'v' + (n ? '' : ' zero'), text: comma(n) })
-      ]);
-    });
-    fill(el.verGrid, cells);
-    el.heroFlag.hidden = !flagOf(model);
-
-    var rows = model.others.map(function (g) {
-      var cls = 'rowline' + (g.id === 'training' ? ' train' : (g.id === 'search_engine' ? ' search' : ''));
-      return node('div', { cls: cls }, [
-        node('span', { cls: 'lbl' }, [node('i'), node('span', { text: M.groupLabel(g.id) })]),
-        node('b', { text: g.botCount ? M.visitsText(g.total) + ' · ' + M.botsText(g.botCount) : M.visitsText(g.total) })
-      ]);
-    });
-    var days = rec.days || {};
-    var unconfirmed = M.num(days.receiver_alive);
-    // 화면 옆 칸도 차트·복사 영수증과 같은 식을 쓴다: 도착(응답 있음)/판정 대상 — 모델의 dayLedger 한 곳.
-    var hero = M.dayLedger(model);
-    var heroTarget = hero.target;
-    var heroArrived = hero.arrived;
-    var closedRow = node('div', { cls: 'rowline' }, [
-      node('span', { cls: 'lbl', text: t('hero.closed') }),
-      node('b', {
-        text: heroTarget
-          ? t('hero.closedValue', { closed: heroArrived, target: heroTarget })
-          : t('hero.closedUnmeasured'),
-        title: (M.getLang() === 'ko'
-          ? '수집 미확인 ' + unconfirmed + '일 · 미마감 ' + M.num(days.not_closed) + '일 · 부분 누락 ' + M.num(days.partial_missing) + '일 — 이 날들의 0은 확정 0이 아닙니다'
-          : 'no collection evidence ' + unconfirmed + ' · not closed ' + M.num(days.not_closed) + ' · partial ' + M.num(days.partial_missing) + ' — a 0 on these days is not a confirmed zero')
-      })
-    ]);
-    var foot = node('div', { cls: 'rowline' }, [
-      node('span', { cls: 'lbl', text: t('hero.feed') }),
-      node('b', { text: model.state === 'sample' ? t('hero.feedSample') : (model.feed.status === 'fresh' ? t('hero.feedFresh') : (model.feed.stale > 0 || /^(stale|delayed)/.test(model.feed.status) ? t('hero.feedStale') : t('hero.feedDelayed'))) })
-    ]);
-    fill(el.heroSide, rows.concat([closedRow, foot]));
+  var drawer = byId('inspector');
+  var inspectBody = node('div', { attrs: { id: 'inspectBody' } });
+  drawer.appendChild(inspectBody);
+  var purpose = 'ai_citation', scene = 'pulse', sampleDays = 7;
+  function byId(id) { return document.getElementById(id); }
+  function say(ko, en) { return M.getLang() === 'ko' ? ko : en; }
+  function label(text, cls) { return node('span', { cls: cls, text: text }); }
+  function action(cls, attrs, children, fn) {
+    var btn = node('button', { cls: cls, attrs: Object.assign({ type: 'button' }, attrs) }, children);
+    btn.addEventListener('click', fn);
+    return btn;
   }
-
-  function renderGroups(model) {
-    el.groupFlag.hidden = !flagOf(model);
-    var maxTotal = 1;
-    model.groups.forEach(function (g) { maxTotal = Math.max(maxTotal, M.num(g.total)); });
-    var rows = model.groups.map(function (g) {
-      var tone = g.id === 'ai_citation' ? ' cite' : (g.id === 'training' ? ' train' : ((g.id === 'excluded' || g.id === 'unknown') ? ' mute' : ''));
-      var cls = 'grow' + tone;
-      var chips = M.VERIFICATIONS.filter(function (v) { return M.num(g.counts[v.id]) > 0; }).map(function (v) {
-        return node('span', { cls: 'chip ' + v.tone }, [
-          node('span', { text: M.verLabel(v.id) + ' ' }),
-          node('b', { text: comma(g.counts[v.id]) })
-        ]);
-      });
-      if (!chips.length) chips = [node('span', { cls: 'chip dash', text: g.total ? '—' : (M.getLang() === 'ko' ? '기록 없음' : 'No records') })];
-      var barW = M.num(g.total) > 0 ? Math.max(2, Math.round((M.num(g.total) / maxTotal) * 100)) : 0;
-      return node('div', { cls: cls }, [
-        node('div', { cls: 'name' }, [node('i'), node('span', { text: M.groupLabel(g.id) })]),
-        node('div', { cls: 'num' }, [
-          node('span', { text: comma(g.total) }),
-          node('small', { text: M.botsText(g.botCount) })
-        ]),
-        node('div', { cls: 'gbar', title: M.groupLabel(g.id) + ' · ' + M.visitsText(g.total) + ' — bar length is scaled to the largest line (' + maxTotal + '), not to a total of all lines' },
-          M.num(g.total) > 0 ? [node('i', { attrs: { style: 'width:' + barW + '%' } })] : []),
-        node('div', { cls: 'meta' }, chips)
-      ]);
-    });
-    fill(el.groupTable, rows);
+  function svgPart(tag, attrs, children) {
+    var s = document.createElementNS(SVG_NS, tag);
+    Object.keys(attrs).forEach(function (k) { s.setAttribute(k, String(attrs[k])); });
+    (children || []).forEach(function (n) { s.appendChild(n); });
+    return s;
   }
-
-  function botRow(b, toneOverride) {
-    var tone = toneOverride || b.tone;
-    var cls = 'brow' + (tone === 'train' ? ' train' : (tone === 'search' ? ' search' : (tone === 'faint' ? ' faint' : '')));
-    return node('div', { cls: cls }, [
-      node('div', { cls: 'bwho' }, [
-        botLogo(b.id),
-        node('div', { cls: 'bwho-t' }, [
-          node('div', { cls: 'bname', text: b.name }),
-          node('div', { cls: 'bmeta' }, [
-            node('span', { cls: 'gtag ' + (tone === 'cite' ? 'cite' : (tone === 'train' ? 'train' : '')), text: M.groupLabel(b.group) }),
-            node('span', { text: b.vendor })
-          ])
+  function activeGroup(model) { return model.groups.find(function (g) { return g.id === purpose; }); }
+  function nameFor(id) {
+    if (id === 'ai_citation') return say('AI 인용', 'AI citation');
+    if (id === 'search_engine') return say('전통 검색', 'Search');
+    if (id === 'unknown') return say('미등록', 'Unknown');
+    if (id === 'excluded') return say('AI 외', 'Non-AI');
+    return M.groupLabel(id);
+  }
+  function stamps(model) {
+    var short = function (date) { return date.slice(5).replace('-', '/'); };
+    return short(model.window.start) + ' – ' + short(model.window.end) + '  ·  KST';
+  }
+  function pending(d) { return M.trendDayReading(d).state !== 'complete'; }
+  // Null breaks a series. A missing response or an unclosed zero must never touch the baseline.
+  function reading(d, groupId, botId) {
+    var row = d.series && d.series[groupId];
+    if (d.missing || d.status === 'pre_install' || !row || row.total == null) return null;
+    if (botId && (!row.by_bot || (row.total > 0 && !Object.keys(row.by_bot).length))) return null;
+    var n = botId ? M.num(row.by_bot[botId]) : M.num(row.total);
+    return n || !pending(d) ? n : null;
+  }
+  function lineOf(data, groupId, botId) {
+    return data.map(function (d) { return reading(d, groupId, botId); });
+  }
+  function ceiling(series) {
+    var hi = Math.max.apply(null, series.concat(1));
+    var step = Math.pow(10, Math.floor(Math.log10(hi / 4)));
+    return Math.max(4, Math.ceil(hi / (4 * step)) * 4 * step);
+  }
+  // Each monotone segment stays between its observed endpoints. No interpolation across missing days.
+  function graph(values, max, mini, days) {
+    var w = mini ? 78 : 700, h = mini ? 24 : 220;
+    var step = w / Math.max(1, values.length - 1);
+    var svg = svgPart('svg', { viewBox: '0 0 ' + w + ' ' + h, preserveAspectRatio: 'none',
+      class: mini ? 'spark' : 'curve', 'aria-hidden': true, fill: 'none' });
+    if (!mini) {
+      svg.appendChild(svgPart('defs', {}, [
+        svgPart('linearGradient', { id: 'underLine', gradientUnits: 'userSpaceOnUse', x1: 0, x2: 0, y1: 0, y2: h }, [
+          svgPart('stop', { 'stop-color': 'currentColor', 'stop-opacity': .19 }),
+          svgPart('stop', { offset: 1, 'stop-color': 'currentColor', 'stop-opacity': .012 })
         ])
-      ]),
-      node('div', { cls: 'bnum' }, [
-        node('span', { text: b.notCollected ? t('bots.notCollected') : comma(b.visits) }),
-        b.notCollected || M.getLang() === 'ko' ? null : node('small', { text: b.visits === 1 ? ' visit' : ' visits' })
-      ]),
-      b.notCollected ? null : node('div', { cls: 'bar', title: b.name + ' · ' + M.visitsText(b.visits) }, [
-        node('i', { attrs: { style: 'width:' + Math.max(4, Math.round((b.visits / (botRow.max || 1)) * 100)) + '%' } })
-      ])
-    ]);
+      ]));
+    }
+    var prev;
+    values.forEach(function (value, i) {
+      if (value == null) { prev = null; return; }
+      var x = i * step, y = h - h * value / max;
+      if (prev) {
+        var mid = x - step / 2;
+        var path = 'M' + prev.x + ' ' + prev.y + (mini ? ' L' : ' C' + mid + ' ' + prev.y + ' ' + mid + ' ' + y + ' ') + x + ' ' + y;
+        var open = pending(days[i]) || pending(days[i - 1]);
+        if (!mini && !open) svg.appendChild(svgPart('path', {
+          d: path + ' V' + h + ' H' + prev.x + ' Z', fill: 'url(#underLine)'
+        }));
+        svg.appendChild(svgPart('path', { d: path, stroke: 'currentColor', 'stroke-width': mini ? 1.6 : 3,
+          'vector-effect': 'non-scaling-stroke', 'stroke-linecap': 'round', 'stroke-dasharray': open ? (mini ? '2 3' : '6 7') : 'none' }));
+      }
+      prev = { x: x, y: y };
+    });
+    return svg;
   }
 
+  function inspect(title, items) {
+    var panel = byId('inspector');
+    byId('inspectSource').textContent = (flagOf(state.model) ? t('flag.sample') : t('badge.live')) + '  /  ' + stamps(state.model);
+    byId('inspectTitle').textContent = title;
+    byId('inspectClose').setAttribute('aria-label', say('닫기', 'Close'));
+    fill(inspectBody, items);
+    if (panel.showModal && !panel.open) panel.showModal();
+    panel.scrollTop = 0;
+  }
+  byId('inspectClose').addEventListener('click', function () { drawer.close(); });
+  byId('inspector').addEventListener('click', function (e) {
+    var rect = this.getBoundingClientRect();
+    if (e.clientX < rect.left || e.clientY < rect.top) this.close();
+  });
+  function infoRow(key, value) { return node('div', { cls: 'info' }, [label(key), node('b', { text: value })]); }
+  function para(text) { return node('p', { text: text }); }
+  function registry() {
+    var stats = M.REGISTRY_STATS;
+    var list = node('div', { cls: 'catalog' });
+    var input = node('input', { attrs: { type: 'search', placeholder: say('이름으로 검색', 'Find a bot'),
+      'aria-label': say('봇 검색', 'Find a bot'), autocomplete: 'off' } });
+    function filter() {
+      var search = input.value.trim().toLowerCase();
+      var rows = M.REGISTRY.filter(function (b) {
+        return !b.watchlist && (b.name + ' ' + b.vendor + ' ' + b.id).toLowerCase().includes(search);
+      }).map(function (b) {
+        return node('div', { cls: 'catalogRow' }, [botLogo(b.id),
+          node('div', null, [node('b', { text: b.name }), label(nameFor(b.group))]),
+          label(b.feed || say('연결 없음', 'No list'))]);
+      });
+      fill(list, rows.length ? rows : [para(say('일치하는 봇이 없습니다.', 'No matching bots.'))]);
+    }
+    input.addEventListener('input', filter);
+    filter();
+    inspect(say('봇 판정 범위', 'Bot coverage'), [
+      para(say('분류 가능한 ' + stats.total + '종 중 ' + stats.verifiable + '종은 공식 IP 피드 ' + stats.feeds + '개로 검증할 수 있어요. 방문이 확인된 봇 수와는 다릅니다.',
+        stats.verifiable + ' of ' + stats.total + ' recognized bots support checks against ' + stats.feeds + ' official IP feeds. This describes capability, not observed traffic.')),
+      input, list
+    ]);
+  }
+  byId('registryBtn').addEventListener('click', registry);
+  byId('compactRegistry').addEventListener('click', registry);
+  byId('receiptBtn').addEventListener('click', function () {
+    byId('proof').open = true;
+    byId('proofLabel').focus();
+    byId('proof').scrollIntoView({ block: 'start' });
+  });
+  byId('sceneSelect').addEventListener('change', function () { scene = this.value; showSample(); });
+
+  function renderHero(model) {
+    var sample = flagOf(model), g = activeGroup(model), L = M.dayLedger(model);
+    var delta = M.deltaFor(model, purpose);
+    var closed = model.reconcile.confirmedZero && model.reconcile.windowClosed &&
+      L.target > 0 && L.arrived === L.target && !L.miss.length && !L.partial.length && !L.open.length;
+    var measuredZero = model.trend.some(function (d) { return !pending(d) && reading(d, g.id) === 0; });
+    var zeroPending = !g.total && !closed && (!measuredZero || L.arrived !== L.target ||
+      L.counts.partial || L.counts.unknown || L.counts.pending || L.legacy.length || (L.today && L.today.missing));
+    el.hero.classList.toggle('citation', purpose === 'ai_citation');
+    [el.heroFlag, el.botFlag, el.groupFlag, el.trendFlag].forEach(function (n) { n.hidden = !sample; });
+    byId('overviewTitle').textContent = say('봇 방문 분석', 'Bot activity');
+    byId('proofLabel').textContent = say('활동 영수증과 수집 기준', 'Activity receipt and collection rules');
+    byId('receiptLabel').textContent = say('영수증', 'Receipt');
+    byId('sampleControl').hidden = !sample;
+    byId('sceneSelect').setAttribute('aria-label', say('샘플 시나리오', 'Sample scenario'));
+    byId('scenePulse').textContent = say('샘플 · 방문 활발', 'Sample · Active');
+    byId('sceneGap').textContent = say('샘플 · 수집 공백', 'Sample · Gaps');
+    byId('sceneQuiet').textContent = say('샘플 · 인용 봇 0건', 'Sample · No AI visits');
+    byId('sceneSelect').value = scene;
+    byId('dateSpan').textContent = stamps(model);
+    var periods = byId('periods');
+    periods.setAttribute('aria-label', say('조회 기간', 'Date range'));
+    periods.hidden = model.window.fixed || (!sample && model.config.publicRead);
+    var choices = [7, 14, 28];
+    if (!choices.includes(model.window.days)) choices.unshift(model.window.days);
+    fill(periods, choices.map(function (days) {
+      return action('', { 'data-period': days, 'aria-pressed': days === model.window.days }, [
+        label(days + say('일', 'D'))
+      ], function () {
+        if (state.busy || model.window.days === days) return;
+        if (sample) { sampleDays = days; showSample(); }
+        else { state.days = days; load(); }
+        focusPeriod(days);
+      });
+    }));
+    byId('measureName').textContent = nameFor(purpose) + say(' 봇 방문', ' bot visits');
+    el.heroVisits.textContent = zeroPending ? '—' : comma(g.total);
+    byId('unit').textContent = zeroPending ? t('day.notMeasured') : say('건', g.total === 1 ? 'visit' : 'visits');
+    el.heroBots.textContent = g.botCount ? say(g.botCount + '종의 봇이 방문했어요', g.botCount + ' distinct bots visited')
+      : (zeroPending ? say('수집 확인이 필요해요', 'Check collection') : say('관측된 방문이 없어요', 'No visits recorded'));
+    el.heroSub.textContent = purpose === 'ai_citation'
+      ? say('방문이 실제 답변 인용을 보장하진 않아요.', 'A visit does not prove an answer cited you.')
+      : say('다른 목적의 방문 수는 더하지 않아요.', 'Visits are kept separate by purpose.');
+    if (!g.total && !closed) el.heroSub.textContent = say('집계 중이거나 미측정인 날은 0건으로 보지 않아요.', 'Open or missing days cannot confirm zero.');
+    if (!model.trendAvailable && !g.total && !closed) {
+      var absent = Math.max(L.counts.none, L.target - L.arrived);
+      el.heroSub.textContent = absent
+        ? say('지난 ' + absent + '일은 수신 기록이 없어요.', 'No collection evidence for ' + absent + ' past day(s).')
+        : say('일별 기록이 없는 고정 기간 조회예요.', 'This fixed window has no daily breakdown.');
+    } else if (L.miss.length || L.partial.length || L.gone.length || L.none.length || (L.today && L.today.missing)) {
+      el.heroSub.textContent = say('수집 공백이 있어요. 날짜를 눌러 확인하세요.', 'Some days lack records. Select a date to check.');
+    }
+    el.heroPrev.hidden = !delta || !delta.percent;
+    el.heroPrev.textContent = delta && delta.percent
+      ? (delta.percent > 0 ? '↗ +' : '↘ ') + delta.percent + '% · ' + say('마감 ' + delta.days + '일 비교', delta.days + ' closed days') : '';
+    el.heroPrev.onclick = function () {
+      if (!delta || !delta.percent) return;
+      inspect(say('마감일끼리 비교', 'Closed days only'), [
+        infoRow(delta.start + ' – ' + delta.end, M.visitsText(delta.current)),
+        infoRow(delta.prevStart + ' – ' + delta.prevEnd, M.visitsText(delta.previous)),
+        para(say('오늘 집계 중인 방문은 위 두 기간에서 제외합니다.', 'Today’s provisional visits are excluded from both periods.'))
+      ]);
+    };
+    el.heroSide.textContent = !L.target ? t('day.notMeasured') :
+      say(t('hero.closed') + ' ' + L.arrived + '/' + L.target, L.arrived + '/' + L.target + ' days reported');
+    verification(model, g, zeroPending);
+  }
+
+  function focusPeriod(days) {
+    var btn = byId('periods').querySelector('[data-period="' + days + '"]');
+    if (btn) btn.focus();
+  }
+  function renderGroups(model) {
+    el.groupTable.setAttribute('aria-label', say('목적별로 보기', 'Explore by purpose'));
+    fill(el.groupTable, model.groups.map(function (g) {
+      var values = lineOf(model.trend, g.id);
+      return action(g.id === 'ai_citation' ? 'cite' : '', { 'data-purpose': g.id, 'aria-pressed': g.id === purpose },
+        [label(nameFor(g.id)), values.length ? graph(values, ceiling(values), true, model.trend) : null], function () {
+          purpose = g.id;
+          renderAnalysis(model);
+          el.groupTable.querySelector('[data-purpose="' + purpose + '"]').focus();
+        });
+    }));
+  }
+
+  function verification(model, g, zeroPending) {
+    byId('verifyTitle').textContent = say('신원 검증', 'Identity checks');
+    var verified = M.num(g.counts.verified_bot);
+    var ratio = g.total ? Math.min(1, verified / g.total) : 0;
+    var ring = svgPart('svg', { viewBox: '0 0 120 120', 'aria-hidden': true, class: 'dial' }, [
+      svgPart('circle', { cx: 60, cy: 60, r: 53, 'stroke-width': 10, stroke: 'var(--line)', fill: 'none' }),
+      svgPart('circle', { cx: 60, cy: 60, r: 53, 'stroke-width': 10, stroke: 'var(--series)', fill: 'none',
+        pathLength: 100, 'stroke-dasharray': ratio * 100 + ' 100', transform: 'rotate(-90 60 60)' })
+    ]);
+    var percent = ratio > 0 && ratio < .01 ? '<1%' : ratio < 1 && ratio > .99 ? '>99%' : Math.round(ratio * 100) + '%';
+    var values = M.VERIFICATIONS.filter(function (v) {
+      return g.counts[v.id] || v.id === 'verified_bot';
+    }).map(function (v) {
+      return infoRow(M.verLabel(v.id), zeroPending ? '—' : comma(g.counts[v.id]));
+    });
+    fill(el.verGrid, [node('div', { cls: 'dialBox' }, [ring, label(g.total ? percent : '—'), label(say('확인됨', 'Verified'))]),
+      node('div', { cls: 'breakdown' }, values)]);
+    byId('verifyNote').textContent = nameFor(g.id) + say(' 방문 기준 · 공식 IP 대역 대조', ' visits · Official IP range checks');
+    byId('verifyHelp').setAttribute('aria-label', say('검증한 방법', 'About identity checks'));
+    byId('verifyHelp').onclick = function () {
+      inspect(say('공식 IP 대역 대조', 'Checking official IP ranges'), [
+        para(t('footer.readB', I18N_VARS).replace(/^\s*—\s*/, '')),
+        infoRow(nameFor(g.id), zeroPending ? t('day.notMeasured') : M.visitsText(g.total))
+      ].concat(M.VERIFICATIONS.map(function (v) {
+        return infoRow(M.verLabel(v.id), zeroPending ? '—' : comma(g.counts[v.id]));
+      }), [para(say('집계는 목적 단위예요. 개별 봇의 신원은 이 수치로 단정할 수 없어요.',
+        'Checks are grouped by purpose. These counts do not verify an individual bot.'))]));
+    };
+  }
+  function botReport(model, b) {
+    var entry = M.REGISTRY.find(function (r) { return r.id === b.id; });
+    var daily = model.trend.map(function (d) {
+      var v = reading(d, b.group, b.id);
+      var r = M.trendDayReading(d);
+      return infoRow(d.label, (v == null ? (r.tag || t('day.notMeasured')) : M.visitsText(v) + (r.tag ? ' · ' + r.tag : '')));
+    });
+    inspect(M.botLabel(b.id), [
+      infoRow(nameFor(b.group), M.visitsText(b.visits)),
+      infoRow(say('공식 IP 피드', 'IP feed'), entry && entry.feed || say('연결 없음', 'No list')),
+      para(say('피드 연결은 검증 가능 범위를 뜻합니다. 개별 봇의 검증 결과는 제공되지 않아요.',
+        'An IP feed enables verification. Individual identity results are unavailable.'))
+    ].concat(model.trendAvailable ? daily.reverse() : [para(t('trend.publicFixed'))]));
+  }
   function renderBots(model) {
-    el.botFlag.hidden = !flagOf(model);
-    el.botHint.textContent = model.bots.length ? t('bots.count', { n: M.botsText(model.bots.length) }) : '';
-    if (!model.bots.length && !(model.collector && model.collector.notCollected.length)) {
-      fill(el.botList, [node('p', { cls: 'emptyline', text: t('bots.empty') })]);
+    var g = activeGroup(model);
+    var stats = M.REGISTRY_STATS;
+    byId('rankTitle').textContent = say('방문 봇 순위', 'Top bots');
+    el.botHint.textContent = nameFor(g.id) + '  /  ' + M.botsText(g.botCount);
+    var series = g.bots.map(function (b) { return lineOf(model.trend, g.id, b.id); });
+    var max = ceiling(series.flat());
+    var rows = g.bots.map(function (b, i) {
+      return action('bot', { 'data-bot': b.id }, [
+        botLogo(b.id), label(M.botLabel(b.id), 'botName'),
+        series[i].length ? graph(series[i], max, true, model.trend) : label(''),
+        node('b', { text: comma(b.visits), attrs: { 'data-window': comma(b.visits) } }), label('›', 'chev')
+      ], function () { botReport(model, b); });
+    });
+    if (!rows.length) rows.push(para(say('이 목적에 해당하는 봇 방문 기록이 없어요.', 'No bot visits recorded for this purpose.')));
+    var excluded = flagOf(model) ? [] : model.collector.notCollected;
+    if (excluded.length) rows.push(para(t('bots.collectorNote', { n: excluded.length, total: stats.total }) + ' ' +
+      excluded.map(function (id) { return M.botLabel(id); }).join(', ')));
+    fill(el.botList, rows);
+    ['registryBtn', 'compactRegistry'].forEach(function (id) {
+      fill(byId(id), [
+        svgPart('svg', { width: 17, height: 17, viewBox: '0 0 20 20', fill: 'none', stroke: 'currentColor', 'stroke-width': 1.5, 'aria-hidden': true },
+          [svgPart('path', { d: 'M10 2L17 5V9Q17 15 10 18Q3 15 3 9V5ZM6.5 9.5L9 12L13.5 7.5' })]),
+        label(say('봇 ' + stats.total + '종 분류 · ' + stats.verifiable + '종 IP 검증 지원',
+          stats.total + ' bots · ' + stats.verifiable + ' with IP checks')), label('→', 'arrow')
+      ]);
+    });
+  }
+
+  function legend(key, text) {
+    return node('span', {}, [node('i', { cls: key }), label(text)]);
+  }
+  function calendar(model, chooseDay) {
+    // A short live query offers an explicit 28-day read instead of making background API calls.
+    var days = model.trend.slice(-28);
+    if (flagOf(model) && days.length < 28) days = M.exploreSample(model.config, model.now, scene, 28).trend;
+    var values = lineOf(days, purpose);
+    var max = Math.max.apply(null, values.concat(4));
+    byId('calTitle').textContent = days.length === 28 ? say('4주 출입 기록', 'Four-week activity') : say('일별 출입 기록', 'Daily activity');
+    var calendar = byId('calendar');
+    byId('calendarRange').textContent = days.length ? days[0].label + ' – ' + days[days.length - 1].label : '';
+    if (!model.trendAvailable) {
+      byId('calendarSection').hidden = true;
+      clear(calendar);
+      clear(byId('calLegend'));
       return;
     }
-    botRow.max = model.bots.length ? model.bots[0].visits || 1 : 1;
-    var rows = model.bots.map(function (b) { return botRow(b); });
-    var notCollected = (model.collector && model.collector.notCollected) || [];
-    if (notCollected.length) {
-      rows.push(node('p', { cls: 'emptyline', text: t('bots.collectorNote', { n: notCollected.length, total: M.REGISTRY_STATS.total }) }));
-      notCollected.forEach(function (id) {
-        var entry = null;
-        M.REGISTRY.forEach(function (r) { if (r.id === id) entry = r; });
-        if (!entry) return;
-        rows.push(botRow({ id: entry.id, name: entry.name, vendor: entry.vendor, group: entry.group, visits: 0, notCollected: true }, 'faint'));
+    byId('calendarSection').hidden = false;
+    var rows = [];
+    for (var i = 0; i < days.length; i += 7) {
+      var cells = days.slice(i, i + 7).map(function (d, index) {
+        var n = values[i + index];
+        var r = M.trendDayReading(d);
+        var kind = r.state === 'pre_install' ? 'pre' : r.state === 'missing' || (!pending(d) && n == null) ? 'void' :
+          pending(d) ? 'pending' : 'level' + Math.ceil(4 * n / max);
+        var title = d.date + ' · ' + dayTooltip(d, n);
+        var cell = action('cell ' + kind, { 'aria-label': title, 'data-date': d.date }, [
+          label(d.label.slice(-2)), node('b', { text: n == null ? '–' : comma(n) })
+        ], function () { chooseDay(d); });
+        cell.title = title;
+        return cell;
       });
+      rows.push(node('div', { cls: 'week' }, [label(days[i].label, 'weekLabel')].concat(cells)));
     }
-    fill(el.botList, rows);
+    fill(calendar, rows);
+    var keys = [legend('pre', say('설치 전', 'Before install')), legend('void', t('day.notMeasured')),
+      legend('pending', say('미마감·부분', 'Open / partial')), legend('level0', say('마감 0건', '0 visits (final)')),
+      legend('level4', nameFor(purpose))];
+    if (!flagOf(model) && days.length < 28) keys.push(action('expand', {}, [label(say('4주 조회 →', 'Load 4 weeks →'))],
+      function () { if (!state.busy) { state.days = 28; load(); } }));
+    fill(byId('calLegend'), keys);
   }
-
   function dayLabelRange(list) {
     if (!list.length) return '';
     if (list.length === 1) return list[0].label;
@@ -2476,131 +2834,128 @@ if (typeof window !== 'undefined') { window.BotMonitorModel = BotMonitorModel; }
     return list.map(function (d) { return d.label; }).join(' · ');
   }
 
+  function dayTooltip(d, value) {
+    if (!pending(d) && value == null) return nameFor(purpose) + ' · ' + t('day.notMeasured');
+    return M.trendBarView(d, value, nameFor(purpose)).tooltip;
+  }
+
   function renderTrend(model) {
-    el.trendFlag.hidden = !flagOf(model);
-    if (model.trendAvailable === false) {
-      // 공개 읽기는 고정 창 합계만 준다 — 일별로 나눈 척하지 않는다.
-      fill(el.trendCard, [node('p', { cls: 'cnote', text: t('trend.publicFixed') })]);
+    var lang = M.getLang(), trend = model.trend;
+    var L = M.dayLedger(model), pre = L.pre, pend = L.pending, part = L.partial, open = L.open;
+    var gone = L.gone, none = L.none, miss = L.miss, unsure = L.unknown, legacy = L.legacy;
+    var target = L.target, arrived = L.arrived;
+    function safeStr(v) { return typeof v === 'string' ? v : ''; }
+    function chooseDay(d) {
+      var r = M.trendDayReading(d, lang);
+      // Scope the identity line to the selected purpose, independent of the receipt's status counters.
+      var source = d.series && d.series[purpose];
+      d = Object.assign({}, d, { verif: source && (!pending(d) || source.total > 0) ? M.identityCounts(source) : null });
+      var detail = node('div', { cls: 'daydetail' });
+      detail.appendChild(para(say('수집 — ', 'Collection — ') + (r.tag || say('마감', 'Closed'))));
+      function purposeText(value) {
+        if (d.missing || value == null) return t('day.notMeasured');
+        return !value && !r.confirmedZero ? r.tag : M.visitsText(value, lang);
+      }
+      detail.appendChild(para(M.groupLabel('ai_citation', lang) + ' ' + purposeText(d.ai_citation) +
+        ' · ' + M.groupLabel('training', lang) + ' ' + purposeText(d.training) +
+        ' · ' + M.groupLabel('search_engine', lang) + ' ' + purposeText(d.search_engine)));
+      detail.appendChild(para(nameFor(purpose) + say(' 신원 — ', ' identity — ') + (d.missing || !d.verif ? t('day.notMeasured') :
+        M.VERIFICATIONS.filter(function (v) {
+          return v.id !== 'mismatch' || M.num(d.verif[v.id]) > 0;
+        }).map(function (v) {
+          return M.verLabel(v.id, lang) + ' ' + M.num(d.verif[v.id]);
+        }).join(' · '))));
+      if (r.note && r.note !== r.tag) detail.appendChild(para(r.note));
+      var row = d.series && d.series[purpose];
+      if (row && !d.missing) {
+        detail.appendChild(infoRow(nameFor(purpose), purposeText(row.total)));
+        var bots = row.by_bot || {};
+        Object.keys(bots).sort(function (a, b) { return bots[b] - bots[a]; }).forEach(function (id) {
+          if (M.num(bots[id])) detail.appendChild(infoRow(M.botLabel(id), comma(bots[id])));
+        });
+      }
+      inspect(d.date + ' · KST', [detail]);
+      byId('inspectSource').textContent = (flagOf(model) ? t('flag.sample') : t('badge.live')) + '  /  ' + nameFor(purpose);
+    }
+    calendar(model, chooseDay);
+    if (!model.trendAvailable) {
+      fill(el.trendCard, [para(t('trend.publicFixed')), drawer]);
+      el.trendCard.appendChild(el.heroSide);
       return;
     }
-    var lang = M.getLang();
-    var ko = lang === 'ko';
-    // 화면 함수 범위에는 모델 쪽 str()이 없다 — 값이 문자열일 때만 쓰는 지역 헬퍼를 둔다(v0.5.4 P0: ReferenceError).
-    var safeStr = function (v) { return typeof v === 'string' ? v : ''; };
-    var stateOf = function (d) { return M.trendDayReading(d, lang).state; };
-    var trend = model.trend || [];
-    // 날짜 목록·분모·분자는 모델의 dayLedger 한 곳에서 온다(화면 옆 칸·영수증과 같은 수).
-    var L = M.dayLedger(model);
-    var pre = L.pre;
-    var pend = L.pending;
-    var part = L.partial;
-    var open = L.open;
-    var gone = L.gone;
-    var none = L.none;
-    var miss = L.miss;
-    var unsure = L.unknown;
-    var legacy = L.legacy;
-    var anyVoid = trend.some(function (d) {
-      return M.trendBarView(d, d.ai_citation == null ? 0 : d.ai_citation, 'p', lang).isVoid
-        || M.trendBarView(d, d.training == null ? 0 : d.training, 'p', lang).isVoid;
-    });
-    var target = L.target;
-    var arrived = L.arrived;
-
-    var max = Math.max(1, model.trendMax);
+    el.heroSide.hidden = false;
+    var values = lineOf(trend, purpose);
+    var max = ceiling(values);
     var plot = node('div', { cls: 'plot' });
-    var detail = node('div', { cls: 'daydetail' });
-    detail.hidden = true;
-
-    function fillDetail(d) {
-      var r = M.trendDayReading(d, lang);
-      clear(detail);
-      var hd = node('div', { cls: 'dh' }, [node('span', { text: d.date + ' · ' + (r.tag || (ko ? '도착 완료' : 'arrived')) })]);
-      var close = node('button', { text: ko ? '닫기' : 'Close', attrs: { type: 'button' } });
-      close.addEventListener('click', function (ev) {
-        ev.stopPropagation();
-        state.selectedDay = null;
-        detail.hidden = true;
-        syncSel();
-      });
-      hd.appendChild(close);
-      detail.appendChild(hd);
-      detail.appendChild(node('div', { text: (ko ? '수집 — ' : 'Collection — ') + (r.tag || (ko ? '도착 완료' : 'arrived')) }));
-      // 목적 3종을 모두 적는다 — 인용·학습만 적으면 전통 검색 방문이 화면에서 사라진다.
-      // 응답을 받지 못한 날(일별 조회 503·응답 없음)의 null을 0으로 바꾸지 않는다 — 그날은 '미측정'이다.
-      var purposeText = function (v) {
-        if (v != null) return M.visitsText(M.num(v), lang);
-        return r.state === 'pre_install' ? (r.tag || t('day.notMeasured')) : t('day.notMeasured');
-      };
-      detail.appendChild(node('div', {
-        text: (ko ? '목적 — ' : 'Purpose — ') + M.groupLabel('ai_citation', lang) + ' ' + purposeText(d.ai_citation)
-          + ' · ' + M.groupLabel('training', lang) + ' ' + purposeText(d.training)
-          + ' · ' + M.groupLabel('search_engine', lang) + ' ' + purposeText(d.search_engine)
-      }));
-      // 신원 4칸 — 확인됨·확인 중·확인 불가·신원 다름(수신기가 mismatch를 보낸 경우).
-      detail.appendChild(node('div', { text: d.verif
-        ? (ko ? '신원 — ' : 'Identity — ') + M.VERIFICATIONS.filter(function (v) {
-            // '신원 다름'은 실제로 있을 때만 한 칸 더 보여 준다(0을 나열하지 않는다).
-            return v.id !== 'mismatch' || M.num(d.verif[v.id]) > 0;
-          }).map(function (v) {
-            return M.verLabel(v.id, lang) + ' ' + M.num(d.verif[v.id]);
-          }).join(' · ')
-        : (d.missing
-          ? (ko ? '신원 — ' : 'Identity — ') + t('day.notMeasured')
-          : (ko ? '신원 — 봇별 상태로 표시' : 'Identity — per-bot status')) }));
+    var graphBox = node('div', { cls: 'graphBox' });
+    graphBox.setAttribute('style', '--half:' + 50 / Math.max(1, trend.length - 1));
+    plot.appendChild(graphBox);
+    for (var tick = 0; tick <= 4; tick++) {
+      var rule = node('div', { cls: 'rule' }, [label(comma(max * (4 - tick) / 4))]);
+      rule.style.top = tick * 25 + '%';
+      graphBox.appendChild(rule);
     }
-    function syncSel() {
-      var nodes = plot.querySelectorAll('.day');
-      for (var i = 0; i < nodes.length; i++) {
-        var on = nodes[i].getAttribute('data-date') === state.selectedDay;
-        nodes[i].classList[on ? 'add' : 'remove']('sel');
-        nodes[i].setAttribute('aria-pressed', on ? 'true' : 'false');
-      }
-    }
-
-    /* One bar = one purpose on one day. Two bars sit side by side, never stacked. */
-    function bar(view, cls) {
-      var h = view.isEmpty ? 2 : (view.isVoid ? 3 : Math.max(4, Math.round((view.value / max) * 100)));
-      var b = node('i', {
-        cls: (cls || '') + (view.isEmpty ? ' pre' : (view.isVoid ? ' void' : '')),
-        attrs: { style: 'height:' + h + '%' },
-        title: view.tooltip
-      });
-      if (view.showValue) b.appendChild(node('span', { cls: 'v', text: String(view.value) }));
-      return b;
-    }
-    trend.forEach(function (d) {
-      var pair = node('div', { cls: 'pair' }, [
-        bar(M.trendBarView(d, d.ai_citation == null ? 0 : d.ai_citation, d.label + ' ' + M.groupLabel('ai_citation'), lang), ''),
-        bar(M.trendBarView(d, d.training == null ? 0 : d.training, d.label + ' ' + M.groupLabel('training'), lang), 'train')
+    graphBox.appendChild(graph(values, max, false, trend));
+    var anyVoid = false;
+    var stride = trend.length > 14 ? 5 : trend.length > 7 ? 3 : 1;
+    trend.forEach(function (d, i) {
+      var v = values[i], x = trend.length === 1 ? 50 : 100 * i / (trend.length - 1);
+      var view = M.trendBarView(d, v, nameFor(purpose), lang);
+      var showDate = i === trend.length - 1 || (i % stride === 0 && trend.length - i > stride);
+      var isVoid = v == null && (view.isVoid || (!view.isEmpty && !pending(d)));
+      if (isVoid) anyVoid = true;
+      var cls = view.isEmpty ? 'pre' : isVoid ? 'void' : v == null ? 'unclosed' : pending(d) ? 'pending' : '';
+      var content = d.date + ' · ' + dayTooltip(d, v);
+      var marker = node('i', { cls: cls });
+      var txt = (v != null ? comma(v) + (view.tag ? ' · ' : '') : '') + (view.tag || (v == null ? t('day.notMeasured') : ''));
+      var tooltip = node('span', { cls: 'tooltip' }, [label(d.label + ' · ' + nameFor(purpose)), node('b', { text: txt })]);
+      var day = node('button', { cls: 'day' + (i === trend.length - 1 ? ' latest' : ''),
+        attrs: { type: 'button', role: 'button', 'aria-label': content, 'data-date': d.date, 'aria-haspopup': 'dialog' } }, [
+        node('span', { cls: 'pair' }, [marker]),
+        showDate ? label(d.label, 'dt') : null, tooltip
       ]);
-      var st = stateOf(d);
-      var dayCls = 'day' + (st === 'pre_install' ? ' pre' : '')
-        + (st === 'missing' || st === 'unknown' ? ' has-void' : '');
-      var day = node('div', {
-        cls: dayCls,
-        attrs: { 'data-date': d.date, role: 'button', tabindex: '0', 'aria-label': d.label + (ko ? ' 상세 보기' : ' details') }
-      }, [pair, node('span', { cls: 'dt', text: d.label })]);
-      function pick() {
-        if (state.selectedDay === d.date) { state.selectedDay = null; detail.hidden = true; }
-        else { state.selectedDay = d.date; fillDetail(d); detail.hidden = false; }
-        syncSel();
+      day.style.left = x + '%';
+      day.style.width = (100 / Math.max(1, trend.length - 1)) + '%';
+      day.style.top = '0';
+      marker.style.top = v == null ? '0' : (100 - 100 * v / max) + '%';
+      if (x < 30) tooltip.classList.add('start');
+      if (x > 70) tooltip.classList.add('end');
+      var cell = byId('calendar').querySelector('[data-date="' + d.date + '"]');
+      function highlight(on) {
+        if (cell) cell.classList.toggle('linked', on);
+        day.classList.toggle('linked', on);
+        el.botList.querySelectorAll('[data-bot]').forEach(function (btn) {
+          var n = reading(d, purpose, btn.getAttribute('data-bot'));
+          var value = btn.querySelector('b');
+          value.textContent = on ? (n == null ? '—' : comma(n)) : value.getAttribute('data-window');
+        });
+        byId('rankTitle').textContent = on ? say('봇별 방문', 'Visits by bot') : say('방문 봇 순위', 'Top bots');
+        el.botHint.textContent = on ? d.label + (view.tag ? ' · ' + view.tag : '') : nameFor(purpose) + '  /  ' + M.botsText(activeGroup(model).botCount);
       }
-      day.addEventListener('click', pick);
-      day.addEventListener('keydown', function (ev) {
-        if (ev.key === 'Enter' || ev.key === ' ' || ev.key === 'Spacebar') { ev.preventDefault(); pick(); }
+      [day, cell].forEach(function (n) {
+        if (!n) return;
+        n.addEventListener('pointerenter', function (ev) { if (ev.pointerType === 'mouse') highlight(true); });
+        n.addEventListener('pointerleave', function () { highlight(false); });
+        n.addEventListener('focus', function () { highlight(true); });
+        n.addEventListener('blur', function () { highlight(false); });
       });
-      plot.appendChild(day);
+      day.addEventListener('click', function () { chooseDay(d); });
+      day.addEventListener('keydown', function (ev) {
+        var dest = { ArrowLeft: i - 1, ArrowRight: i + 1, Home: 0, End: trend.length - 1 }[ev.key];
+        if (typeof dest !== 'number') return;
+        ev.preventDefault();
+        var next = plot.querySelectorAll('.day')[dest];
+        if (next) next.focus();
+      });
+      graphBox.appendChild(day);
     });
-
-    var legendItems = [
-      node('span', null, [node('i'), node('span', { text: M.groupLabel('ai_citation') })]),
-      node('span', null, [node('i', { cls: 'train' }), node('span', { text: M.groupLabel('training') })])
-    ];
-    if (pre.length) legendItems.push(node('span', null, [node('i', { cls: 'pre' }), node('span', { text: M.trendDayReading({ status: 'pre_install' }, lang).tag })]));
-    if (anyVoid) legendItems.push(node('span', null, [node('i', { cls: 'void' }), node('span', { text: t('trend.legendVoid') })]));
-    legendItems.push(node('span', { cls: 'scale', text: t('trend.scale', { max: comma(max) }) }));
-    var legend = node('div', { cls: 'legend' }, legendItems);
+    var legendItems = [legend('line', nameFor(purpose))];
+    if (pre.length) legendItems.push(legend('pre', say('설치 전', 'Before install')));
+    if (trend.some(pending)) legendItems.push(legend('dash', say('미마감·부분', 'Open / partial')));
+    if (anyVoid) legendItems.push(legend('void', t('trend.legendVoid')));
+    var explain = node('details', { cls: 'explain' });
+    explain.appendChild(node('summary', { text: say('수집 기준', 'How it’s counted') }));
+    var legendRow = node('div', { cls: 'legend' }, legendItems.concat([el.heroSide, explain]));
 
     var notes = [];
     if (pre.length) notes.push(node('p', { cls: 'cnote', text: t('trend.preInstallNote', {
@@ -2621,11 +2976,15 @@ if (typeof window !== 'undefined') { window.BotMonitorModel = BotMonitorModel; }
       ? t('trend.closed', { arrived: arrived, target: target, pre: pre.length, pending: pend.length })
       : t('trend.closedUnmeasured', { pre: pre.length }) }));
     notes.push(node('p', { cls: 'cnote', text: t('trend.coverage') }));
-    fill(el.trendCard, [legend, plot, detail, node('div', { cls: 'xaxis' }), node('div', { cls: 'cnotes' }, notes)]);
-    if (state.selectedDay) {
-      var sel = trend.filter(function (d) { return d.date === state.selectedDay; })[0];
-      if (sel) { fillDetail(sel); detail.hidden = false; syncSel(); } else { state.selectedDay = null; }
-    }
+    notes.forEach(function (p) { explain.appendChild(p); });
+    fill(el.trendCard, [plot, legendRow, drawer]);
+  }
+
+  function renderAnalysis(model) {
+    renderHero(model);
+    renderGroups(model);
+    renderBots(model);
+    renderTrend(model);
   }
 
   function renderReceipt(model) {
@@ -2646,7 +3005,7 @@ if (typeof window !== 'undefined') { window.BotMonitorModel = BotMonitorModel; }
     var miss = L.miss;
     var target = L.target;
     var arrived = L.arrived;
-    var totalVisits = model.groups.reduce(function (n, g) { return n + M.num(g.total); }, 0);
+    var hasVisits = model.groups.some(function (g) { return M.num(g.total) > 0; });
 
     var head = node('div', null, [
       node('h3', { text: t('receipt.head') }),
@@ -2696,7 +3055,7 @@ if (typeof window !== 'undefined') { window.BotMonitorModel = BotMonitorModel; }
     if (open.length) metaRow(t('receipt.notClosedDays'), String(open.length));
     if (L.counts.partial > 0) metaRow(t('receipt.partialDays'), String(L.counts.partial));
     // 방문이 있으면 '확정 0' 줄은 사용자 개념이 아니므로 숨긴다.
-    if (totalVisits === 0) {
+    if (!hasVisits) {
       meta.push(node('div', { cls: 'rline' }, [node('span', { text: t('receipt.confirmedZero') }), node('b', {
         text: model.reconcile && model.reconcile.confirmedZero
           ? t('receipt.yes')
@@ -2802,7 +3161,8 @@ if (typeof window !== 'undefined') { window.BotMonitorModel = BotMonitorModel; }
     state.model = model;
     var cfg = model.config || {};
     // 연결 전 샘플은 안내판을 함께 보여 준다 — 안내판 문장도 지금 언어로 다시 그린다.
-    if (model.state === 'sample' && !cfg.configured) renderSetup();
+    if (model.state === 'sample' && (!cfg.configured || (!cfg.publicRead && !state.token))) renderSetup();
+    el.connToggle.textContent = t('connection');
     el.siteName.textContent = cfg.siteName || model.site || 'AI Bot Monitor';
     el.siteSub.textContent = 'slug ' + (cfg.siteSlug || model.site) + ' · ' + M.pluralDays(model.window.days) + ' · ' + (model.window.timezone || 'Asia/Seoul');
 
@@ -2835,12 +3195,12 @@ if (typeof window !== 'undefined') { window.BotMonitorModel = BotMonitorModel; }
       renderIdentityChip(model);
     }
 
-    renderHero(model);
-    renderGroups(model);
-    renderBots(model);
-    renderTrend(model);
+    if (drawer.open) drawer.close();
+    el.idChip.hidden = model.state === 'sample' || !model.identity.not_checked;
+    if (model.state === 'sample' && !needToken) el.banner.hidden = true;
+    renderAnalysis(model);
     renderReceipt(model);
-    renderShell(model.state === 'sample' && (!state.config.configured || (!state.config.publicRead && !state.token)) ? 'setup' : 'model');
+    renderShell(needToken ? 'setup' : 'model');
     renderSource();
   }
 
@@ -2851,13 +3211,17 @@ if (typeof window !== 'undefined') { window.BotMonitorModel = BotMonitorModel; }
     if (!cfg.configured) { state.mode = 'sample'; renderSetup(); renderShell('setup'); renderSource(); if (el.endpointInput) el.endpointInput.focus(); return; }
     if (!state.token && !cfg.publicRead) { renderSetup(); renderShell('setup'); return; }
     if (state.busy) return;
+    var epoch = ++readEpoch;
     state.busy = true;
     state.mode = 'live';
     el.refresh.disabled = true;
+    if (drawer.open) drawer.close();
+    el.badge.hidden = false;
     setBadge('setup', t('badge.loading'));
 
     var origin = M.originOf(cfg.apiBaseUrl);
     var main = await request(M.activityUrl(cfg, state.days), origin);
+    if (epoch !== readEpoch) return;
     if (!main.ok) {
       state.busy = false;
       renderError(main.code, main.detail);
@@ -2867,22 +3231,37 @@ if (typeof window !== 'undefined') { window.BotMonitorModel = BotMonitorModel; }
     // 공개 읽기는 days·date를 받지 않는다(고정 창) — 일별 조회를 보내도 같은 합계가 온다.
     // 그래서 공개 모드에서는 일별 요청을 하지 않고, 화면이 그 사실을 말한다.
     var dates = cfg.publicRead ? [] : M.lastDates(end, 7);
-    var dailies = await Promise.all(dates.map(function (d) {
-      return request(M.activityUrl(cfg, 1, d), origin).then(function (r) {
-        return { date: d, body: r.ok ? r.body : null };
-      }).catch(function () { return { date: d, body: null }; });
-    }));
-
-    var model = M.buildModel({ config: cfg, response: main.body, dailies: dailies, now: new Date() });
+    if (!cfg.publicRead && state.days !== 7) dates = M.lastDates(end, state.days);
+    var dailies = [];
+    // Limit simultaneous reads. Fetch a wider window only after an explicit range change.
+    for (var i = 0; i < dates.length; i += 3) {
+      var chunk = await Promise.all(dates.slice(i, i + 3).map(async function (d) {
+        var r = await request(M.activityUrl(cfg, 1, d), origin);
+        return { date: d, body: r.ok && r.body.window.end === d ? r.body : null };
+      }));
+      if (epoch !== readEpoch) return;
+      dailies.push.apply(dailies, chunk);
+    }
+    var model = M.buildModel({ config: cfg, response: main.body, dailies: dailies, trendDays: dates.length, now: new Date() });
+    var L = M.dayLedger(model);
+    if (dates.length && L.target && L.target === L.arrived && model.trend.every(function (d) { return d.isToday || !pending(d); }) && model.reconcile.windowClosed && model.reconcile.status === 'complete') {
+      var priorEnd = M.lastDates(dates[0], 2)[0];
+      var prior = await request(M.activityUrl(cfg, L.target, priorEnd), origin);
+      if (prior.ok) model.prior = prior.body;
+    }
     model.checksum = await checksumOf(main.body);
+    if (epoch !== readEpoch) return;
     state.busy = false;
     el.refresh.disabled = false;
     renderModel(model);
   }
 
+
   function showSample() {
     state.mode = 'sample';
-    var model = M.sampleModel(state.config, new Date());
+    readEpoch++;
+    state.busy = false;
+    var model = M.exploreSample(state.config, new Date(), scene, sampleDays);
     model.checksum = '';
     renderModel(model);
   }
@@ -3025,6 +3404,8 @@ if (typeof window !== 'undefined') { window.BotMonitorModel = BotMonitorModel; }
     load();
   });
   el.tokenClear.addEventListener('click', function () {
+    readEpoch++;
+    state.busy = false;
     purgeToken(true);
     state.model = null;
     renderSetup();
@@ -3059,15 +3440,16 @@ if (typeof window !== 'undefined') { window.BotMonitorModel = BotMonitorModel; }
   var configNode = document.getElementById('bot-monitor-config');
   if (configNode) rawConfig = configNode.textContent || '';
   state.base = M.readConfig(rawConfig);
-  state.local = readLocal();
+  state.local = state.base.demo ? null : readLocal();
   applyConfig();
+  if (state.config.demo || state.config.publicRead) HASH_TOKEN = '';
   // 언어: 저장된 선택 > 파일 설정 > 브라우저 언어
   var savedLang = storeGet(LANG_KEY);
   var pickedLang = savedLang === 'ko' || savedLang === 'en' ? savedLang : (state.config.lang || (String(navigator.language || '').toLowerCase().indexOf('ko') === 0 ? 'ko' : 'en'));
   M.setLang(pickedLang);
   // 토큰은 그 주소(origin)에 묶인 것만 읽는다 — 세션 사본, 그리고 '기억' 사본.
-  var sessToken = state.config.demo ? '' : vault.load(state.origin || state.config.apiBaseUrl);
-  var keptToken = state.config.demo ? '' : vaultPersist.load(state.origin || state.config.apiBaseUrl);
+  var sessToken = state.config.demo || state.config.publicRead ? '' : vault.load(state.origin || state.config.apiBaseUrl);
+  var keptToken = state.config.demo || state.config.publicRead ? '' : vaultPersist.load(state.origin || state.config.apiBaseUrl);
   state.remember = !!keptToken || storeGet(REMEMBER_KEY) === '1';
   state.token = HASH_TOKEN || sessToken || keptToken;
   if (HASH_TOKEN) {
@@ -3082,7 +3464,7 @@ if (typeof window !== 'undefined') { window.BotMonitorModel = BotMonitorModel; }
     load();
   } else {
     renderSetup();
-    showSample(); // the shape is shown before connection too — every card carries a 'Sample' badge
+    showSample(); // The setup form remains available from Connection.
   }
 })();
 </script>
