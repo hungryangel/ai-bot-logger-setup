@@ -17,7 +17,7 @@ When it finishes, it also generates the **monitoring screen (a single HTML file)
 
 - Landing + open-source page — https://hungryangel.github.io/ai-bot-logger-setup/
 - Repository — https://github.com/hungryangel/ai-bot-logger-setup
-- Release — https://github.com/hungryangel/ai-bot-logger-setup/releases/tag/v0.6.0 · [Changelog](CHANGELOG.md)
+- Release — https://github.com/hungryangel/ai-bot-logger-setup/releases/tag/v0.6.1 · [Changelog](CHANGELOG.md)
 - Monitoring screen (sample) — https://hungryangel.github.io/ai-bot-logger-setup/demo/bot-monitor.html
 
 <p align="center">
@@ -55,7 +55,7 @@ An SEO/GEO checker such as `claude-seo` takes the baseline **before** the fix an
 | Install receipt | `apex 200 / www 308 not collected / 1 test request received / OAI-SearchBot 2 visits` |
 | Baseline file | `baseline.json` — the only reference for the comparison 7 days later |
 | Receiver (when you have none) | `templates/cloudflare-receiver/` — a free Worker + D1 + 6-hour cron, deployed to your account in a minute |
-| Monitoring screen | `templates/mini-app/bot-monitor.html` — a single HTML file that is done once 3 config values are replaced (v0.6.0) |
+| Monitoring screen | `templates/mini-app/bot-monitor.html` — a single HTML file that is done once 3 config values are replaced (v0.6.1) |
 
 ## Two tracks
 
@@ -100,6 +100,7 @@ grep -c '{{' velnoc-bot-monitor.html     # must be 0
 - **Explore by purpose** — Select a purpose tab to update its sparkline, daily curve, bot ranking, four-week calendar and identity ring. Select a day or bot for details. AI citation is the only blue series. Visits alone cannot establish whether an answer cited a page.
 - **What it does not show** — summed purposes, per-page rankings, 403/429 blocks, hostile probes (`/.env` scans): the receiver stores no paths and no status codes, so the screen does not invent the missing numbers.
 - **Before connection** — Try three labeled samples covering active traffic, collection gaps and zero citation-bot visits. The public demo runs offline after loading and accepts no read token.
+- **Mobile dashboard** — On connected screens up to 650px wide, open **Tools** for the receiver host, connection, sample, language and receipt. The identity notice covers all purposes except excluded traffic. At 390px, the period total, chart and daily calendar appear in sequence. A dash marks a missing reading. Only a closed day can confirm zero.
 - **Live data** — Use Connection to enter the receiver and site slug. With a read token you can switch between 7, 14 and 28 days. Public read returns a single fixed window without daily details. Expand the activity receipt to copy or save the record.
 - **Token** — Keep it out of the HTML. By default it stays in this tab for the exact HTTPS origin. Remembering it across sessions is opt-in. Clear it before sharing. Public requests omit the authorization header.
 - **Language** — EN/KO switch, and every count is computed from the registry, so both languages say the same numbers (25 · 11 · 14 · 8).
@@ -175,7 +176,7 @@ The other fourteen — ClaudeBot, Claude-SearchBot, Claude-User, MistralAI-User,
 
 ## What it can and cannot audit
 
-**What v0.6.0 can audit** — The receiver classifies visits, checks supported bots against official IP ranges and reports daily collection status. The separate `check_access.sh` script checks robots rules and HTTP blocks. Only a closed day can establish zero visits for a purpose. A heartbeat alone cannot. The chart breaks at a missing response and uses dashed or hatched marks for open and partial days. Changes compare consecutive, equally long sets of closed days.
+**What v0.6.1 can audit** — The receiver classifies visits, checks supported bots against official IP ranges and reports daily collection status. The separate `check_access.sh` script checks robots rules and HTTP blocks. Only a closed day can establish zero visits for a purpose. A heartbeat alone cannot. The chart breaks at a missing response and uses dashed or hatched marks for open and partial days. Changes compare consecutive, equally long sets of closed days.
 
 **What it cannot audit:** intrusion detection, hostile-probe separation, page-level coverage, or WAF analysis — the receiver stores no paths and no status codes.
 
@@ -224,7 +225,7 @@ references/guides.md     Drain, middleware, Worker, nginx snippets + receiver au
 references/report.md     report and dashboard formats, and sentence rules
 references/bot-purposes.json, bot-tokens.tsv   25 bot types by purpose
 templates/cloudflare-receiver/   free receiver, database, 6-hour cron (Worker + D1, npm test 95)
-templates/mini-app/            single-file monitoring screen + 40 tests (0 external dependencies)
+templates/mini-app/            single-file monitoring screen + 96 tests (0 external dependencies)
 docs/index.html               landing + open-source page (GitHub Pages root)
 docs/demo/bot-monitor.html    the demo screen in its pre-connection "Sample · Not connected" state
 examples/baseline.velnoc.com.json             a real site's baseline example — public information only, traffic null
@@ -232,17 +233,17 @@ examples/baseline.velnoc.com.json             a real site's baseline example —
 
 ## Verified
 
-| Test | Result (2026-12-12) |
+| Test | Result (2026-12-13) |
 | --- | --- |
-| `test_detect_stack.sh` | 37/37 (14 verdicts + 15 SSRF blocks + 5 SSRF allows + 3 redirect bypasses); 40/40 including `--live` |
+| `test_detect_stack.sh` | 37/37 (14 verdicts + 15 SSRF blocks + 5 SSRF allows + 3 redirect bypasses) |
 | `test_check_access.sh` | 17/17 (robots, coverage, 403 · 9 + SSRF, sitemap guards · 7 + JSON · 1) |
 | Receiver `npm test` | **95/95** — 76 receiver (auth, privacy, verification states, honest day-closing: heartbeat-only days stay `receiver_alive`, windowed/partial days never `confirmed_zero`, cron-slot heartbeats, a single aggregate query so an ingest racing the read can never yield `complete` + `confirmed_zero`, 4-query read budget) + 9 real-SQLite parity (`node:sqlite`) + 10 doc↔code contract (collector regex covers all 25 bot types, documented Vector example sends the receiver's secret header and body, the documented request body is accepted as 202) |
-| Monitoring template `npm test` | **90/90** — 80 existing tests for receiver compatibility, purpose separation, daily status, receipts, token handling and DOM behavior, plus 10 for the interactive UI, sample consistency, comparison safeguards and demo sync |
-| Total | **239 tests, all passing** (2026-12-12, Node 24.8.0) |
-| Receiver runtime | wrangler 4.172.1 / workerd locally — `/health` 200 · POST without a secret 401 · `self_test` 200 `qa_test` · 20KB 413 · cron loads 8 feeds · read 200 `private, no-store` · `verified_bot` after cron |
-| `--live` | `velnoc.com` (vercel, www 308), `wordpress.org` (nginx), `github.com`, a domain that does not exist |
+| Monitoring template `npm test` | **96/96** — includes six new tests for mobile controls, identity notices, incomplete days and confirmed zeros |
+| Total | **245 tests, all passing** (2026-12-13, Node 24.8.0) |
+| Prior receiver runtime check | wrangler 4.172.1 / workerd locally — `/health` 200 · POST without a secret 401 · `self_test` 200 `qa_test` · 20KB 413 · cron loads 8 feeds · read 200 `private, no-store` · `verified_bot` after cron |
+| Prior run including `--live` | 40/40 · `velnoc.com` (vercel, www 308), `wordpress.org` (nginx), `github.com`, a domain that does not exist |
 
-Re-run on 2026-12-12 (Node 24.8.0): 37 + 17 + 95 + 90 = **239/239**.
+The v0.6.1 suite includes 37 + 17 + 95 + 96 = **245/245** tests. The separate runtime and live checks are historical results.
 
 ## License
 

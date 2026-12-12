@@ -13,7 +13,7 @@ description: >-
   template (templates/cloudflare-receiver/) that runs without any server of the user's own.
   Finishes by generating the user's own one-file AI bot monitoring mini-app/dashboard
   (templates/mini-app/bot-monitor.html) from that receiver's read API.
-version: 0.6.0
+version: 0.6.1
 license: MIT
 ---
 
@@ -844,10 +844,10 @@ The screen reads exactly **one** receiver response shape. Below is the contract 
    - `{{API_BASE_URL}}` — the receiver address (e.g. `https://velnoc-bot-logger.<account>.workers.dev`, no trailing slash)
    - Check: `grep -c '{{' <file>` → `0`. If it is not 0, the screen honestly stays at `Sample · not connected`.
    - `0` only means "the address was filled in". For the badge to become `Live · connected` the read must answer **200**. A 0 with `Sample` means one of ① public read is off ② there is no token ③ the schema differs — the screen says which.
-3. **Screen language** — the default follows the browser language (Korean on a Korean browser); the top-right button switches EN/KO. Numbers and wording come from the registry (25 · 11 · 14 · 8), and listing the collector's bots in `collector_bots` makes the rest show `not collected` rather than 0. For a configuration that **collects www only** (track A, Next middleware), put `"coverage": "www_only"` in the config block — the receipt then records apex visits as **not collected**, not `0`.
+3. **Screen language** — the default follows the browser language. Switch EN/KO at the top of the screen or in **Tools** on a connected mobile screen. Numbers and wording come from the registry (25 · 11 · 14 · 8), and listing the collector's bots in `collector_bots` makes the rest show `not collected` rather than 0. For a configuration that **collects www only** (track A, Next middleware), put `"coverage": "www_only"` in the config block — the receipt then records apex visits as **not collected**, not `0`.
 4. **Never embed the token in the file.** Keep the default session-only setting for that exact HTTPS origin. See 3-5 for optional persistence. An embedded token would be readable by anyone with the file. Check with 3-5 that changing the address, switching to public, or disconnecting clears the stored copy.
 5. For the browser to read it, tell the receiver **this page's origin**: `READ_CORS_ORIGINS` (exact match only, no `*`). Left off (the default), the browser cannot read and the screen reports `connection failed` with the reason.
-6. Confirm the first screen's badge is **`Live · connected`**. If it is `Sample · not connected`, the screen states the reason — `api_base_url` (a missed replacement), `unauthorized` (no token), `forbidden` (wrong token), `schema` (a different receiver), `offline` (address or CORS).
+6. Confirm the first screen shows **`Live · connected`** or **`Live`** on mobile. If it is `Sample · not connected`, the screen states the reason — `api_base_url` (a missed replacement), `unauthorized` (no token), `forbidden` (wrong token), `schema` (a different receiver), `offline` (address or CORS).
    - **`not_found` does not mean "there is no receiver".** Receiver liveness is confirmed by the **401** on `GET /v1/sites/:slug/bot-activity` — a 401 means alive and locked. `/health` is an **optional path that only the receiver template has**, and on other runtimes (e.g. the velnoc production receiver on Vercel) it is **404** (re-confirmed 2026-12-11: `/` 200 · `/health` 404 · read 401). Do not read a `/health` 404 as "no receiver".
 
 ```sh
@@ -988,10 +988,12 @@ def board():
     return jsonify(ok=True, summary=body)
 ```
 
-- The definition of done is the same: the badge reads **`Live · connected`**. With the proxy in place and `Sample` still showing, it is one of ① no token ② an address outside the allowlist ③ a schema mismatch — the screen must say which.
+- The definition of done is the same: the badge reads **`Live · connected`** or **`Live`** on mobile. With the proxy in place and `Sample` still showing, it is one of ① no token ② an address outside the allowlist ③ a schema mismatch — the screen must say which.
 - On this path the token lives in `sessionStorage` (`localStorage` is shared with everyone using the mini-app — 3-5).
 
-### 3-3. Reading the dashboard (v0.6.0)
+### 3-3. Reading the dashboard (v0.6.1)
+
+On connected screens up to 650px wide, the live badge reads `Live`. Use **Tools** for connection settings, samples, language and receipts. Expand the identity notice for the count across all purposes except excluded traffic. Distinguish the period total from the selected day’s observed count.
 
 - **Choose a purpose.** AI citation uses blue. Training, search, non-AI and unknown use neutral tones. Never add purposes together. A crawler visit alone cannot prove a citation.
 - **Explore the evidence.** The curve, bot ranking, calendar and identity ring follow the selected purpose. Focus a date to highlight its bot counts, open a date for collection status or select a bot for daily visits. Identity counts describe the purpose group. The API provides no individual bot verification ratio.
@@ -1005,7 +1007,7 @@ def board():
 | `receiver_alive` | Receiver active, site collection unconfirmed. |
 | `partial_missing` | Keep observed visits provisional. Leave an unconfirmed zero off the baseline. |
 | `pre_install` | Mark before installation and exclude from the denominator. |
-| Missing response, including 503 | Hatch the gap, break the curve and mark the daily detail as unmeasured. |
+| Missing response, including 503 | Break the curve, mark the date, show a dash in the calendar and label the detail as unmeasured. |
 
 Use `dayLedger` for the records-arrived fraction in the view and receipt. Exclude today, keep missing past days in the denominator, and count only days with collection evidence. The fraction alone cannot establish `confirmed_zero`. For a receiver older than v0.5.2 without `reconcile[]`, flag the unavailable day verdict and recommend upgrading. Never infer a block from a zero.
 
@@ -1091,10 +1093,10 @@ Default to **`sessionStorage` keyed by exact HTTPS origin**. Remembering a token
    - `{{API_BASE_URL}}` — 수신기 주소 (예: `https://velnoc-bot-logger.<계정>.workers.dev`, 끝 슬래시 없이)
    - 확인: `grep -c '{{' <파일>` → `0`. 0이 아니면 화면은 정직하게 `샘플 · 미연결`로 남는다.
    - `0`은 “주소를 채웠다”는 뜻일 뿐이다. 배지가 `실측 연결됨`이 되려면 읽기 응답이 **200**이어야 한다. 0인데 `샘플`이면 ① 공개 읽기가 꺼졌거나 ② 토큰이 없거나 ③ 스키마가 다른 것 중 하나다 — 화면이 그 이유를 말한다.
-3. **화면 언어** — 기본은 브라우저 언어(ko면 한국어), 오른쪽 위 버튼으로 EN/KO를 바꾼다. 숫자·문구는 레지스트리 산출값(25·11·14·8)을 쓰고, `collector_bots`에 수집기가 보내는 봇 목록을 적으면 나머지는 0이 아니라 `미수집`으로 표시된다. 트랙 A(Next middleware)처럼 **www만 수집**하는 구성이면 설정 블록에 `"coverage": "www_only"`를 넣는다 — 영수증이 apex 방문을 `0`이 아니라 **미수집**으로 적는다.
+3. **화면 언어** — 브라우저 언어를 기본으로 쓰고 상단에서 EN/KO를 바꾼다. 모바일 실측 화면에서는 **도구**를 연다. 숫자·문구는 레지스트리 산출값(25·11·14·8)을 쓰고, `collector_bots`에 수집기가 보내는 봇 목록을 적으면 나머지는 0이 아니라 `미수집`으로 표시된다. 트랙 A(Next middleware)처럼 **www만 수집**하는 구성이면 설정 블록에 `"coverage": "www_only"`를 넣는다 — 영수증이 apex 방문을 `0`이 아니라 **미수집**으로 적는다.
 4. **토큰은 파일에 심지 않는다.** 기본값은 그 세션(`sessionStorage`)과 해당 HTTPS origin으로 한정된다. 선택적 저장은 3-5를 따른다. 파일에 심으면 그 파일을 받은 사람이 전부 읽는다. 주소 변경·공개 전환·연결 해제 시 저장 사본이 지워지는지 3-5로 확인한다.
 5. 브라우저에서 읽게 하려면 수신기에 **이 페이지의 출처**를 알려 준다: `READ_CORS_ORIGINS`(정확히 일치만, `*` 불가). 꺼 두면(기본) 브라우저는 읽지 못하고, 화면이 `연결 실패`로 이유를 말한다.
-6. 첫 화면 배지가 **`실측 연결됨`**인지 확인한다. `샘플 · 미연결`이면 화면이 이유를 말해 준다 — `api_base_url`(치환 누락)·`unauthorized`(토큰 없음)·`forbidden`(토큰 틀림)·`schema`(다른 수신기)·`offline`(주소·CORS).
+6. 첫 화면에 **`실측 연결됨`** 또는 모바일의 **`실측`**이 표시되는지 확인한다. `샘플 · 미연결`이면 화면이 이유를 말해 준다 — `api_base_url`(치환 누락)·`unauthorized`(토큰 없음)·`forbidden`(토큰 틀림)·`schema`(다른 수신기)·`offline`(주소·CORS).
    - **`not_found`는 “수신기가 없다”는 뜻이 아니다.** 수신기 생존은 `GET /v1/sites/:slug/bot-activity`의 **401**로 확인한다 — 401은 살아 있고 문이 잠겼다는 뜻이다. `/health`는 수신기 템플릿에만 있는 **선택 경로**이고, 다른 런타임(예: Vercel에 올린 velnoc 실서비스 수신기)에서는 **404**다(2026-12-11 재확인: `/` 200 · `/health` 404 · 읽기 401). `/health` 404를 “수신기 없음”으로 읽지 않는다.
 
 ```sh
@@ -1235,15 +1237,17 @@ def board():
     return jsonify(ok=True, summary=body)
 ```
 
-- 완료의 정의는 같다: 배지가 **`실측 연결됨`**. 프록시를 붙였는데도 `샘플`이면 ① 토큰 없음 ② 허용목록 밖 주소 ③ 스키마 불일치다 — 이 셋을 화면이 이유로 말해야 한다.
+- 완료의 정의는 같다: 배지가 **`실측 연결됨`** 또는 모바일의 **`실측`**으로 표시된다. 프록시를 붙였는데도 `샘플`이면 ① 토큰 없음 ② 허용목록 밖 주소 ③ 스키마 불일치다 — 이 셋을 화면이 이유로 말해야 한다.
 - 이 경로에서는 토큰을 `sessionStorage`에 둔다(`localStorage`는 함께 쓰는 사람과 공유된다 — 3-5).
 
-#### 3-3. 대시보드 읽기 (v0.6.0)
+#### 3-3. 대시보드 읽기 (v0.6.1)
+
+650px 이하 실측 화면에서 배지는 `실측`으로 줄여 표시한다. **도구**에서 연결 변경, 샘플·언어 전환, 영수증 열기를 할 수 있다. 신원 안내를 펼치면 집계 제외 그룹을 뺀 전체 건수의 범위를 확인할 수 있다. 조회 기간 합계와 해당 날짜 관측값을 구분한다.
 
 - **목적 선택** — AI 인용만 파랑으로 강조한다. 학습용·전통 검색·AI 외·미등록은 중립색으로 구분한다. 목적끼리 방문 수를 더하지 않는다. 방문만으로 실제 답변 인용 여부를 알 수 없다.
 - **근거 확인** — 선택한 목적에 따라 곡선 차트, 봇 순위, 달력, 신원 검증 도넛이 바뀐다. 날짜에 포커스를 두면 봇별 건수가 강조된다. 날짜를 누르면 수집 상태를, 봇을 누르면 일별 방문을 볼 수 있다. 신원 검증 결과는 목적별 집계다. 개별 봇의 검증 비율은 제공하지 않는다.
 - **기간 선택** — 샘플과 토큰 조회는 7·14·28일을 지원한다. N일을 선택하면 기간 1회와 날짜별 N회를 조회한다. 일별 요청은 최대 3개씩 처리하고 마감 조건을 충족하면 직전 기간을 1회 추가 조회한다. 날짜 누락·중복 없이 같은 길이로 연이어 마감된 기간끼리 비교한다. 직전 방문 수가 10건 미만이거나 반올림한 변화율이 0%면 증감률을 숨긴다. 샘플은 오프라인으로 동작한다. 공개 읽기는 고정 창을 1회만 조회하며 일별 곡선과 달력을 그리지 않는다.
-- **영수증** — 위쪽 영수증 버튼으로 작업 기록 요약을 열어 복사하거나 본문을 보고 `.txt`로 저장한다. 서명 없는 참고용이며 토큰·원 IP·UA·방문 경로를 담지 않는다. 페이지별 순위·커버리지 갭·403/429 차단·적대적 접근은 이 화면에서 판정하지 않는다.
+- **영수증** — 상단 영수증 버튼이나 모바일의 **도구 → 영수증**으로 작업 기록 요약을 열어 복사하거나 본문을 보고 `.txt`로 저장한다. 서명 없는 참고용이며 토큰·원 IP·UA·방문 경로를 담지 않는다. 페이지별 순위·커버리지 갭·403/429 차단·적대적 접근은 이 화면에서 판정하지 않는다.
 
 | 날짜별 근거 | 표시 |
 | --- | --- |
@@ -1252,7 +1256,7 @@ def board():
 | `receiver_alive` | 수신기는 작동했지만 해당 사이트의 수집 여부는 미확인이다. |
 | `partial_missing` | 관측값은 잠정치로 표시하고 미확정 0은 기준선에 그리지 않는다. |
 | `pre_install` | 설치 전으로 표시하고 분모에서 제외한다. |
-| 일별 응답 없음(503 포함) | 빗금으로 표시하고 곡선을 끊는다. 날짜 상세에는 미측정으로 표시한다. |
+| 일별 응답 없음(503 포함) | 곡선을 끊고 날짜 옆에 작은 표식을 둔다. 달력에는 대시(—), 날짜 상세에는 미측정으로 표시한다. |
 
 화면과 영수증의 기록 도착 비율은 `dayLedger`로 계산한다. 오늘은 빼고 응답 없는 지난날은 분모에 유지한다. 수집 증거가 있는 날만 분자에 넣는다. 이 비율만으로 `confirmed_zero`를 결정하지 않는다. 날짜별 `reconcile[]`을 보내지 않는 v0.5.2 이전 수신기는 마감 판정 미수신을 알리고 업그레이드를 안내한다. 0건만으로 차단을 단정하지 않는다.
 
@@ -1483,7 +1487,7 @@ Without these six it is not "install complete" but "install in progress".
 | `scripts/lib/ssrf_guard.sh` | 요청 전 목적지 검사 — 사설·루프백·메타데이터·비-HTTP(S) 거부(`exit 2`) |
 | `templates/cloudflare-receiver/` | 무료 수신기·DB·6시간 크론 (Worker + D1). 없을 때 사용자 계정에 배포 — 1분, `npm test` 95 (수신기 76 + SQLite 9 + 계약 10) |
 | `templates/mini-app/bot-monitor.html` | 모니터링 미니앱 — 단일 HTML, 외부 의존 0, 설정 3값 치환, EN/KO 전환. `[5/5]`에서 사용 |
-| `templates/mini-app/test/` | 미니앱 시험 90개(재설계 회귀 10개 포함) — 정적(외부 요청·XSS 싱크)·모델(실제 수신기 응답 호환)·경계(샘플·스키마·HTTP)·레지스트리 산출값·EN/KO·토큰 결박·`not_closed`/`receiver_alive`·조회 중 수집 경합(확정 0 금지)·일별 곡선과 달력 판정(미확인/일부 누락)·예전 수신기(판정 미수신)·레거시 localStorage 정리 |
+| `templates/mini-app/test/` | 미니앱 시험 96개(재설계 10개와 모바일·일별 판정 회귀 6개 포함) — 정적(외부 요청·XSS 싱크)·모델(실제 수신기 응답 호환)·경계(샘플·스키마·HTTP)·레지스트리 산출값·EN/KO·토큰 결박·`not_closed`/`receiver_alive`·조회 중 수집 경합(확정 0 금지)·일별 곡선과 달력 판정(미확인/일부 누락)·예전 수신기(판정 미수신)·레거시 localStorage 정리 |
 | `scripts/test_detect_stack.sh`, `scripts/test_check_access.sh` | 회귀 시험 (오프라인 픽스처) |
 | `references/guides.md` | Drain·middleware·Worker·nginx 스니펫과 원복 |
 | `references/bot-purposes.json` | 25종 봇 목적 분류·수집 규칙 |

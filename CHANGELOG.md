@@ -1,5 +1,22 @@
 # Changelog · 변경 이력
 
+[한국어 변경 이력](CHANGELOG.ko.md)
+
+## [v0.6.1](https://github.com/hungryangel/ai-bot-logger-setup/releases/tag/v0.6.1) · 2026-12-13
+
+[Demo · 샘플 체험](https://hungryangel.github.io/ai-bot-logger-setup/demo/bot-monitor.html) · [v0.6.0 → v0.6.1](https://github.com/hungryangel/ai-bot-logger-setup/compare/v0.6.0...v0.6.1)
+
+### Mobile dashboard
+
+- On connected screens up to 650px wide, the site, live status, Refresh and Tools fit on one line. Open **Tools** to check the receiver host, change the connection, switch to sample data, change languages or open the receipt. Closing the panel restores focus.
+- One expandable notice shows visits whose identity could not be checked at collection time. It covers all purposes except excluded traffic. The selected purpose keeps its own visit count.
+- Missing days use a small mark beside the date and a dash in the calendar. Full-height hatching is gone in dark mode. The chart, calendar, legend and day detail share one daily status. Only a closed day can show a final zero.
+- At 390px, the period total, trend and daily calendar appear together. Select a date to see its observed count and whether the day is still open. Bot coverage details now sit below the rankings.
+
+**Upgrade** — Regenerate your monitor from `templates/mini-app/bot-monitor.html` using the existing site name, slug and receiver URL. No receiver deployment or D1 migration is required. Enter the read token through Connection.
+
+**Verification** — 245/245 tests passed on Node.js 24.8.0, including six new mobile and daily-state regression tests.
+
 ## [v0.6.0](https://github.com/hungryangel/ai-bot-logger-setup/releases/tag/v0.6.0) · 2026-12-12
 
 [Interactive demo · 체험하기](https://hungryangel.github.io/ai-bot-logger-setup/demo/bot-monitor.html) · [Compare with v0.5.4 · 변경 내용](https://github.com/hungryangel/ai-bot-logger-setup/compare/v0.5.4...v0.6.0)
