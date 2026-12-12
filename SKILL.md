@@ -13,7 +13,7 @@ description: >-
   template (templates/cloudflare-receiver/) that runs without any server of the user's own.
   Finishes by generating the user's own one-file AI bot monitoring mini-app/dashboard
   (templates/mini-app/bot-monitor.html) from that receiver's read API.
-version: 0.5.3
+version: 0.5.4
 license: MIT
 ---
 

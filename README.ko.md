@@ -15,7 +15,7 @@ URL 하나만 넣으면 무엇으로 만든 사이트인지 스스로 알아내�
 
 - 체험 + 오픈소스 안내 페이지 — https://hungryangel.github.io/ai-bot-logger-setup/
 - 저장소 — https://github.com/hungryangel/ai-bot-logger-setup
-- 릴리스 — https://github.com/hungryangel/ai-bot-logger-setup/releases/tag/v0.5.3
+- 릴리스 — https://github.com/hungryangel/ai-bot-logger-setup/releases/tag/v0.5.4
 - 모니터링 화면 체험(샘플) — https://hungryangel.github.io/ai-bot-logger-setup/demo/bot-monitor.html
 
 <p align="center">
@@ -186,11 +186,11 @@ examples/baseline.velnoc.com.json              실제 사이트 기준선 예시
 | `test_check_access.sh` | 17/17 통과 (robots·커버리지·403 9 + SSRF·sitemap 가드 7 + JSON 1) |
 | 수신기 `npm test` | **95/95** — 수신기 76(인증·개인정보 미저장·검증 4상태·정직한 마감: 하트비트만 있는 날은 `receiver_alive`, 부분/미마감 날은 `confirmed_zero` 금지, 크론 칸 하트비트, 조회 중 수집이 끼어드는 경합에서도 `complete`+`confirmed_zero` 불가, 읽기 질의 4회 고정) + 진짜 SQLite 파리티 9 + 문서↔코드 계약 10(수집기 정규식이 판정 25종을 모두 잡는지·문서의 Vector 예제가 수신기 시크릿 헤더와 계약 몸통을 보내는지·문서 예제 몸통이 실제로 202로 집계되는지) |
 | 모니터링 템플릿 `npm test` | **80/80** — 정적·모델·경계 + 레지스트리 산출값·EN/KO 동기화·토큰 origin 결박·`not_closed`/`receiver_alive`·7일 막대 판정(마감된 날의 0만 `0건`, 미확인·일부 누락의 0은 빗금 `미확인`, 양수는 `기록 N건 · 일부 누락`, 차트와 내보내기 문장의 날짜 목록 일치)·API→모델→영수증 경합 확인(조회 중 수집이 끼어도 확정 0 없음)·v0.5.1 localStorage 열쇠 정리·미수집 표시·**v0.5.4 '기록 도착' 분자**(수집 증거가 있는 지난 대상일만 도착 — 지난 `not_closed`·`receiver_alive`·응답 없음은 제외, 판정 행이 없는 날은 그날 방문이 있을 때만. L1~L6 + 기존 6/6 세 사례)·**v0.5.4 화면 실실행 시험 6건**(실제 `bot-monitor-ui` 스크립트를 DOM 대역에서 돌려 그린 글자를 읽는다) |
-| 합계 | **194개 시험 전수 통과** (2026-12-11, Node 24.24.0) |
+| 합계 | **229개 시험 전수 통과** (2026-12-12, Node 24.24.0) |
 | 수신기 실런타임 | wrangler 4.172.1/workerd 로컬 — `/health` 200 · 무시크릿 POST 401 · `self_test` 200 `qa_test` · 20KB 413 · 크론이 피드 8종 적재 · 읽기 200 `private, no-store` · 크론 뒤 `verified_bot` |
 | `--live` | `velnoc.com`(vercel, www 308), `wordpress.org`(nginx), `github.com`, 없는 도메인 |
 
-2026-12-11 재실행(Node 24.24.0): 37 + 17 + 95 + 45 = **194/194**.
+2026-12-12 재실행(Node 24.24.0): 37 + 17 + 95 + 80 = **229/229**.
 
 ## 라이선스
 

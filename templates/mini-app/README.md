@@ -66,7 +66,7 @@ READ_CORS_ORIGINS = "https://example.com"   # 정확히 일치만. '*' 불가. �
 ## 시험
 
 ```sh
-npm test        # node --test (외부 의존 0, 네트워크 0) — 80/80 (모델 74 + 화면 실실행 6) · 검증 Node 24.11.0 (최소 22.5)
+npm test        # node --test (외부 의존 0, 네트워크 0) — 80/80 (모델 74 + 화면 실실행 6) · 검증 Node 24.24.0 (최소 22.5)
 ```
 
 - **화면 실실행(2026-12-12 추가)** — `test/bot-monitor-dom.test.mjs`가 `bot-monitor.html`의 실제 화면 스크립트(`<script id="bot-monitor-ui">`)를 경량 DOM 대역(`test/helpers/dom-shim.mjs`, jsdom 없음)에서 그대로 실행해, 화면이 스스로 만든 노드의 글자를 읽는다. 503 날짜 상세 `미측정`, 오늘만 503 6/6, 공개 읽기 빈 D1 0/6, 설치 이틀째 2/6(공개·토큰 양쪽)을 고정한다. 모델 함수만 부르는 시험은 세 번 통과했는데 화면에서 결함이 나왔기 때문이다.
