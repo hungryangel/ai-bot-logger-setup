@@ -215,7 +215,7 @@ Default retention is **90 days raw, then the first three octets masked**. The si
 ## Layout
 
 ```
-SKILL.md                 the procedure the agent follows (Steps 0–5) + security rules
+SKILL.md                 the procedure the agent follows (Steps 0–5) + security rules — English first, the Korean original folded below each section
 scripts/detect_stack.sh  URL → platform, www, track
 scripts/check_access.sh  robots verdicts for 25 bots + sitemap coverage + 403/429
 scripts/lib/ssrf_guard.sh  destination check before any request (private, loopback, metadata, non-HTTP(S))

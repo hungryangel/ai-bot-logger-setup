@@ -163,7 +163,7 @@ grep -c '{{' velnoc-bot-monitor.html     # 0 이어야 한다
 ## 구성
 
 ```
-SKILL.md                 에이전트가 따라 실행하는 절차 (Step 0~5) + 보안 규칙
+SKILL.md                 에이전트가 따라 실행하는 절차 (Step 0~5) + 보안 규칙 — 영문 우선, 각 절 아래에 한국어 원문 접이식
 scripts/detect_stack.sh  URL → 플랫폼·www·트랙 판정
 scripts/check_access.sh  robots 25종 판정 + sitemap 커버리지 + 403/429
 scripts/lib/ssrf_guard.sh  요청 전 목적지 검사(사설·루프백·메타데이터·비-HTTP(S))
