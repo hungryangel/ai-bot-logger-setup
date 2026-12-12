@@ -1470,3 +1470,117 @@ test('신원: 모바일 상세도 groupRow와 같은 정규화로 spoofed_bot을
   });
   assert.equal(model2.trend[1].verif.mismatch, 2, '별칭은 표준 이름이 없을 때만 센다');
 });
+
+// ─────────────────────────────────────────────────────────────
+// G. v0.5.4 '기록 도착' 분자 — 수신 증거가 있는 지난 대상일만 도착 (2026-12-12 Codex 21 · Claude 22 L1~L6)
+// ─────────────────────────────────────────────────────────────
+// 정답 정의: '기록 도착' = 지난 판정 대상일 가운데 수신 증거가 있는 날 수.
+//   증거 있음 complete · partial_missing · pending_identity
+//   증거 없음 not_closed_past(설치 전·수신기 정지) · receiver_alive(사이트 수집 증거 없음) · 응답 없음
+//   판정 행이 없는 날(unknown)은 그날 응답에 방문이 있을 때만 증거로 인정한다.
+// 사례 날짜는 12-12(오늘) 기준 12-06~12-11(지난 6일)이다.
+const NOW_L = new Date('2026-12-12T03:00:00.000Z');
+const TODAY_L = '2026-12-12';
+const L_DATES = M.lastDates(TODAY_L, 7);
+function pubConfig() { return Object.assign(ossConfig(), { publicRead: true }); }
+function lRows(statuses) { return L_DATES.map((date, i) => ({ date, status: statuses[i], reason: '', coverage: 'full' })); }
+function periodBodyOn(end, reconcile, extra) {
+  const body = periodBody(L_DATES, reconcile, extra);
+  body.window = Object.assign({}, body.window, { end });
+  return body;
+}
+function fixedBody(days) {
+  return periodBodyOn(TODAY_L, [], {
+    window: { days: 7, start: L_DATES[0], end: TODAY_L, timezone: 'Asia/Seoul', fixed: true },
+    reconcile_days: days,
+  });
+}
+function tokenBody(statuses, days) {
+  return periodBodyOn(TODAY_L, lRows(statuses), { reconcile_days: days });
+}
+const L1_DAYS = { complete: 0, receiver_alive: 0, partial_missing: 0, not_closed: 7, target: 6 };
+const L2_DAYS = { complete: 2, receiver_alive: 0, partial_missing: 0, not_closed: 5, target: 6 };
+const L3_DAYS = { complete: 2, receiver_alive: 4, partial_missing: 0, not_closed: 1, target: 6 };
+
+test("분자 L1: 공개 읽기 · 빈 D1(complete 0·receiver_alive 0·not_closed 7·target 6)은 0/6", () => {
+  const model = M.buildModel({ config: pubConfig(), response: fixedBody(L1_DAYS), dailies: [], now: NOW_L });
+  assert.equal(model.trendAvailable, false, '공개 읽기는 고정 창이다');
+  const L = M.dayLedger(model);
+  assert.equal(L.target, 6, '분모는 수신기가 준 판정 대상 6일');
+  assert.equal(L.arrived, 0, '수집 근거가 없는 창은 도착 0일');
+  const ko = M.receiptText(model, 'ko');
+  assert.match(ko, /기록 도착: 0\/6/);
+  assert.match(M.receiptText(model, 'en'), /Records arrived: 0\/6/);
+  assert.equal(/기록 도착: 6\/6/.test(ko), false, '지난 not_closed를 도착으로 세지 않는다(Codex 21 재현)');
+});
+
+test("분자 L2: 공개 읽기 · 설치 이틀째(방문 12-10·11)는 2/6", () => {
+  const model = M.buildModel({ config: pubConfig(), response: fixedBody(L2_DAYS), dailies: [], now: NOW_L });
+  const L = M.dayLedger(model);
+  assert.equal(L.target, 6);
+  assert.equal(L.arrived, 2, '수신 증거가 있는 마지막 두 날만 도착');
+  const ko = M.receiptText(model, 'ko');
+  assert.match(ko, /기록 도착: 2\/6/);
+  assert.equal(/기록 도착: 6\/6/.test(ko), false, '설치 첫 주를 6/6이라 적지 않는다');
+});
+
+test("분자 L3: 공개 읽기 · 크론 매일·방문 12-10·11(나머지 나흘 receiver_alive)은 2/6", () => {
+  const model = M.buildModel({ config: pubConfig(), response: fixedBody(L3_DAYS), dailies: [], now: NOW_L });
+  const L = M.dayLedger(model);
+  assert.equal(L.target, 6);
+  assert.equal(L.arrived, 2, 'receiver_alive(사이트 수집 증거 없음)는 도착이 아니다');
+  assert.match(M.receiptText(model, 'ko'), /기록 도착: 2\/6/);
+});
+
+test("분자 L4: 토큰 조회 · 설치 이틀째는 2/6이고 '수신 기록 없음 4'와 한 장에서 맞는다", () => {
+  const statuses = ['not_closed', 'not_closed', 'not_closed', 'not_closed', 'complete', 'complete', 'not_closed'];
+  const body = tokenBody(statuses, L2_DAYS);
+  const dailies = L_DATES.map((date, i) => ({ date, body: i === 6 ? null : dailyBody(date) }));
+  const model = M.buildModel({ config: ossConfig(), response: body, dailies, now: NOW_L });
+  const L = M.dayLedger(model);
+  assert.equal(L.target, 6, '분모는 지난 판정 대상 6일');
+  assert.equal(L.arrived, 2, '수신 기록이 없는 지난 not_closed 4일은 도착이 아니다');
+  assert.equal(L.counts.gone, 4, '그 나흘은 수신 기록 없음으로 따로 센다');
+  const ko = M.receiptText(model, 'ko');
+  assert.match(ko, /기록 도착: 2\/6/);
+  assert.match(ko, /수신 기록 없음\(설치 전·수신기 정지\): 4/, '같은 장의 다른 줄과 수가 맞는다');
+  assert.equal(/기록 도착: 6\/6/.test(ko), false, '6/6과 수신 기록 없음 4를 함께 적지 않는다');
+});
+
+test("분자 L5: 토큰 조회 · 설치 이틀째 — 네 곳(옆 칸·차트 주석·카드·복사)이 같은 함수에서 같은 2/6", () => {
+  const body = tokenBody(['not_closed', 'not_closed', 'not_closed', 'not_closed', 'complete', 'complete', 'not_closed'], L2_DAYS);
+  const dailies = L_DATES.map((date, i) => ({ date, body: i === 6 ? null : dailyBody(date) }));
+  const model = M.buildModel({ config: ossConfig(), response: body, dailies, now: NOW_L });
+  const L = M.dayLedger(model);
+  assert.equal(L.arrived, 2);
+  assert.equal(L.target, 6);
+  // 복사 영수증(모델 문구)과 화면 함수는 모두 dayLedger를 부른다 — 화면 쪽 실제 렌더는 bot-monitor-dom.test.mjs가 실행해 본다.
+  const ko = M.receiptText(model, 'ko');
+  assert.match(ko, /기록 도착: 2\/6/);
+  const ui = scriptBlock('bot-monitor-ui');
+  ['renderHero', 'renderTrend', 'renderReceipt'].forEach((fn) => {
+    const src = ui.slice(ui.indexOf('function ' + fn));
+    assert.match(src.slice(0, src.indexOf('\n  function ')), /M\.dayLedger\(/, fn + '가 dayLedger를 쓴다');
+  });
+  assert.equal(/target - [A-Za-z]+\.length/.test(ui), false, '화면이 분자를 따로 세지 않는다');
+  assert.equal(L.arrived + L.counts.gone, L.target, '도착 2 + 수신 기록 없음 4 = 대상 6 — 한 장이 스스로 맞는다');
+});
+
+test("분자 L6: 토큰 조회 · 크론 매일·방문 12-10·11도 2/6 — L3 공개 읽기와 같은 수", () => {
+  const statuses = ['receiver_alive', 'receiver_alive', 'receiver_alive', 'receiver_alive', 'complete', 'complete', 'not_closed'];
+  const body = tokenBody(statuses, L3_DAYS);
+  const dailies = L_DATES.map((date, i) => ({ date, body: i === 6 ? null : dailyBody(date) }));
+  const token = M.buildModel({ config: ossConfig(), response: body, dailies, now: NOW_L });
+  const publicModel = M.buildModel({ config: pubConfig(), response: fixedBody(L3_DAYS), dailies: [], now: NOW_L });
+  const Lt = M.dayLedger(token);
+  const Lp = M.dayLedger(publicModel);
+  assert.equal(Lt.target, 6);
+  assert.equal(Lt.arrived, 2, 'receiver_alive 나흘은 도착이 아니다');
+  assert.equal(Lt.counts.none, 4, '그 나흘은 기록 없음으로 따로 센다');
+  assert.equal(Lp.arrived, Lt.arrived, '같은 수신기 기록이 모드에 따라 다른 수가 되지 않는다');
+  assert.equal(Lp.target, Lt.target);
+  const ko = M.receiptText(token, 'ko');
+  assert.match(ko, /기록 도착: 2\/6/);
+  assert.match(ko, /기록 없음: 4/);
+  assert.equal(/기록 도착: 6\/6/.test(ko), false);
+});

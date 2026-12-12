@@ -9,7 +9,7 @@
     "node": ">=22.5"
   },
   "scripts": {
-    "test": "node --test test/bot-monitor.test.mjs"
+    "test": "node --test test/bot-monitor.test.mjs test/bot-monitor-dom.test.mjs"
   },
   "dependencies": {},
   "devDependencies": {}
