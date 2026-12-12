@@ -19,7 +19,7 @@
 :root {
   --paper:#fff;--ink:#17191d;--secondary:#505967;--muted:#626b78;--line:#e3e6eb;
   --light:#f5f6f8;--accent:#205be1;--grey:#414b59;--quiet:#858e9a;
-  --hatch:repeating-linear-gradient(135deg,transparent 0 4px,var(--quiet) 4px 5px);
+  --top-inset:max(env(safe-area-inset-top, 0px), var(--host-top-inset, 0px));
   --mono:ui-monospace,SFMono-Regular,Consolas,monospace;
   --gutter:clamp(18px,3.2vw,48px);
 }
@@ -27,6 +27,10 @@
   :root{--paper:#131518;--ink:#f4f5f9;--secondary:#ced3db;--muted:#adb6c5;--line:#30353d;--light:#202329;--accent:#89b0ff;--grey:#cdd4dd;--quiet:#8b94a2}
 }
 *{box-sizing:border-box}
+/* The host supplies only the part of its bar overlapping the web viewport. */
+html{scroll-padding-block-start:var(--top-inset)}
+body{padding-block-start:var(--top-inset)}
+body::before{content:"";position:fixed;inset:0 0 auto;height:var(--top-inset);background:var(--paper);z-index:10}
 body,h1,h2,h3,p,ol{margin:0}
 body{color:var(--ink);background:var(--paper);font:14px/1.5 -apple-system,BlinkMacSystemFont,"Inter","Helvetica Neue",Arial,"Apple SD Gothic Neo",sans-serif;letter-spacing:-.015em;-webkit-font-smoothing:antialiased;font-variant-numeric:tabular-nums;word-break:keep-all;overflow-wrap:anywhere}
 button,input,select,textarea{font:inherit;letter-spacing:inherit;color:inherit}
@@ -48,6 +52,11 @@ input:not([type=checkbox]),textarea{display:block;min-width:0;max-width:100%;bac
 .slash{font-weight:300;color:var(--quiet);font-size:17px;margin:0 5px}
 h1{font-size:14px;font-weight:500;color:var(--secondary);max-width:30ch}
 .top-actions{flex-wrap:wrap;gap:8px;font-size:13px;font-weight:590}
+#toolsPanel{display:contents}
+#refreshBtn,#toolsBtn,#identityToggle{display:inline-flex;align-items:center;justify-content:center;gap:6px}
+#toolsBtn[aria-expanded=true] svg,#identityToggle[aria-expanded=true] svg{transform:rotate(180deg)}
+#stateBadge{white-space:nowrap}
+#stateBadge::before{content:"·";padding-right:6px;color:var(--muted)}
 .top-actions button,.ghost{border:1px solid var(--line);padding:7px 13px;min-height:36px;border-radius:9px}
 .top-actions .solid,.pri{background:var(--ink);border-color:var(--ink);color:var(--paper);gap:7px}
 button.solid:hover:not(:disabled),button.pri:hover:not(:disabled){background:var(--secondary)}
@@ -79,6 +88,11 @@ main.citation{--series:var(--accent)}
 #trendSection,#calendarSection{padding-right:var(--gutter);border-right:1px solid var(--line)}
 #botSection,#verifySection{padding-left:var(--gutter)}
 #trendSection{display:flex;flex-direction:column}
+@media (min-width:841px){
+  #trendSection,#botSection{grid-row:1}
+  #calendarSection{grid-area:2/1}
+  #verifySection{grid-area:2/2}
+}
 .heading{gap:9px;margin-bottom:15px}
 h3{font-weight:680;font-size:18px;letter-spacing:-.035em;line-height:1.38}
 #botHint,#calendarRange,#verifyHelp{margin-left:auto;font-size:12px;color:var(--muted);text-align:right}
@@ -111,9 +125,13 @@ h3{font-weight:680;font-size:18px;letter-spacing:-.035em;line-height:1.38}
 .day .pair{position:absolute;left:50%;inset-block:0;width:1px}
 .day .pair i{position:absolute;width:9px;height:9px;transform:translate(-50%,-50%);background:var(--paper);border:2px solid currentColor;border-radius:50%}
 .day.latest .pair i.pending{width:13px;height:13px;border:3px solid var(--paper);background:var(--series);box-shadow:0 0 0 5px color-mix(in srgb,var(--series) 15%,transparent)}
-.day .pair i.void{height:100%;width:13px;transform:translateX(-50%);border:0;border-radius:0;background:var(--hatch)}
-.day .pair i.unclosed{height:100%;border:0;border-left:2px dashed var(--quiet);width:0;background:none;transform:none;border-radius:0}
-.day .pair i.pre{height:100%;width:8px;transform:translateX(-50%);border:0;border-radius:0;background:var(--line)}
+.day .pair i.void,.day .pair i.pre,.day .pair i.unclosed{top:calc(100% + 10px);width:10px;height:10px;border-radius:3px;color:var(--muted)}
+.day .pair i.void{border:0}
+.day .pair i.void::before,.legend i.void::before{content:"";position:absolute;inset:calc(50% - 1px) 0 auto;border-top:2px solid currentColor}
+.day .pair i.pre{background:var(--line);border:0}
+.day .pair i.unclosed{border:1px dashed currentColor}
+.plot.hasStates{margin-bottom:55px}
+.hasStates .dt{bottom:-38px}
 .day:is(:focus-visible,:hover) .pair{background:var(--quiet)}
 .day:is(:focus-visible,:hover) .pair i{box-shadow:0 0 0 5px color-mix(in srgb,var(--series) 16%,transparent)}
 .tooltip{display:none;position:absolute;top:0;left:50%;transform:translate(-50%,-50%);text-align:left;border-radius:8px;box-shadow:0 4px 15px #0002;background:var(--ink);color:var(--paper);padding:8px 12px;font-size:12px;width:max-content;max-width:148px}
@@ -122,15 +140,18 @@ h3{font-weight:680;font-size:18px;letter-spacing:-.035em;line-height:1.38}
 .tooltip.end{left:auto;right:5%;transform:translateY(-50%)}
 .day:focus-visible,.day:hover{z-index:2}
 .day:focus-visible .tooltip,.day:hover .tooltip{display:block}
+.onlyReading{position:absolute;transform:translateY(-50%);background:var(--paper);font-size:12px;font-weight:620;line-height:1.4;white-space:nowrap;padding:1px 5px;border-radius:5px;pointer-events:none}
+.onlyReading.before{right:12px}
+.onlyReading.after{left:12px}
 .legend{gap:16px;color:var(--muted);font-size:12px;flex-wrap:wrap;position:relative}
 .legend>span{display:flex;align-items:center;gap:6px}
 .legend i{display:block;width:13px;height:13px;border-radius:3px}
 .legend i.line,.legend i.dash{height:0;width:18px;border-top:3px solid var(--series)}
 .legend i.dash{border-top:2px dashed var(--quiet)}
-.legend i.void{background:var(--hatch);border:1px solid var(--quiet)}
+.legend i.void{position:relative;color:var(--muted)}
 #heroSide{margin-left:auto;color:var(--secondary);font-size:12px;font-weight:560}
 .explain{text-align:right}
-#compactRegistry{display:none}
+.legend:empty{display:none}
 .cell.linked{outline:2px solid var(--ink);outline-offset:1px}
 .day.linked .pair{background:var(--quiet)}
 .day.linked .pair i{box-shadow:0 0 0 4px color-mix(in srgb,var(--series) 15%,transparent)}
@@ -157,12 +178,11 @@ h3{font-weight:680;font-size:18px;letter-spacing:-.035em;line-height:1.38}
 .level4{background:var(--series);color:var(--paper)}
 .level0{background:var(--paper);border:1px solid var(--quiet)}
 .pending{border:1px dashed var(--secondary)}
-.void{background:var(--hatch)}
-.cell.void span,.cell.void b{background:var(--paper)}
+.cell.void{background:var(--light);color:var(--secondary)}
+.cell span{font-size:12px}
 .pre{background:var(--light);color:var(--muted)}
 .cell:hover:not(:disabled){color:var(--ink);box-shadow:inset 0 0 0 1px var(--ink)}
 #calLegend{margin-top:16px}
-.expand{text-decoration:underline}
 #verifyHelp{width:23px;height:23px;border-radius:50%;border:1px solid var(--quiet);text-align:center}
 #verGrid{display:grid;grid-template-columns:36% 1fr;gap:20px;align-items:center;min-height:161px}
 .dialBox{position:relative;aspect-ratio:1;display:flex;flex-direction:column;justify-content:center;align-items:center;line-height:1.3}
@@ -200,7 +220,12 @@ textarea{width:100%;font:13px/1.65 var(--mono)}
 .arow,.bench p,.chk,.setup-panel p,.errbox p{display:block;margin-bottom:10px}
 .chk input{accent-color:var(--ink)}
 .tokenrow input{flex:auto;width:180px}
-.banner,#idChip{display:block;padding:12px 14px;background:var(--light);margin-top:10px;color:var(--secondary)}
+.banner,#idChip{background:var(--light);margin-top:10px;color:var(--secondary);border-radius:10px}
+.banner{padding:12px 14px}
+#identityToggle{min-height:44px;padding:5px 12px;border-radius:inherit;max-width:100%}
+#idChipText{color:var(--ink);font-size:13px}
+#identityDetail{padding:0 12px 12px;font-size:13px;font-weight:400;line-height:1.65}
+#measureScope{font-weight:450;color:var(--muted);font-size:12px}
 .tag{font-weight:650;margin-right:6px}
 @keyframes arrive{from{opacity:.2;transform:translateY(5px)}to{opacity:1;transform:translateY(0)}}
 @media (max-width:1060px){
@@ -215,16 +240,12 @@ textarea{width:100%;font:13px/1.65 var(--mono)}
 }
 @media (max-width:840px){
   .workspace{display:flex;flex-direction:column}
-  #compactRegistry{display:flex;justify-content:center;gap:8px;background:var(--light);border-radius:8px;margin-top:16px;padding:10px 12px}
-  #registryBtn{display:none}
-  #compactRegistry:hover{background:var(--line)}
+  #registryBtn{background:var(--light);border-radius:8px;min-height:44px;padding:10px 12px}
+  #registryBtn:hover{background:var(--line)}
   .week .cell{width:100%}
   .wrap{max-width:750px;padding-inline:21px}
   .workspace>section{padding:23px 0}
   #trendSection,#calendarSection,#botSection,#verifySection{border-right:0;padding-inline:0}
-  #calendarSection{order:1}
-  #botSection{order:2}
-  #verifySection{order:3}
   #groupTable button{font-size:14px;gap:8px}
   #groupTable .spark{width:34px;height:17px}
   .mast{padding:24px 0 12px}
@@ -247,6 +268,24 @@ textarea{width:100%;font:13px/1.65 var(--mono)}
   #switcher,#modeLiveBtn{max-width:100%}
   .top-actions button{padding:6px 9px;min-height:34px;border-radius:8px}
   .top-actions .solid{gap:4px}
+  .top.compact{display:grid;grid-template-columns:minmax(0,1fr) auto auto;min-height:51px;padding:3px 0;gap:4px}
+  .compact .brand{gap:6px}
+  .compact .brand strong,.compact .brand>svg{display:none}
+  .compact .brand h1{min-width:0;max-width:none;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;font-size:17px;font-weight:680;letter-spacing:-.04em;color:var(--ink)}
+  .compact .top-actions{display:contents}
+  .compact .top-actions button{min-height:44px;padding:7px 9px}
+  .compact #refreshBtn,.compact #toolsBtn{border:0}
+  .compact #toolsBtn{background:var(--light);grid-column:3}
+  .compact #toolsPanel{grid-column:1/-1;display:flex;gap:8px;align-items:stretch;flex-wrap:wrap;padding:8px 0 12px;min-width:0}
+  .compact #switcher{display:flex;width:100%;gap:8px}
+  .compact #modeLiveBtn{flex:1;min-width:0;overflow-wrap:anywhere}
+  .compact #toolsPanel>button{flex:auto;justify-content:center}
+  .compact #lastResponse{width:100%;font-weight:400;color:var(--muted)}
+  .compact~main .mast{padding:14px 0 6px}
+  .compact~main .titles:has(#sampleControl[hidden]){position:absolute;clip-path:inset(50%);width:1px;height:1px;overflow:hidden;white-space:nowrap}
+  #identityToggle{width:100%;justify-content:flex-start}
+  #identityToggle svg{margin-left:auto}
+  #idChip{margin-top:8px}
   .titles,.timebar{width:100%;justify-content:space-between;gap:8px}
   .scenario{font-size:12px;padding-left:9px;padding-right:5px;gap:3px}
   .timebar{font-size:12px;flex-wrap:wrap}
@@ -273,14 +312,13 @@ textarea{width:100%;font:13px/1.65 var(--mono)}
   h3{font-size:17px}
   .week{gap:4px;grid-template-columns:repeat(7,minmax(0,1fr))}
   .weekLabel{display:none}
-  .cell{padding:3px;align-items:center;justify-content:center;gap:0;line-height:1.35}
-  .cell span{font-size:10px}
+  .cell{padding:3px;align-items:center;justify-content:center;gap:0;line-height:1.35;min-height:44px}
   .cell b{font-size:13px}
   #calLegend{margin-top:11px}
   .bot{min-height:48px}
   .more>summary{font-size:14px}
   .receipt,.audit,.bench{padding:14px}
-  dialog{inset:auto 0 0;height:auto;max-height:83dvh;border-radius:20px 20px 0 0;width:100%;padding:18px 22px calc(27px + env(safe-area-inset-bottom))}
+  dialog{inset:auto 0 0;height:auto;max-height:min(83dvh,calc(100dvh - var(--top-inset)));border-radius:20px 20px 0 0;width:100%;padding:18px 22px calc(27px + env(safe-area-inset-bottom))}
   #inspectTitle{margin-top:12px}
 }
 @media (max-width:370px){
@@ -311,29 +349,55 @@ textarea{width:100%;font:13px/1.65 var(--mono)}
       <span class="slash">/</span>
       <h1 id="siteName">{{SITE_NAME}}</h1>
       <span id="siteSub" hidden></span>
+      <span id="stateBadge" role="status"><span id="stateBadgeText"></span></span>
     </div>
     <div class="top-actions">
-      <span id="stateBadge" role="status"><span id="stateBadgeText"></span></span>
       <span id="sourceNote" class="sr"></span>
-      <span id="switcher">
-        <button type="button" id="modeSampleBtn" data-i18n="flag.sample">Sample</button>
-        <button type="button" id="modeLiveBtn">Live</button>
-      </span>
-      <button id="refreshBtn" type="button">Refresh</button>
-      <button id="connToggle" type="button" aria-controls="setupPanel" aria-expanded="false">Connection</button>
-      <button id="langBtn" type="button">한국어</button>
-      <button id="receiptBtn" class="solid" type="button" hidden>
-        <svg aria-hidden="true" width="16" height="16" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"><path d="M4 2h12v16l-3-2-3 2-3-2-3 2zM7 7h6M7 11h4"/></svg>
-        <span id="receiptLabel"></span>
+      <button id="refreshBtn" type="button">
+        <svg aria-hidden="true" width="15" height="15" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M17 3v5h-5M17 8a7 7 0 1 0 0 5"/></svg>
+        <span id="refreshLabel">Refresh</span>
       </button>
+      <button id="toolsBtn" type="button" aria-controls="toolsPanel" aria-expanded="false" hidden>
+        <span id="toolsLabel">Tools</span>
+        <svg aria-hidden="true" width="12" height="12" viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.5"><path d="m2 4 4 4 4-4"/></svg>
+      </button>
+      <div id="toolsPanel">
+        <span id="switcher">
+          <button type="button" id="modeSampleBtn" data-i18n="flag.sample">Sample</button>
+          <button type="button" id="modeLiveBtn">Live</button>
+        </span>
+        <button id="connToggle" type="button" aria-controls="setupPanel" aria-expanded="false">Connection</button>
+        <button id="langBtn" type="button">한국어</button>
+        <button id="receiptBtn" class="solid" type="button" hidden>
+          <svg aria-hidden="true" width="16" height="16" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"><path d="M4 2h12v16l-3-2-3 2-3-2-3 2zM7 7h6M7 11h4"/></svg>
+          <span id="receiptLabel"></span>
+        </button>
+        <span id="lastResponse" hidden></span>
+      </div>
     </div>
   </header>
-  <span id="idChip" role="status" hidden><span id="idChipText"></span></span>
+  <div id="idChip" hidden>
+    <button id="identityToggle" type="button" aria-expanded="false" aria-controls="identityDetail">
+      <span id="idChipText"></span> · <span id="identityAction"></span>
+      <svg aria-hidden="true" width="14" height="14" viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.5"><path d="m2 4 4 4 4-4"/></svg>
+    </button>
+    <p id="identityDetail" hidden></p>
+  </div>
 
   <div class="banner setup" id="banner" hidden>
     <span class="tag" id="bannerTag">Notice</span>
     <span id="bannerText"></span>
   </div>
+
+  <section class="card errbox" id="errorPanel" role="alert" hidden>
+    <span class="code" id="errorCode">error</span>
+    <h2 id="errorTitle">Could not connect to the receiver</h2>
+    <p id="errorText"></p>
+    <div class="tokenrow">
+      <button class="ghost pri" id="errorRetry" type="button">Try again</button>
+      <button class="ghost" id="errorSample" type="button">View the sample screen</button>
+    </div>
+  </section>
 
   <section class="card setup-panel" id="setupPanel" hidden>
     <h2 id="setupTitle">Not connected to a receiver yet</h2>
@@ -357,16 +421,6 @@ textarea{width:100%;font:13px/1.65 var(--mono)}
     <p class="hintline" id="demoNote" hidden></p>
     <div class="tokenrow">
       <button class="ghost" id="sampleBtn" type="button">View the sample screen</button>
-    </div>
-  </section>
-
-  <section class="card errbox" id="errorPanel" hidden>
-    <span class="code" id="errorCode">error</span>
-    <h2 id="errorTitle">Could not connect to the receiver</h2>
-    <p id="errorText"></p>
-    <div class="tokenrow">
-      <button class="ghost pri" id="errorRetry" type="button">Try again</button>
-      <button class="ghost" id="errorSample" type="button">View the sample screen</button>
     </div>
   </section>
 
@@ -395,22 +449,13 @@ textarea{width:100%;font:13px/1.65 var(--mono)}
       <section id="trendSection" hidden>
         <div class="reading">
           <div>
-            <div class="caption"><span id="measureName"></span><span class="flag" id="heroFlag" data-i18n="flag.sample">Sample</span></div>
+            <div class="caption"><span id="measureName"></span><span id="measureScope"></span><span class="flag" id="heroFlag" data-i18n="flag.sample">Sample</span></div>
             <div class="number"><b id="heroVisits"></b><span id="unit"></span><button type="button" id="heroPrev" hidden></button></div>
           </div>
           <div class="basis"><strong id="heroBots"></strong><span id="heroSub"></span></div>
         </div>
         <div id="trendCard"></div>
         <div id="heroSide"></div>
-        <button type="button" class="directory" id="compactRegistry"></button>
-      </section>
-      <section id="botSection" hidden>
-        <div class="heading">
-          <h3 id="rankTitle"></h3><span class="flag" id="botFlag" data-i18n="flag.sample">Sample</span>
-          <span id="botHint"></span>
-        </div>
-        <div id="botList"></div>
-        <button type="button" class="directory" id="registryBtn"></button>
       </section>
       <section id="calendarSection">
         <div class="heading">
@@ -419,6 +464,14 @@ textarea{width:100%;font:13px/1.65 var(--mono)}
         </div>
         <div id="calendar"></div>
         <div id="calLegend" class="legend"></div>
+      </section>
+      <section id="botSection" hidden>
+        <div class="heading">
+          <h3 id="rankTitle"></h3><span class="flag" id="botFlag" data-i18n="flag.sample">Sample</span>
+          <span id="botHint"></span>
+        </div>
+        <div id="botList"></div>
+        <button type="button" class="directory" id="registryBtn"></button>
       </section>
       <section id="verifySection">
         <div class="heading">
@@ -616,7 +669,7 @@ var BotMonitorModel = (function () {
       'trend.missing': 'No records arrived for {n} day(s) — that is “no response”, not 0.',
       'trend.todayUnavailable': 'The daily read for today returned nothing — today is an open day and is not judged, so the records-arrived count is unchanged.',
       'day.notMeasured': 'Not measured',
-      'trend.ok': 'Citation and training are drawn side by side, never added together.',
+      'trend.ok': 'Visits are shown separately for each purpose.',
       'trend.coverage': 'Sitemap coverage — not recorded by this receiver (it stores counts only, not paths). Compare sitemap URLs with bot visits using check_access.sh.',
       'trend.closed': 'Records arrived {arrived}/{target} days · before install {pre} · identity pending {pending}',
       'trend.noRecordsPast': 'No records · {range} — this past day has no receiver records (installed later, or the receiver stopped). It is not “today, collecting”.',
@@ -625,8 +678,8 @@ var BotMonitorModel = (function () {
       'trend.legendVoid': 'Not measured',
       'trend.preInstallNote': 'Before install · {range} — the logger was not set up yet, so there are no records. They start on {start}.',
       'trend.pendingNote': 'Not confirmed · {range} — every record arrived, but the receiver could not confirm these visits’ identity.',
-      'trend.unconfirmed': 'Hatched means “not known yet” — {n} day(s) with no records or no close verdict.',
-      'trend.partial': '{n} day(s) arrived only in part — the bars show only the visits that arrived.',
+      'trend.unconfirmed': 'Missing records or a pending close on {n} day(s). A dash means the count is unconfirmed.',
+      'trend.partial': '{n} day(s) arrived only in part. The chart shows the visits recorded.',
       'trend.noDayStatus': 'This receiver does not send a per-day state, so a 0 cannot be called a confirmed zero (0 visits · day status unavailable).',
       'receipt.title': 'Activity receipt',
       'receipt.hint': 'Copy or save it and send it as-is',
@@ -794,7 +847,7 @@ var BotMonitorModel = (function () {
       'trend.missing': '{n}일은 기록을 받지 못했습니다 — 0건이 아닙니다.',
       'trend.todayUnavailable': '오늘 일별 조회는 응답이 없습니다 — 오늘은 열린 날이라 판정 대상이 아니므로 기록 도착 수는 그대로입니다.',
       'day.notMeasured': '미측정',
-      'trend.ok': '인용과 학습을 나란히 그리되 더하지 않습니다.',
+      'trend.ok': '선택한 목적의 방문 수만 표시합니다.',
       'trend.coverage': '사이트맵 커버리지 — 이 수신기는 경로를 저장하지 않아 셀 수 없습니다. 사이트맵 URL과 봇 방문은 check_access.sh로 맞춰 보세요.',
       'trend.closed': '기록 도착 {arrived}/{target}일 · 설치 전 {pre} · 신원 확인 중 {pending}일',
       'trend.noRecordsPast': '수신 기록 없음 · {range} — 지난 날인데 수신 기록이 없습니다(설치 전이거나 수신기가 멈춤). 오늘 집계 중이 아닙니다.',
@@ -803,7 +856,7 @@ var BotMonitorModel = (function () {
       'trend.legendVoid': '미측정',
       'trend.preInstallNote': '설치 전 · {range} — 로거를 설치하기 전이라 기록이 없습니다. 설치일({start})부터 쌓입니다.',
       'trend.pendingNote': '신원 미확인 · {range} — 기록은 모두 도착했지만, 수신기가 이 방문의 신원을 확인하지 못했습니다.',
-      'trend.unconfirmed': '빗금은 “0건”이 아니라 “아직 모름”입니다 — 기록이 없거나 마감 판정을 받지 못한 날 {n}일.',
+      'trend.unconfirmed': '수신 기록이나 마감 판정이 없는 날이 {n}일입니다. 대시(—)는 건수를 확정할 수 없다는 뜻입니다.',
       'trend.partial': '{n}일은 일부만 도착했습니다 — 도착한 방문만 그렸습니다.',
       'trend.noDayStatus': '이 수신기는 날짜별 상태를 보내지 않아 0건이 확정인지 알 수 없습니다(0건 · 상태 미수신).',
       'receipt.title': '작업 기록 요약',
@@ -956,7 +1009,7 @@ var BotMonitorModel = (function () {
   /**
    * 7일 차트의 하루 — 그날의 0을 '0건'이라 부를 수 있는지 한 곳에서 정한다.
    * 수신기 판정: complete(마감) · receiver_alive(수집 증거 없음) · partial_missing(일부 누락) · not_closed(미마감).
-   * 마감되지 않았거나 일부만 도착한 날의 0은 확정 0이 아니다 — 차트는 빗금, 영수증은 같은 말로 적는다.
+   * 마감되지 않았거나 일부만 도착한 날의 0은 확정 0이 아니다 — 모든 보기에서 날짜 상태를 유지한다.
    */
   var TREND_DAY_STATES = {
     pre_install: { ko: '설치 전', en: 'Before install', noteKo: '설치 전', noteEn: 'before install' },
@@ -970,7 +1023,7 @@ var BotMonitorModel = (function () {
   };
   var TREND_MISSING = { ko: '응답 없음', en: 'No response', noteKo: '응답 없음', noteEn: 'no response' };
   // v0.5.2 이전 수신기는 날짜별 마감 판정을 보내지 않는다 — 그때는 0을 '확정 0'이라 부를 수 없지만
-  // 모든 날을 빗금으로 만들지 않고, 막대는 그리되 '마감 판정 미수신'을 함께 적는다.
+  // 관측된 방문과 함께 '마감 판정 미수신'을 적는다.
   var TREND_LEGACY = { ko: '상태 미수신', en: 'day status unavailable' };
 
   function trendDayReading(day, lang) {
@@ -998,26 +1051,35 @@ var BotMonitorModel = (function () {
 
   /**
    * 막대 하나(목적 하나 × 하루)의 표시 — 차트와 영수증·내보내기 문장이 같은 판단을 쓰게 여기서만 정한다.
-   * 마감된 날(complete)의 0만 '0건'이다. 미확인·일부 누락·미마감의 0은 빗금 막대 + 상태 문구.
+   * 마감된 날(complete)의 0만 '0건'이다. 미확인·일부 누락·미마감의 0은 상태 문구로만 표시한다.
    */
   function trendBarView(day, value, prefix, lang) {
     var l = lang === 'ko' || lang === 'en' ? lang : LANG;
     var v = num(value);
     var r = trendDayReading(day, l);
+    // A null plot value breaks the line. A reported partial zero is still an open day.
+    var pre = r.state === 'pre_install';
+    var observed = pre || r.state === 'missing' || value == null || (!v && !r.confirmedZero) ? null : v;
+    var absent = observed == null && (value == null || r.state === 'missing' ||
+      r.state === 'receiver_alive' || r.state === 'not_closed_past' || r.state === 'unknown');
+    var kind = pre ? 'pre' : absent ? 'void' : !r.confirmedZero ? 'pending' : v ? 'level' : 'level0';
     var suffix;
     if (r.state === 'pre_install') suffix = r.tag;
     else if (r.state === 'missing') suffix = r.note;
+    else if (value == null) suffix = t('day.notMeasured', null, l);
     else if (r.state === 'legacy') suffix = v > 0 ? visitsText(v, l) : visitsText(0, l) + ' · ' + r.note;
     else if (v > 0) suffix = r.confirmedZero ? visitsText(v, l) : visitsText(v, l) + ' · ' + r.note;
     else suffix = r.confirmedZero ? visitsText(0, l) : r.tag;
     return {
       state: r.state,
-      isVoid: r.state === 'missing' || r.state === 'unknown' || r.state === 'receiver_alive' || r.state === 'not_closed_past'
-        || (v === 0 && r.state === 'partial_missing' && !r.confirmedZero),
-      isEmpty: r.state === 'pre_install',
+      kind: kind,
+      observed: observed,
+      note: r.note,
+      isVoid: kind === 'void' || (r.state === 'partial_missing' && observed == null),
+      isEmpty: pre,
       value: v,
-      showValue: v > 0,
-      confirmedZero: r.confirmedZero,
+      showValue: observed > 0,
+      confirmedZero: r.confirmedZero && observed != null,
       tag: r.tag,
       tooltip: prefix + ' · ' + suffix
     };
@@ -1765,7 +1827,7 @@ var BotMonitorModel = (function () {
         ? (l === 'ko' ? '예' : 'yes')
         : (l === 'ko' ? '아니오' : 'no') + (rec.confirmedZeroReason ? ' (' + zeroReasonLabel(rec.confirmedZeroReason, l) + ')' : ' (0 = unknown)')));
     }
-    // 차트가 빗금으로 보여 준 날을 내보내기 문장에서도 같은 태그로 적는다(0이 확정 0이 아닌 날).
+    // 차트에서 확정하지 못한 날을 내보내기 문장에서도 같은 태그로 적는다(0이 확정 0이 아닌 날).
     if (model.trendAvailable !== false && (model.trend || []).length) {
       var openList = model.trend.filter(function (d) {
         var st = trendDayReading(d, l).state;
@@ -2340,6 +2402,33 @@ if (typeof window !== 'undefined') { window.BotMonitorModel = BotMonitorModel; }
     el.badge.className = 'badge ' + kind;
     el.badgeText.textContent = text;
   }
+  var narrow = window.matchMedia && window.matchMedia('(max-width: 650px)');
+  var tools = byId('toolsBtn'), toolsPanel = byId('toolsPanel');
+  function setTools(open, restoreFocus) {
+    tools.setAttribute('aria-expanded', String(open));
+    toolsPanel.hidden = !tools.hidden && !open;
+    if (restoreFocus && !tools.hidden) tools.focus();
+  }
+  function closeTools() {
+    if (tools.getAttribute('aria-expanded') === 'true') setTools(false, true);
+  }
+  tools.addEventListener('click', function () {
+    if (toolsPanel.hidden) setTools(true);
+    else closeTools();
+  });
+  byId('sourceBar').addEventListener('keydown', function (e) {
+    if (e.key === 'Escape') closeTools();
+  });
+  if (narrow && narrow.addEventListener) narrow.addEventListener('change', renderSource);
+
+  function setIdentityExpanded(open) {
+    byId('identityToggle').setAttribute('aria-expanded', String(open));
+    byId('identityDetail').hidden = !open;
+    byId('identityAction').textContent = open ? say('접기', 'Hide') : say('자세히', 'Details');
+  }
+  byId('identityToggle').addEventListener('click', function () {
+    setIdentityExpanded(byId('identityDetail').hidden);
+  });
   function setBanner(kind, tag, text, extra) {
     if (!text) { el.banner.hidden = true; return; }
     el.banner.hidden = false;
@@ -2355,6 +2444,18 @@ if (typeof window !== 'undefined') { window.BotMonitorModel = BotMonitorModel; }
   function renderSource() {
     var cfg = state.config || {};
     var live = !!cfg.configured && !cfg.demo;
+    var compact = !!(live && narrow && narrow.matches);
+    byId('sourceBar').classList.toggle('compact', compact);
+    var inPanel = toolsPanel.contains && toolsPanel.contains(document.activeElement);
+    tools.hidden = !compact;
+    var open = compact && tools.getAttribute('aria-expanded') === 'true';
+    setTools(open, compact && !open && inPanel);
+    if (el.badge.classList.contains('live')) {
+      el.badgeText.textContent = compact ? say('실측', 'Live') : t('badge.live');
+    }
+    var last = state.model && state.model.state !== 'sample' && state.model.generatedAt;
+    byId('lastResponse').hidden = !compact || !last;
+    byId('lastResponse').textContent = last ? say('마지막 응답 ', 'Last response ') + last.slice(0, 16).replace('T', ' ') + ' UTC' : '';
     el.modeSampleBtn.setAttribute('aria-pressed', state.mode === 'sample' ? 'true' : 'false');
     el.modeLiveBtn.setAttribute('aria-pressed', state.mode === 'live' ? 'true' : 'false');
     el.modeLiveBtn.textContent = live ? M.liveLabel(cfg) : 'Live';
@@ -2362,7 +2463,7 @@ if (typeof window !== 'undefined') { window.BotMonitorModel = BotMonitorModel; }
     byId('switcher').hidden = !live;
     el.connToggle.hidden = !!cfg.demo;
     el.refresh.hidden = !live || state.mode === 'sample';
-    el.badge.hidden = state.mode === 'sample' && !el.hero.hidden;
+    el.badge.hidden = !compact && state.mode === 'sample' && !el.hero.hidden;
     el.modeLiveBtn.title = live ? 'Read this receiver now' : 'Connect a receiver address first';
     if (state.view === 'error') {
       el.sourceNote.textContent = t('source.error');
@@ -2400,7 +2501,7 @@ if (typeof window !== 'undefined') { window.BotMonitorModel = BotMonitorModel; }
   }
 
   /* ── Setup screen ─────────────────────────────────────── */
-  function renderSetup() {
+  function renderSetup(editing) {
     var cfg = state.config || {};
     var missing = (cfg.problems || []);
     var local = state.local || {};
@@ -2408,16 +2509,18 @@ if (typeof window !== 'undefined') { window.BotMonitorModel = BotMonitorModel; }
     el.siteSub.textContent = cfg.siteSlug ? ('slug ' + cfg.siteSlug + ' · receiver aggregates') : 'Receiver aggregates · separated by purpose';
     // 주소는 정해졌는데 토큰이 없는 상태는 '미연결'이 아니라 '연결 필요'다 — 배너 문구도 한 가지로 통일한다.
     var needToken = !cfg.demo && cfg.configured && !cfg.publicRead && !state.token;
-    setBadge('setup', needToken ? t('badge.needToken') : t('badge.notConnected'));
-    if (cfg.demo) {
-      setBanner('setup', 'Demo', t('demo.banner'));
-    } else if (needToken) {
-      setBanner('setup', t('badge.needToken'), t('banner.needToken'));
-    } else {
-      setBanner('setup', t('badge.notConnected'),
-        missing.length
-          ? (cfg.insecureScheme ? t('setup.insecure') : t('source.sample'))
-          : (cfg.publicRead ? t('setup.titlePublic') : t('setup.titleToken')));
+    if (!editing) {
+      setBadge('setup', needToken ? t('badge.needToken') : t('badge.notConnected'));
+      if (cfg.demo) {
+        setBanner('setup', 'Demo', t('demo.banner'));
+      } else if (needToken) {
+        setBanner('setup', t('badge.needToken'), t('banner.needToken'));
+      } else {
+        setBanner('setup', t('badge.notConnected'),
+          missing.length
+            ? (cfg.insecureScheme ? t('setup.insecure') : t('source.sample'))
+            : (cfg.publicRead ? t('setup.titlePublic') : t('setup.titleToken')));
+      }
     }
 
     var steps = [];
@@ -2480,12 +2583,12 @@ if (typeof window !== 'undefined') { window.BotMonitorModel = BotMonitorModel; }
     var auth = code === 'unauthorized' || code === 'forbidden';
     if (auth) renderSetup(); // the address and token fields have to stay reachable
     setBadge('error', t('badge.error'));
+    el.banner.hidden = true; // The error panel already contains the message and recovery actions.
     el.errorCode.textContent = code + (detail ? ' · ' + detail : '');
     el.errorTitle.textContent = info.title;
     el.errorText.textContent = info.text;
     el.errorRetry.textContent = t('error.retry');
     el.errorSample.textContent = t('error.sample');
-    setBanner('error', t('badge.error'), info.title + ' — ' + info.text);
     renderShell('error');
     if (auth) showSection('setup', true);
     renderSource();
@@ -2525,14 +2628,16 @@ if (typeof window !== 'undefined') { window.BotMonitorModel = BotMonitorModel; }
     return short(model.window.start) + ' – ' + short(model.window.end) + '  ·  KST';
   }
   function pending(d) { return M.trendDayReading(d).state !== 'complete'; }
-  // Null breaks a series. A missing response or an unclosed zero must never touch the baseline.
-  function reading(d, groupId, botId) {
+  // Chart, calendar and inspector consume the same purpose-specific reading.
+  function dayView(d, groupId, botId) {
     var row = d.series && d.series[groupId];
-    if (d.missing || d.status === 'pre_install' || !row || row.total == null) return null;
-    if (botId && (!row.by_bot || (row.total > 0 && !Object.keys(row.by_bot).length))) return null;
-    var n = botId ? M.num(row.by_bot[botId]) : M.num(row.total);
-    return n || !pending(d) ? n : null;
+    var value = row && row.total;
+    if (botId && value != null) {
+      value = !row.by_bot || (row.total > 0 && !Object.keys(row.by_bot).length) ? null : M.num(row.by_bot[botId]);
+    }
+    return M.trendBarView(d, value, nameFor(groupId));
   }
+  function reading(d, groupId, botId) { return dayView(d, groupId, botId).observed; }
   function lineOf(data, groupId, botId) {
     return data.map(function (d) { return reading(d, groupId, botId); });
   }
@@ -2615,8 +2720,8 @@ if (typeof window !== 'undefined') { window.BotMonitorModel = BotMonitorModel; }
     ]);
   }
   byId('registryBtn').addEventListener('click', registry);
-  byId('compactRegistry').addEventListener('click', registry);
   byId('receiptBtn').addEventListener('click', function () {
+    closeTools();
     byId('proof').open = true;
     byId('proofLabel').focus();
     byId('proof').scrollIntoView({ block: 'start' });
@@ -2659,9 +2764,10 @@ if (typeof window !== 'undefined') { window.BotMonitorModel = BotMonitorModel; }
       });
     }));
     byId('measureName').textContent = nameFor(purpose) + say(' 봇 방문', ' bot visits');
+    byId('measureScope').textContent = say('조회 기간 합계', 'Period total');
     el.heroVisits.textContent = zeroPending ? '—' : comma(g.total);
     byId('unit').textContent = zeroPending ? t('day.notMeasured') : say('건', g.total === 1 ? 'visit' : 'visits');
-    el.heroBots.textContent = g.botCount ? say(g.botCount + '종의 봇이 방문했어요', g.botCount + ' distinct bots visited')
+    el.heroBots.textContent = g.botCount ? say(g.botCount + '종의 봇이 방문했어요', g.botCount === 1 ? '1 bot visited' : g.botCount + ' distinct bots visited')
       : (zeroPending ? say('수집 확인이 필요해요', 'Check collection') : say('관측된 방문이 없어요', 'No visits recorded'));
     el.heroSub.textContent = purpose === 'ai_citation'
       ? say('방문이 실제 답변 인용을 보장하진 않아요.', 'A visit does not prove an answer cited you.')
@@ -2770,14 +2876,12 @@ if (typeof window !== 'undefined') { window.BotMonitorModel = BotMonitorModel; }
     if (excluded.length) rows.push(para(t('bots.collectorNote', { n: excluded.length, total: stats.total }) + ' ' +
       excluded.map(function (id) { return M.botLabel(id); }).join(', ')));
     fill(el.botList, rows);
-    ['registryBtn', 'compactRegistry'].forEach(function (id) {
-      fill(byId(id), [
-        svgPart('svg', { width: 17, height: 17, viewBox: '0 0 20 20', fill: 'none', stroke: 'currentColor', 'stroke-width': 1.5, 'aria-hidden': true },
-          [svgPart('path', { d: 'M10 2L17 5V9Q17 15 10 18Q3 15 3 9V5ZM6.5 9.5L9 12L13.5 7.5' })]),
-        label(say('봇 ' + stats.total + '종 분류 · ' + stats.verifiable + '종 IP 검증 지원',
-          stats.total + ' bots · ' + stats.verifiable + ' with IP checks')), label('→', 'arrow')
-      ]);
-    });
+    fill(byId('registryBtn'), [
+      svgPart('svg', { width: 17, height: 17, viewBox: '0 0 20 20', fill: 'none', stroke: 'currentColor', 'stroke-width': 1.5, 'aria-hidden': true },
+        [svgPart('path', { d: 'M10 2L17 5V9Q17 15 10 18Q3 15 3 9V5ZM6.5 9.5L9 12L13.5 7.5' })]),
+      label(say('판정 범위 · 봇 ' + stats.total + '종 / IP 검증 ' + stats.verifiable + '종',
+        'Coverage · ' + stats.total + ' bots / ' + stats.verifiable + ' with IP checks')), label('→', 'arrow')
+    ]);
   }
 
   function legend(key, text) {
@@ -2787,7 +2891,8 @@ if (typeof window !== 'undefined') { window.BotMonitorModel = BotMonitorModel; }
     // A short live query offers an explicit 28-day read instead of making background API calls.
     var days = model.trend.slice(-28);
     if (flagOf(model) && days.length < 28) days = M.exploreSample(model.config, model.now, scene, 28).trend;
-    var values = lineOf(days, purpose);
+    var views = days.map(function (d) { return dayView(d, purpose); });
+    var values = views.map(function (v) { return v.observed; });
     var max = Math.max.apply(null, values.concat(4));
     byId('calTitle').textContent = days.length === 28 ? say('4주 출입 기록', 'Four-week activity') : say('일별 출입 기록', 'Daily activity');
     var calendar = byId('calendar');
@@ -2802,25 +2907,25 @@ if (typeof window !== 'undefined') { window.BotMonitorModel = BotMonitorModel; }
     var rows = [];
     for (var i = 0; i < days.length; i += 7) {
       var cells = days.slice(i, i + 7).map(function (d, index) {
-        var n = values[i + index];
-        var r = M.trendDayReading(d);
-        var kind = r.state === 'pre_install' ? 'pre' : r.state === 'missing' || (!pending(d) && n == null) ? 'void' :
-          pending(d) ? 'pending' : 'level' + Math.ceil(4 * n / max);
-        var title = d.date + ' · ' + dayTooltip(d, n);
+        var view = views[i + index], n = view.observed;
+        var kind = view.kind === 'level' ? 'level' + Math.ceil(4 * n / max) : view.kind;
+        var title = d.date + ' · ' + dayTooltip(view);
         var cell = action('cell ' + kind, { 'aria-label': title, 'data-date': d.date }, [
-          label(d.label.slice(-2)), node('b', { text: n == null ? '–' : comma(n) })
-        ], function () { chooseDay(d); });
+          label(d.label.slice(-2)), node('b', { text: n == null ? '—' : comma(n) })
+        ], function () { chooseDay(d, view); });
         cell.title = title;
         return cell;
       });
       rows.push(node('div', { cls: 'week' }, [label(days[i].label, 'weekLabel')].concat(cells)));
     }
     fill(calendar, rows);
-    var keys = [legend('pre', say('설치 전', 'Before install')), legend('void', t('day.notMeasured')),
-      legend('pending', say('미마감·부분', 'Open / partial')), legend('level0', say('마감 0건', '0 visits (final)')),
-      legend('level4', nameFor(purpose))];
-    if (!flagOf(model) && days.length < 28) keys.push(action('expand', {}, [label(say('4주 조회 →', 'Load 4 weeks →'))],
-      function () { if (!state.busy) { state.days = 28; load(); } }));
+    var kinds = new Set(views.map(function (v) { return v.kind; }));
+    var keys = [];
+    if (kinds.has('pre')) keys.push(legend('pre', say('설치 전', 'Before install')));
+    if (kinds.has('void')) keys.push(legend('void', t('trend.legendVoid')));
+    if (kinds.has('pending')) keys.push(legend('pending', say('미마감·부분', 'Open / partial')));
+    if (kinds.has('level0')) keys.push(legend('level0', say('마감 0건', '0 visits (final)')));
+    if (kinds.has('level')) keys.push(legend('level4', nameFor(purpose)));
     fill(byId('calLegend'), keys);
   }
   function dayLabelRange(list) {
@@ -2836,9 +2941,13 @@ if (typeof window !== 'undefined') { window.BotMonitorModel = BotMonitorModel; }
     return list.map(function (d) { return d.label; }).join(' · ');
   }
 
-  function dayTooltip(d, value) {
-    if (!pending(d) && value == null) return nameFor(purpose) + ' · ' + t('day.notMeasured');
-    return M.trendBarView(d, value, nameFor(purpose)).tooltip;
+  function dayDescription(view) {
+    var value = view.observed;
+    var text = value == null ? (view.kind === 'void' ? t('day.notMeasured') : '') : M.visitsText(value);
+    return [text, view.tag].filter(Boolean).join(' · ');
+  }
+  function dayTooltip(view) {
+    return nameFor(purpose) + ' · ' + dayDescription(view);
   }
 
   function renderTrend(model) {
@@ -2847,30 +2956,32 @@ if (typeof window !== 'undefined') { window.BotMonitorModel = BotMonitorModel; }
     var gone = L.gone, none = L.none, miss = L.miss, unsure = L.unknown, legacy = L.legacy;
     var target = L.target, arrived = L.arrived;
     function safeStr(v) { return typeof v === 'string' ? v : ''; }
-    function chooseDay(d) {
-      var r = M.trendDayReading(d, lang);
-      // Scope the identity line to the selected purpose, independent of the receipt's status counters.
-      var source = d.series && d.series[purpose];
-      d = Object.assign({}, d, { verif: source && (!pending(d) || source.total > 0) ? M.identityCounts(source) : null });
+    function chooseDay(d, r) {
+      var row = d.series && d.series[purpose];
+      var identity = row && r.observed != null ? M.identityCounts(row) : null;
       var detail = node('div', { cls: 'daydetail' });
-      detail.appendChild(para(say('수집 — ', 'Collection — ') + (r.tag || say('마감', 'Closed'))));
-      function purposeText(value) {
-        if (d.missing || value == null) return t('day.notMeasured');
-        return !value && !r.confirmedZero ? r.tag : M.visitsText(value, lang);
+      var status = r.tag || say('마감', 'Closed');
+      var scope = r.kind === 'pending' ? say('미마감', 'Open') :
+        r.kind === 'void' ? t('day.notMeasured') : status;
+      detail.appendChild(para(say('해당 날짜 관측값 · ', 'Daily observations · ') + scope));
+      if (status !== scope) detail.appendChild(para(say('수집 — ', 'Collection — ') + status));
+      function purposeText(id) {
+        var v = dayView(d, id);
+        if (v.observed != null) return M.visitsText(v.observed, lang);
+        return v.kind === 'void' ? t('day.notMeasured') : v.tag;
       }
-      detail.appendChild(para(M.groupLabel('ai_citation', lang) + ' ' + purposeText(d.ai_citation) +
-        ' · ' + M.groupLabel('training', lang) + ' ' + purposeText(d.training) +
-        ' · ' + M.groupLabel('search_engine', lang) + ' ' + purposeText(d.search_engine)));
-      detail.appendChild(para(nameFor(purpose) + say(' 신원 — ', ' identity — ') + (d.missing || !d.verif ? t('day.notMeasured') :
+      detail.appendChild(para(M.groupLabel('ai_citation', lang) + ' ' + purposeText('ai_citation') +
+        ' · ' + M.groupLabel('training', lang) + ' ' + purposeText('training') +
+        ' · ' + M.groupLabel('search_engine', lang) + ' ' + purposeText('search_engine')));
+      detail.appendChild(para(nameFor(purpose) + say(' 신원 — ', ' identity — ') + (!identity ? t('day.notMeasured') :
         M.VERIFICATIONS.filter(function (v) {
-          return v.id !== 'mismatch' || M.num(d.verif[v.id]) > 0;
+          return v.id !== 'mismatch' || M.num(identity[v.id]) > 0;
         }).map(function (v) {
-          return M.verLabel(v.id, lang) + ' ' + M.num(d.verif[v.id]);
+          return M.verLabel(v.id, lang) + ' ' + M.num(identity[v.id]);
         }).join(' · '))));
       if (r.note && r.note !== r.tag) detail.appendChild(para(r.note));
-      var row = d.series && d.series[purpose];
-      if (row && !d.missing) {
-        detail.appendChild(infoRow(nameFor(purpose), purposeText(row.total)));
+      if (row && r.observed != null) {
+        detail.appendChild(infoRow(nameFor(purpose), purposeText(purpose)));
         var bots = row.by_bot || {};
         Object.keys(bots).sort(function (a, b) { return bots[b] - bots[a]; }).forEach(function (id) {
           if (M.num(bots[id])) detail.appendChild(infoRow(M.botLabel(id), comma(bots[id])));
@@ -2886,7 +2997,8 @@ if (typeof window !== 'undefined') { window.BotMonitorModel = BotMonitorModel; }
       return;
     }
     el.heroSide.hidden = false;
-    var values = lineOf(trend, purpose);
+    var views = trend.map(function (d) { return dayView(d, purpose); });
+    var values = views.map(function (v) { return v.observed; });
     var max = ceiling(values);
     var plot = node('div', { cls: 'plot' });
     var graphBox = node('div', { cls: 'graphBox' });
@@ -2898,18 +3010,18 @@ if (typeof window !== 'undefined') { window.BotMonitorModel = BotMonitorModel; }
       graphBox.appendChild(rule);
     }
     graphBox.appendChild(graph(values, max, false, trend));
-    var anyVoid = false;
+    if (values.includes(null)) plot.classList.add('hasStates');
+    var single = values.filter(function (v) { return v != null; }).length === 1;
     var stride = trend.length > 14 ? 5 : trend.length > 7 ? 3 : 1;
     trend.forEach(function (d, i) {
       var v = values[i], x = trend.length === 1 ? 50 : 100 * i / (trend.length - 1);
-      var view = M.trendBarView(d, v, nameFor(purpose), lang);
+      var view = views[i];
       var showDate = i === trend.length - 1 || (i % stride === 0 && trend.length - i > stride);
-      var isVoid = v == null && (view.isVoid || (!view.isEmpty && !pending(d)));
-      if (isVoid) anyVoid = true;
-      var cls = view.isEmpty ? 'pre' : isVoid ? 'void' : v == null ? 'unclosed' : pending(d) ? 'pending' : '';
-      var content = d.date + ' · ' + dayTooltip(d, v);
+      var cls = view.kind === 'pending' && v == null ? 'unclosed' :
+        view.kind === 'level' || view.kind === 'level0' ? '' : view.kind;
+      var content = d.date + ' · ' + dayTooltip(view);
       var marker = node('i', { cls: cls });
-      var txt = (v != null ? comma(v) + (view.tag ? ' · ' : '') : '') + (view.tag || (v == null ? t('day.notMeasured') : ''));
+      var txt = dayDescription(view);
       var tooltip = node('span', { cls: 'tooltip' }, [label(d.label + ' · ' + nameFor(purpose)), node('b', { text: txt })]);
       var day = node('button', { cls: 'day' + (i === trend.length - 1 ? ' latest' : ''),
         attrs: { type: 'button', role: 'button', 'aria-label': content, 'data-date': d.date, 'aria-haspopup': 'dialog' } }, [
@@ -2919,7 +3031,12 @@ if (typeof window !== 'undefined') { window.BotMonitorModel = BotMonitorModel; }
       day.style.left = x + '%';
       day.style.width = (100 / Math.max(1, trend.length - 1)) + '%';
       day.style.top = '0';
-      marker.style.top = v == null ? '0' : (100 - 100 * v / max) + '%';
+      if (v != null) marker.style.top = (100 - 100 * v / max) + '%';
+      if (single && v != null) {
+        var caption = label(txt, 'onlyReading ' + (x > 50 ? 'before' : 'after'));
+        caption.style.top = marker.style.top;
+        day.querySelector('.pair').appendChild(caption);
+      }
       if (x < 30) tooltip.classList.add('start');
       if (x > 70) tooltip.classList.add('end');
       var cell = byId('calendar').querySelector('[data-date="' + d.date + '"]');
@@ -2941,7 +3058,7 @@ if (typeof window !== 'undefined') { window.BotMonitorModel = BotMonitorModel; }
         n.addEventListener('focus', function () { highlight(true); });
         n.addEventListener('blur', function () { highlight(false); });
       });
-      day.addEventListener('click', function () { chooseDay(d); });
+      day.addEventListener('click', function () { chooseDay(d, view); });
       day.addEventListener('keydown', function (ev) {
         var dest = { ArrowLeft: i - 1, ArrowRight: i + 1, Home: 0, End: trend.length - 1 }[ev.key];
         if (typeof dest !== 'number') return;
@@ -2952,9 +3069,8 @@ if (typeof window !== 'undefined') { window.BotMonitorModel = BotMonitorModel; }
       graphBox.appendChild(day);
     });
     var legendItems = [legend('line', nameFor(purpose))];
-    if (pre.length) legendItems.push(legend('pre', say('설치 전', 'Before install')));
-    if (trend.some(pending)) legendItems.push(legend('dash', say('미마감·부분', 'Open / partial')));
-    if (anyVoid) legendItems.push(legend('void', t('trend.legendVoid')));
+    var gaps = views.filter(function (v) { return v.kind === 'void'; }).length;
+    if (gaps) el.heroSide.textContent += say(' · 미측정 ' + gaps + '일', ' · ' + gaps + ' unmeasured');
     var explain = node('details', { cls: 'explain' });
     explain.appendChild(node('summary', { text: say('수집 기준', 'How it’s counted') }));
     var legendRow = node('div', { cls: 'legend' }, legendItems.concat([el.heroSide, explain]));
@@ -3147,16 +3263,19 @@ if (typeof window !== 'undefined') { window.BotMonitorModel = BotMonitorModel; }
     el.receiptCard.appendChild(area);
   }
 
-  /** 수집과 신원을 한 배지에 섞지 않는다 — 신원 대기는 중립 칩으로 따로. */
-  function renderIdentityChip(model) {
-    // 수신기는 받는 순간 한 번 판정하고 다시 보지 않는다 — '확인 중'이 아니라 '신원 미확인'이다.
-    // 칩과 영수증 신원 줄이 같은 수(model.identity)를 세게 한 곳에서 가져온다.
-    var n = M.num(model.identity && model.identity.not_checked);
-    var on = model.state !== 'sample' && n > 0;
-    if (el.idChip) el.idChip.hidden = !on;
-    if (el.idChipText) el.idChipText.textContent = on
-      ? (M.getLang() === 'ko' ? '신원 미확인 ' + n + '건' : 'Not confirmed · ' + n + ' visits')
-      : '';
+  // One notice across purposes, using the same count as the receipt.
+  function renderLiveNotice(model) {
+    var count = M.num(model.identity && model.identity.not_checked);
+    var delayed = model.feed.stale > 0 || /^(stale|delayed)/.test(model.feed.status);
+    setBadge(delayed ? 'delayed' : 'live', delayed ? t('badge.liveDelayed') : t('badge.live'));
+    el.banner.hidden = true;
+    el.idChip.hidden = !count;
+    setIdentityExpanded(false);
+    el.idChipText.textContent = count ? say('전체 신원 미확인 ' + comma(count) + '건',
+      'All purposes · ' + comma(count) + ' unconfirmed') : '';
+    byId('identityDetail').textContent = say(
+      '조회 기간 동안 ‘집계 제외’를 뺀 모든 목적의 방문 중 수신 당시 공식 IP 명단과 대조하지 못한 건수입니다.',
+      'Visits across all purposes except excluded traffic that could not be checked against official IP lists on arrival.');
   }
 
   function renderModel(model) {
@@ -3181,24 +3300,11 @@ if (typeof window !== 'undefined') { window.BotMonitorModel = BotMonitorModel; }
           : 'Not connected to a receiver. The numbers below are sample data for illustration, not real records.'));
       }
     } else {
-      // 피드 상태가 '없음'/'모름'을 '지연'이라 지어내지 않는다 — 늦었을 때만 지연.
-      var delayed = model.feed.stale > 0 || /^(stale|delayed)/.test(model.feed.status);
-      var pendingIdentity = M.num(model.identity && model.identity.not_checked);
-      var liveMsg;
-      if (delayed) liveMsg = (M.getLang() === 'ko'
-        ? '수신 기록입니다. IP 명단이 늦어 일부 방문의 신원은 아직 확인하지 못했습니다.'
-        : 'Receiver records. Some visits cannot be checked yet because the IP list is stale.');
-      else if (pendingIdentity > 0) liveMsg = (M.getLang() === 'ko'
-        ? '기록은 도착했지만 신원을 확인하지 못한 방문이 ' + pendingIdentity + '건 있습니다(수신 때 대조할 IP 명단이 없었습니다).'
-        : 'The records arrived, but ' + pendingIdentity + ' visit(s) could not be confirmed against an IP list.');
-      else liveMsg = (M.getLang() === 'ko' ? '수신 기록입니다. 마지막 응답 ' + (model.generatedAt.slice(11, 16) || '—') + 'Z' : 'Receiver records. Last response ' + (model.generatedAt.slice(11, 16) || '—') + 'Z');
-      setBadge(delayed ? 'sample' : 'live', delayed ? t('badge.liveDelayed') : t('badge.live'));
-      setBanner(delayed ? 'sample' : 'live', delayed ? 'Notice' : 'Live', liveMsg);
-      renderIdentityChip(model);
+      renderLiveNotice(model);
     }
 
     if (drawer.open) drawer.close();
-    el.idChip.hidden = model.state === 'sample' || !model.identity.not_checked;
+    if (model.state === 'sample') el.idChip.hidden = true;
     if (model.state === 'sample' && !needToken) el.banner.hidden = true;
     renderAnalysis(model);
     renderReceipt(model);
@@ -3293,7 +3399,8 @@ if (typeof window !== 'undefined') { window.BotMonitorModel = BotMonitorModel; }
     el.langBtn.textContent = M.t('lang');
     el.langBtn.title = M.t('langTitle');
     el.langBtn.setAttribute('aria-label', M.t('langTitle'));
-    el.refresh.textContent = M.t('refresh');
+    byId('refreshLabel').textContent = M.t('refresh');
+    byId('toolsLabel').textContent = say('도구', 'Tools');
     // 다시 그린다 — 화면에 이미 있는 문장도 새 언어로.
     // (샘플·실측 모델이 있으면 그 모델을 다시 그린다. renderShell이 안내판을 함께 여는 경우도 있다.)
     if (state.view === 'error' && state.lastError) {
@@ -3326,17 +3433,19 @@ if (typeof window !== 'undefined') { window.BotMonitorModel = BotMonitorModel; }
   }
 
   el.langBtn.addEventListener('click', function () {
+    closeTools();
     setLanguage(M.getLang() === 'ko' ? 'en' : 'ko');
   });
   el.refresh.addEventListener('click', function () { load(); });
   el.errorRetry.addEventListener('click', function () { load(); });
   el.errorSample.addEventListener('click', function () { state.mode = 'sample'; showSample(); });
   el.sampleBtn.addEventListener('click', function () { state.mode = 'sample'; showSample(); });
-  el.modeSampleBtn.addEventListener('click', function () { state.mode = 'sample'; showSample(); });
-  el.modeLiveBtn.addEventListener('click', function () { load(); });
+  el.modeSampleBtn.addEventListener('click', function () { closeTools(); showSample(); });
+  el.modeLiveBtn.addEventListener('click', function () { closeTools(); load(); });
   el.connToggle.addEventListener('click', function () {
+    closeTools();
     var open = el.setup.hidden;
-    if (open) renderSetup();
+    if (open) renderSetup(true);
     showSection('setup', open);
     el.connToggle.setAttribute('aria-expanded', open ? 'true' : 'false');
     if (open && el.endpointInput) el.endpointInput.focus();

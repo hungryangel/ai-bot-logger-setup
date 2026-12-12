@@ -98,7 +98,7 @@ function periodBody({ rows, days, fixed = false, extra = {} }) {
  * 화면 하나를 실제로 띄운다 — index.html이 하는 순서 그대로(설정 JSON → 모델 스크립트 → 화면 스크립트).
  * fetch는 이 시험 안의 가짜 수신기다(외부 요청 0).
  */
-async function openScreen({ config, route }) {
+async function openScreen({ config, route, mobile = false }) {
   const requests = [];
   const dom = createDom({
     lang: 'ko',
@@ -111,6 +111,18 @@ async function openScreen({ config, route }) {
       return { ok: reply.status === 200, status: reply.status, json: async () => reply.body };
     },
   });
+  if (mobile) {
+    // 화면 분기만 모의한다. 실제 레이아웃·색상은 브라우저에서 별도로 측정한다.
+    dom.sandbox.innerWidth = 390;
+    dom.sandbox.innerHeight = 844;
+    dom.sandbox.matchMedia = media => ({
+      media,
+      matches: ['(max-width: 650px)', '(prefers-color-scheme: dark)'].includes(media),
+      addEventListener() {},
+    });
+  }
+  const { location, history } = dom.sandbox;
+  history.replaceState = (_state, _title, url) => { location.hash = new URL(url, location.href).hash; };
   dom.document.getElementById('bot-monitor-config').textContent = JSON.stringify(config);
 
   const context = vm.createContext(dom.sandbox);
@@ -119,6 +131,7 @@ async function openScreen({ config, route }) {
 
   const screen = {
     document: dom.document,
+    location,
     requests,
     el: (id) => dom.document.getElementById(id),
     text: (id) => textOf(dom.document.getElementById(id)),
@@ -149,10 +162,10 @@ function screenConfig({ publicRead }) {
 }
 
 /** 수신기 한 대 — 7일 응답 1회 + (토큰 조회면) 일별 응답 7회. */
-function receiver({ period, daily }) {
+function receiver({ period, daily, origin = 'https://receiver.test' }) {
   return async (url) => {
     const u = new URL(url);
-    assert.equal(u.origin, 'https://receiver.test', '요청은 설정한 수신기로만 나간다');
+    assert.equal(u.origin, origin, '요청은 설정한 수신기로만 나간다');
     assert.equal(u.pathname, '/v1/sites/example-com/bot-activity');
     const days = u.searchParams.get('days');
     const date = u.searchParams.get('date');
@@ -163,6 +176,146 @@ function receiver({ period, daily }) {
     return { status: 200, body: period };
   };
 }
+
+// 지난 7일 중 첫 6일은 개별 조회 실패, 마지막 날은 부분 수신이다.
+// 기간 합계와 마지막 하루의 관측값을 다르게 둬서 두 숫자를 뒤바꾸면 바로 검출한다.
+async function mobileScreen() {
+  const dates = lastDates(DATES[5], 7);
+  const end = dates.at(-1);
+  const config = { ...screenConfig({ publicRead: false }),
+    site_name: '벨녹', api_base_url: 'https://mobile-mock-logger-testsite.invalid' };
+  const summary = (ai, excluded) => ({
+    ai_citation: { total: ai, not_checked: ai, by_bot: { oai_searchbot: ai } },
+    training: { total: 10, not_checked: 10, by_bot: { gptbot: 10 } },
+    search_engine: { total: 0, by_bot: {} },
+    excluded: { total: excluded, not_checked: excluded, by_bot: { ads_naver: excluded } },
+    unknown: { total: 0, by_bot: {} },
+  });
+  const period = periodBody({
+    rows: [{ date: end, status: 'partial_missing' }],
+    days: { target: 7, partial_missing: 1 },
+    extra: {
+      window: { start: dates[0], end, days: 7, timezone: 'Asia/Seoul' },
+      summary: summary(8, 287), reconcile_status: 'partial_missing',
+    },
+  });
+  const daily = date => date === end ? { ...zeroDaily(date), summary: summary(5, 158) } : null;
+  const screen = await openScreen({ config, mobile: true, route: receiver({ period, daily, origin: config.api_base_url }) });
+  assert.deepEqual(screen.requests.map(url => new URL(url).searchParams.get('date')), [null, ...dates]);
+  assert.ok(screen.requests.every(url => new URL(url).origin === config.api_base_url));
+  return screen;
+}
+
+test('모바일 실측 · 18건 안내는 한 번만 표시하고 집계 제외 그룹과 선택 목적을 구별한다', async () => {
+  const s = await mobileScreen();
+  assert.equal(s.location.hash, '');
+  assert.equal(s.text('heroVisits'), '8');
+  assert.equal(s.text('measureScope'), '조회 기간 합계');
+  assert.match(s.text('heroSide'), /기록 도착 1\/7 · 미측정 6일/);
+  assert.equal(s.el('banner').hidden, true);
+  assert.equal(s.el('idChip').hidden, false);
+  assert.match(s.text('idChipText'), /전체 신원 미확인 18건/);
+  assert.match(s.copyText(), /신원 미확인 18건/);
+  const toggle = s.el('identityToggle');
+  assert.equal(s.text('identityAction'), '자세히');
+  assert.equal(toggle.getAttribute('aria-expanded'), 'false');
+  assert.equal(s.el('identityDetail').hidden, true);
+  fire(toggle);
+  assert.equal(toggle.getAttribute('aria-expanded'), 'true');
+  assert.equal(s.text('identityAction'), '접기');
+  assert.equal(s.el('identityDetail').hidden, false);
+  assert.match(s.text('identityDetail'), /집계 제외/);
+  fire(toggle);
+  assert.equal(toggle.getAttribute('aria-expanded'), 'false');
+  assert.equal(s.el('identityDetail').hidden, true);
+  fire(s.el('groupTable').querySelector('[data-purpose="excluded"]'));
+  assert.equal(s.text('heroVisits'), '287');
+  assert.match(s.text('idChipText'), /전체 신원 미확인 18건/);
+  fire(s.days().at(-1));
+  assert.match(s.text('inspector'), /해당 날짜 관측값 · 미마감/);
+  assert.match(s.text('inspector'), /158건/);
+});
+
+test('모바일 실측 · 도구를 닫으면 포커스가 돌아오고 28일 조회와 판정 범위가 중복되지 않는다', async () => {
+  const s = await mobileScreen();
+  const btn = s.el('toolsBtn');
+  assert.equal(s.el('toolsPanel').hidden, true);
+  assert.equal(btn.hidden, false);
+  fire(btn);
+  assert.equal(btn.getAttribute('aria-expanded'), 'true');
+  assert.equal(s.el('toolsPanel').hidden, false);
+  assert.match(s.text('modeLiveBtn'), /mobile-mock-logger-testsite\.invalid/);
+  s.el('langBtn').focus();
+  s.el('sourceBar').dispatchEvent({ type: 'keydown', key: 'Escape' });
+  assert.equal(btn.getAttribute('aria-expanded'), 'false');
+  assert.equal(s.el('toolsPanel').hidden, true);
+  assert.ok(s.document.activeElement === btn);
+  assert.equal(s.el('periods').hidden, false);
+  assert.ok(s.el('periods').querySelector('[data-period="28"]'));
+  assert.doesNotMatch(s.text('calLegend'), /4주 조회/);
+  assert.doesNotMatch(HTML, /id="compactRegistry"/);
+  assert.match(s.text('registryBtn'), /25종.*11종/);
+});
+
+test('모바일 실측 · 언어와 샘플을 바꿔도 추가 요청 없이 도구를 닫고 기존 실측 안내를 정리한다', async () => {
+  const s = await mobileScreen();
+  const btn = s.el('toolsBtn');
+  fire(btn);
+  fire(s.el('langBtn'));
+  assert.equal(s.el('toolsPanel').hidden, true);
+  assert.ok(s.document.activeElement === btn);
+  assert.equal(s.text('measureScope'), 'Period total');
+  assert.equal(s.text('heroVisits'), '8');
+  assert.match(s.text('idChipText'), /18/);
+  assert.equal(s.el('banner').hidden, true);
+  fire(btn);
+  fire(s.el('modeSampleBtn'));
+  assert.equal(s.el('toolsPanel').hidden, true);
+  assert.ok(s.document.activeElement === btn);
+  assert.equal(s.el('idChip').hidden, true);
+  assert.equal(s.el('heroFlag').hidden, false);
+  assert.equal(s.requests.length, 8);
+});
+
+test('모바일 실측 · 6일 미측정과 1일 부분 수신이 차트·달력·범례·상세에서 일치한다', async () => {
+  const s = await mobileScreen();
+  const cells = s.el('calendar').querySelectorAll('.cell');
+  assert.equal(cells.length, 7);
+  assert.equal(s.days().length, 7);
+  assert.equal(s.el('trendCard').querySelector('.curve').querySelectorAll('path').length, 0,
+    '관측점이 하나이면 결측일에 선이나 면을 그리지 않는다');
+  for (const cell of cells.slice(0, 6)) {
+    const day = s.day(cell.getAttribute('data-date'));
+    assert.ok(day.querySelector('i.void'));
+    assert.ok(cell.classList.contains('void'));
+    assert.equal(textOf(cell.querySelector('b')), '—');
+    assert.match(cell.getAttribute('aria-label'), /미측정/);
+    assert.match(day.getAttribute('aria-label'), /미측정/);
+  }
+  fire(cells[0]);
+  assert.match(s.text('inspector'), /AI 인용 미측정/);
+  const last = cells.at(-1);
+  assert.ok(last.classList.contains('pending'));
+  assert.ok(s.days().at(-1).querySelector('i.pending'));
+  assert.equal(textOf(last.querySelector('b')), '5');
+  fire(last);
+  assert.match(s.text('inspector'), /AI 인용 5건/);
+  assert.match(s.text('inspector'), /AI 인용 신원 — 확인됨 0 · 신원 미확인 5 · 확인 불가 0 · 대역 밖 0/);
+  assert.match(s.text('inspector'), /해당 날짜 관측값 · 미마감/);
+  assert.match(s.text('calLegend'), /미측정/);
+  assert.match(s.text('calLegend'), /미마감|부분/);
+  assert.doesNotMatch(s.text('calLegend'), /설치 전|마감 0건/);
+
+  // 같은 날 다른 목적에는 관측값이 없다. 부분 수신인 동안 확정 0을 만들지 않는다.
+  fire(s.el('groupTable').querySelector('[data-purpose="search_engine"]'));
+  const partial = s.el('calendar').querySelectorAll('.cell').at(-1);
+  assert.ok(partial.classList.contains('pending'));
+  assert.equal(textOf(partial.querySelector('b')), '—');
+  assert.ok(s.days().at(-1).querySelector('i.unclosed'));
+  fire(partial);
+  assert.doesNotMatch(s.text('inspector'), /전통 검색\s*0건/);
+  assert.doesNotMatch(s.text('calLegend'), /마감 0건/);
+});
 
 // ─────────────────────────────────────────────────────────────
 // (가) 응답 없는(503) 날의 상세는 '0건'이 아니라 '미측정'
@@ -183,6 +336,11 @@ test('화면 실실행: 503 날짜를 누르면 목적 3종·신원이 모두 �
 
   const failedDay = screen.day(failed);
   assert.ok(failedDay, '503 날짜도 차트에 있어야 한다(숨기지 않는다)');
+  const closedCell = screen.el('calendar').querySelector('[data-date="' + closedZero + '"]');
+  assert.ok(closedCell.classList.contains('level0'));
+  assert.equal(textOf(closedCell.querySelector('b')), '0');
+  assert.match(screen.text('calLegend'), /마감 0건/);
+  assert.equal(screen.el('idChip').hidden, true, '신원 미확인 0건에는 안내가 없다');
   fire(failedDay, 'click');
 
   const detail = textOf(screen.el('trendCard'));

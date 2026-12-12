@@ -212,6 +212,23 @@ test('정적: 연결 전 표시(샘플·미연결 배지)와 반응형·다크�
   assert.match(HTML, /prefers-reduced-motion|aria-live|role=/);
 });
 
+test('모바일 실측 · 피클 상단 여백, 도구와 신원 안내의 접근성 연결, 미측정 셀의 가독성', () => {
+  const css = HTML.match(/<style>([\s\S]*?)<\/style>/)[1].replace(/\s+/g, '');
+  assert.ok(css.includes('--top-inset:max(env(safe-area-inset-top,0px),var(--host-top-inset,0px))'));
+  assert.ok(css.includes('scroll-padding-block-start:var(--top-inset)'));
+  assert.ok(css.includes('grid-template-columns:minmax(0,1fr)autoauto'));
+  assert.match(css, /prefers-color-scheme:dark\)\{:root\{[^}]*--light:#202329/);
+  assert.match(css, /\.cell\.void\{[^}]*background:var\(--light\)/);
+  assert.match(css, /\.cellspan\{[^}]*font-size:12px/);
+  assert.doesNotMatch(css, /--hatch/);
+  for (const [button, panel] of [['identityToggle', 'identityDetail'], ['toolsBtn', 'toolsPanel']]) {
+    const tag = HTML.match(new RegExp('<button [^>]*id="' + button + '"[^>]*>'))[0];
+    assert.ok(tag.includes('aria-controls="' + panel + '"'));
+    assert.ok(tag.includes('aria-expanded="false"'));
+    assert.equal(HTML.split('id="' + panel + '"').length - 1, 1);
+  }
+});
+
 test('정적: 시크릿을 파일에 심지 않는다 (토큰은 이름만, 입력으로 받는다)', () => {
   assert.equal(/[0-9a-f]{32,}/i.test(HTML), false, '긴 16진수 문자열(토큰·시크릿)이 파일에 있으면 안 된다');
   const ui = scriptBlock('bot-monitor-ui');
@@ -887,7 +904,7 @@ async function mixedModel() {
   return M.buildModel({ config: config(), response: body, dailies, now: NOW });
 }
 
-test('7일 차트: 마감 안 된 날의 0은 “미확인” 빗금이고, 마감된 날의 0만 “0건”이다', async () => {
+test('7일 차트: 마감된 날의 0만 “0건”이고 나머지는 수신 상태를 보여 준다', async () => {
   const model = await mixedModel();
   const d = model.trend;
   assert.deepEqual([...d.map((x) => M.trendDayReading(x, 'ko').state)], ['complete', 'not_closed_past', 'receiver_alive', 'partial_missing', 'complete', 'missing', 'not_closed'],
@@ -899,30 +916,30 @@ test('7일 차트: 마감 안 된 날의 0은 “미확인” 빗금이고, 마�
   const ko = (i, v) => M.trendBarView(d[i], v, 'p', 'ko');
 
   // 마감된 날의 0 — 그대로 0건
-  assert.equal(ko(0, d[0].ai_citation).isVoid, false, '마감된 날의 0은 빗금이 아니다');
+  assert.equal(ko(0, d[0].ai_citation).isVoid, false, '마감된 날의 0은 측정값이다');
   assert.match(ko(0, d[0].ai_citation).tooltip, /0건$/, '마감된 날의 0은 0건이다');
 
   // 지난 날의 not_closed — '오늘 · 집계 중'이 아니라 '수신 기록 없음'이다(Claude 16 P0)
   const past = ko(1, d[1].ai_citation);
-  assert.equal(past.isVoid, true, '지난날 기록 없음은 빗금이다');
+  assert.equal(past.isVoid, true, '지난날 기록 없음은 미확정이다');
   assert.match(past.tooltip, /수신 기록 없음/);
   assert.equal(/오늘 · 집계 중/.test(past.tooltip), false, '지난 날을 오늘이라 부르지 않는다');
 
-  // 열린 오늘(not_closed)의 0 — 오늘 · 집계 중 (경고색 빗금이 아니다)
+  // 열린 오늘(not_closed)의 0 — 오늘 · 집계 중
   const open = ko(6, d[6].ai_citation);
-  assert.equal(open.isVoid, false, '오늘은 빗금이 아니라 회색 막대다');
+  assert.equal(open.isVoid, false, '오늘은 집계 중이다');
   assert.match(open.tooltip, /오늘 · 집계 중/);
   assert.equal(/0건/.test(open.tooltip), false, '집계 중인 날의 0을 0건이라 부르지 않는다');
 
-  // 수집 증거 없음(receiver_alive)의 0 — 빗금 + 기록 없음
+  // 수집 증거 없음(receiver_alive)의 0 — 기록 없음
   const alive = ko(2, d[2].ai_citation);
   assert.equal(alive.isVoid, true);
   assert.match(alive.tooltip, /기록 없음$/);
   assert.equal(/0건/.test(alive.tooltip), false);
 
-  // 일부 도착(partial_missing) — 양수는 막대 + N건 · 일부 도착, 0은 빗금 + 일부 도착
+  // 일부 도착(partial_missing) — 양수는 N건 · 일부 도착, 0은 일부 도착
   const partialPositive = ko(3, d[3].ai_citation);
-  assert.equal(partialPositive.isVoid, false, '도착한 방문은 막대로 그린다');
+  assert.equal(partialPositive.isVoid, false, '도착한 방문은 관측값으로 그린다');
   assert.equal(partialPositive.showValue, true);
   assert.match(partialPositive.tooltip, /2건 · 일부 도착/);
   const partialZero = ko(3, d[3].training);
@@ -930,13 +947,13 @@ test('7일 차트: 마감 안 된 날의 0은 “미확인” 빗금이고, 마�
   assert.match(partialZero.tooltip, /일부 도착/);
   assert.equal(/0건/.test(partialZero.tooltip), false);
 
-  // 일별 응답 자체가 없는 날 — 빗금 + 응답 없음
+  // 일별 응답 자체가 없는 날 — 응답 없음
   const holed = ko(5, 0);
   assert.equal(holed.isVoid, true);
   assert.match(holed.tooltip, /응답 없음/);
   assert.equal(/0건/.test(holed.tooltip), false);
 
-  // 설치 전 날 — 빗금도 막대도 아니다
+  // 설치 전 날
   const pre = M.trendBarView({ date: '2026-12-09', status: 'pre_install', missing: false }, 0, 'p', 'ko');
   assert.equal(pre.isEmpty, true);
   assert.equal(pre.isVoid, false);
@@ -951,28 +968,55 @@ test('7일 차트: 마감 안 된 날의 0은 “미확인” 빗금이고, 마�
   assert.match(M.trendBarView(d[3], 0, 'p', 'en').tooltip, /Partially arrived/);
   assert.equal(M.trendBarView(d[6], 0, 'p', 'en').isVoid, false);
   assert.equal(/0 visits/.test(M.trendBarView(d[6], 0, 'p', 'en').tooltip), false);
-  assert.equal(M.trendBarView(d[1], 0, 'p', 'en').isVoid, true, '지난날 기록 없음은 빗금이다');
+  assert.equal(M.trendBarView(d[1], 0, 'p', 'en').isVoid, true, '지난날 기록 없음은 미확정이다');
+});
+
+test('일별 표시 · 마감일의 목적 값 누락, 확정 0, 일부 도착 0과 수집 증거 없음은 구별된다', () => {
+  for (const missing of [null, undefined]) {
+    const day = { status: 'complete' };
+    const absent = M.trendBarView(day, missing, 'AI 인용', 'ko');
+    assert.equal(absent.kind, 'void');
+    assert.equal(absent.observed, null);
+    assert.match(absent.tooltip, /미측정/);
+    assert.doesNotMatch(absent.tooltip, /0건/);
+    assert.match(M.trendBarView(day, missing, 'AI citation', 'en').tooltip, /Not measured/);
+  }
+  for (const [status, value, kind, observed] of [
+    ['complete', 0, 'level0', 0],
+    ['partial_missing', 0, 'pending', null],
+    ['partial_missing', 2, 'pending', 2],
+    ['receiver_alive', 0, 'void', null],
+    ['pre_install', null, 'pre', null],
+  ]) {
+    const view = M.trendBarView({ status }, value, 'AI 인용', 'ko');
+    assert.equal(view.kind, kind, status);
+    assert.equal(view.observed, observed, status);
+    assert.equal(view.tooltip.includes('0건'), kind === 'level0', status);
+  }
 });
 
 test('7일 차트: 화면은 그날의 판정을 모델에서 받아 그리고, 안내문이 미확인·일부 누락을 설명한다', async () => {
   const ui = scriptBlock('bot-monitor-ui');
   const trendFn = ui.slice(ui.indexOf('function renderTrend'), ui.indexOf('function renderReceipt'));
-  assert.match(trendFn, /M\.trendBarView\(/, '막대는 모델 판정(trendBarView)을 쓴다');
-  assert.match(trendFn, /isVoid/, '빗금 여부도 모델이 정한다');
+  assert.match(ui, /M\.trendBarView\(/, '화면은 모델의 관측값과 일별 상태를 함께 받는다');
+  assert.match(trendFn, /dayView\(d, purpose\)/, '차트는 선택한 목적의 관측값을 읽는다');
+  assert.match(ui, /legend\('void', t\('trend\.legendVoid'\)\)/, '미측정 범례가 있다');
   assert.equal(/0건|0 visits/.test(trendFn), false, '차트가 0을 직접 문자열로 만들지 않는다');
-  assert.match(trendFn, /trend\.unconfirmed/, '미확인 빗금 안내문');
+  assert.match(trendFn, /trend\.unconfirmed/, '미확인 안내문');
   assert.match(trendFn, /trend\.partial/, '일부 누락 안내문');
-  assert.match(trendFn, /trend\.legendVoid/, '범례에 미확인 표시');
-  assert.match(HTML, /\.day \.pair i\.void\{/, '빗금 막대 스타일');
-  assert.match(HTML, /\.legend i\.void\{/, '범례 빗금 스타일');
+  assert.match(HTML, /\.day \.pair i\.void[^{]*\{[^}]*height:(?:[89]|1[0-2])px/, '미측정 표식은 8~12px');
+  assert.doesNotMatch(HTML, /\.day \.pair i\.void[^{]*\{[^}]*height:100%/, '미측정이 최대 높이의 막대로 보이지 않는다');
+  assert.match(HTML, /\.legend i\.void\{/, '범례에도 미측정 표식이 있다');
 
   const model = await mixedModel();
   try {
     M.setLang('ko');
-    assert.match(M.t('trend.unconfirmed', { n: 2 }), /빗금은 “0건”이 아니라 “아직 모름”입니다 — .*2일/);
+    assert.match(M.t('trend.unconfirmed', { n: 2 }), /2일.*확정할 수 없/);
+    assert.doesNotMatch(M.t('trend.unconfirmed', { n: 2 }), /빗금/);
     assert.match(M.t('trend.partial', { n: 1 }), /1일은 일부만 도착했습니다/);
     M.setLang('en');
-    assert.match(M.t('trend.unconfirmed', { n: 2 }), /Hatched means “not known yet” — 2 day\(s\)/);
+    assert.match(M.t('trend.unconfirmed', { n: 2 }), /2 day.*unconfirmed/);
+    assert.doesNotMatch(M.t('trend.unconfirmed', { n: 2 }), /hatch/i);
     assert.match(M.t('trend.partial', { n: 1 }), /1 day\(s\) arrived only in part/);
   } finally {
     M.setLang('en');
@@ -983,7 +1027,7 @@ test('7일 차트: 화면은 그날의 판정을 모델에서 받아 그리고, 
 test('영수증·내보내기: 차트와 같은 날 목록을 같은 말로 적고, 모든 날 마감일 때만 확정 0이라 적는다', async () => {
   const model = await mixedModel();
   const ko = M.receiptText(model, 'ko');
-  assert.match(ko, /아직 모르는 날: /, '차트의 빗금 날을 내보내기 문장에도 적는다');
+  assert.match(ko, /아직 모르는 날: /, '차트의 미확정 날을 내보내기 문장에도 적는다');
   assert.match(ko, /12\/05 \(수신 기록 없음\)/, '지난 날은 오늘로 부르지 않는다');
   assert.match(ko, /12\/10 \(오늘 · 집계 중\)/, '열린 오늘만 집계 중이다');
   assert.match(ko, /12\/06 \(기록 없음\)/);
@@ -1077,7 +1121,7 @@ test('7일 차트: 날짜별 판정을 안 보내는 예전 수신기도 0을 �
   assert.equal(model.trend.every((d) => d.status === 'legacy'), true, '날짜별 판정이 없으면 legacy');
 
   const zero = M.trendBarView(model.trend[0], 0, 'p', 'ko');
-  assert.equal(zero.isVoid, false, '판정을 모르는 날의 막대를 빗금으로 숨기지 않는다');
+  assert.equal(zero.isVoid, false, '레거시 상태 미수신은 별도로 표시한다');
   assert.match(zero.tooltip, /0건 · 상태 미수신/);
   assert.equal(/확정/.test(zero.tooltip), false);
   assert.match(M.trendBarView(model.trend[0], 0, 'p', 'en').tooltip, /0 visits · day status unavailable/);
@@ -1142,7 +1186,7 @@ test('설치일 없음 + 앞 3일 조회 실패: 실패일을 설치 전으로 �
   assert.match(ko, /기록 도착: \d+\/6/);
   assert.ok(!/설치 전/.test(ko), '영수증에 설치 전이 찍히지 않는다');
   const miss = M.trendBarView(model.trend[0], 0, 'p', 'ko');
-  assert.equal(miss.isVoid, true, '응답 없는 날의 0은 빗금(모름)이다');
+  assert.equal(miss.isVoid, true, '응답 없는 날은 미측정이다');
 });
 
 test('설치 전: 서버가 명시한 install_start·pre_install 판정만 분모에서 뺀다', () => {
@@ -1159,7 +1203,7 @@ test('설치 전: 서버가 명시한 install_start·pre_install 판정만 분�
   assert.equal(model.trend[3].status, 'complete');
   const pre = M.trendBarView(model.trend[0], 0, 'p', 'ko');
   assert.equal(pre.isEmpty, true, '설치 전은 막대를 그리지 않는다');
-  assert.equal(pre.isVoid, false, '설치 전은 빗금(모름)이 아니다');
+  assert.equal(pre.isVoid, false, '설치 전은 별도로 표시한다');
   assert.match(pre.tooltip, /설치 전/);
   const ko = M.receiptText(model, 'ko');
   assert.match(ko, /설치 전: 3/, '영수증도 설치 전 날을 센다');
@@ -1216,7 +1260,8 @@ test('모바일 상세: 목적 3종(전통 검색 포함)과 신원 4칸 수치�
   const trendFn = ui.slice(ui.indexOf('function renderTrend'), ui.indexOf('function renderReceipt'));
   assert.match(trendFn, /groupLabel\('search_engine'/, '상세 카드에 전통 검색 건수');
   assert.match(trendFn, /M\.VERIFICATIONS\.filter/, '상세 카드에 신원 칸(0인 신원 다름은 숨김)');
-  assert.match(trendFn, /d\.verif\[v\.id\]/, '칸마다 수치를 채운다');
+  assert.match(trendFn, /M\.identityCounts\(row\)/, '선택한 목적의 신원을 읽는다');
+  assert.match(trendFn, /identity\[v\.id\]/, '칸마다 수치를 채운다');
 });
 
 test('어휘: 판정이 끝난 unverified는 "대역 밖", 실제 불일치만 "신원 다름"', () => {
@@ -1337,8 +1382,8 @@ test('신원: 칩·영수증·상세가 같은 수를 센다 (model.identity 한
   const ko = M.receiptText(model, 'ko');
   assert.match(ko, new RegExp('신원 미확인 ' + model.identity.not_checked + '건'), '영수증 줄이 같은 수');
   const ui = scriptBlock('bot-monitor-ui');
-  const chipFn = ui.slice(ui.indexOf('function renderIdentityChip'), ui.indexOf('function renderModel'));
-  assert.match(chipFn, /model\.identity && model\.identity\.not_checked/, '칩도 같은 출처');
+  const chipFn = ui.slice(ui.indexOf('function renderLiveNotice'), ui.indexOf('function renderModel'));
+  assert.match(chipFn, /model\.identity\.not_checked/, '칩도 같은 출처');
   assert.match(chipFn, /신원 미확인/, '칩 문구도 신원 미확인');
 });
 
@@ -1403,7 +1448,7 @@ test('분모: 오늘 일별 조회만 503이면 지난 6일 마감이 6/6을 유
   const ui = scriptBlock('bot-monitor-ui');
   const heroFn = ui.slice(ui.indexOf('function renderHero'), ui.indexOf('function renderGroups'));
   const trendFn = ui.slice(ui.indexOf('function renderTrend'), ui.indexOf('function renderReceipt'));
-  const receiptFn = ui.slice(ui.indexOf('function renderReceipt'), ui.indexOf('function renderIdentityChip'));
+  const receiptFn = ui.slice(ui.indexOf('function renderReceipt'), ui.indexOf('function renderLiveNotice'));
   assert.match(heroFn, /M\.dayLedger\(/, '화면 옆 칸');
   assert.match(trendFn, /M\.dayLedger\(/, '차트 주석');
   assert.match(receiptFn, /M\.dayLedger\(/, '영수증 카드');
