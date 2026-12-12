@@ -24,11 +24,13 @@
   --ink-4:#9aa0a6;
   --line:#e3e5e8;
   --line-2:#eceef1;
-  --cite:#0064e0;      /* Citation — the only accent color */
-  --cite-wash:rgba(0,100,224,.08);
-  --train:#6b7280;     /* Training — neutral gray */
+  --cite:#2563eb;      /* AI 인용 — 화면의 유일한 강조색, 데이터에만 쓴다(버튼·포커스는 잉크색) */
+  --cite-wash:rgba(37,99,235,.08);
+  --train:#6b7280;     /* Training label text — neutral gray */
   --train-wash:rgba(107,114,128,.10);
-  --search:#5b6470;
+  --search:#c3c8cf;    /* 인용이 아닌 목적의 견본 — 연회색 */
+  --mute-1:#dde1e6;    /* 연회색 면(달력 '기록 있음', 학습·검색 막대 밝은 끝) */
+  --mute-2:#b4bac2;    /* 연회색 선(학습·검색 스파크라인·막대) */
   --bad:#d92d20;
   --bad-wash:rgba(217,45,32,.08);
   --warn:#b54708;
@@ -36,10 +38,10 @@
   --ok:#067647;
   --ok-wash:rgba(6,118,71,.08);
   --grid:rgba(20,24,26,.045);
-  --bar-cite-1:#5b9dff; /* Citation bar — light end */
-  --bar-cite-2:#1d4ed8; /* Citation bar — deep end  */
-  --bar-train-1:#c3c8cf; /* Training bar — light end */
-  --bar-train-2:#7b838d; /* Training bar — deep end  */
+  --bar-cite-1:#6f9bf5; /* Citation bar — light end */
+  --bar-cite-2:#2563eb; /* Citation bar — deep end  */
+  --bar-train-1:#dde1e6; /* Training bar — light gray end */
+  --bar-train-2:#b4bac2; /* Training bar — light gray deep end */
   --bar-label:#1d4ed8; /* Value label above a citation bar */
   --sans:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,"Helvetica Neue",Arial,system-ui,sans-serif;
   --mono:ui-monospace,"SF Mono",Menlo,Consolas,"Liberation Mono",monospace;
@@ -57,11 +59,13 @@
     --ink-4:#6b7280;
     --line:#26282c;
     --line-2:#1e2024;
-    --cite:#5b9dff;
-    --cite-wash:rgba(91,157,255,.14);
+    --cite:#5b8def;
+    --cite-wash:rgba(91,141,239,.16);
     --train:#9aa0a6;
     --train-wash:rgba(154,160,166,.14);
-    --search:#9aa0a6;
+    --search:#4a4f57;
+    --mute-1:#2c3036;
+    --mute-2:#5d636c;
     --bad:#f97066;
     --bad-wash:rgba(249,112,102,.14);
     --warn:#fdb022;
@@ -69,10 +73,10 @@
     --ok:#32d583;
     --ok-wash:rgba(50,213,131,.14);
     --grid:rgba(232,234,237,.05);
-    --bar-cite-1:#8fbcff;
-    --bar-cite-2:#2f6fe0;
-    --bar-train-1:#b7bec7;
-    --bar-train-2:#767e88;
+    --bar-cite-1:#8fb0f7;
+    --bar-cite-2:#3b74e6;
+    --bar-train-1:#5d636c;
+    --bar-train-2:#474c54;
     --bar-label:#9cc4ff;
     --shadow:0 1px 0 rgba(255,255,255,.03),0 18px 40px -32px rgba(0,0,0,.9);
   }
@@ -90,7 +94,7 @@ ul,ol{list-style:none;padding:0}
 button{font:inherit;color:inherit;background:none;border:0;padding:0;cursor:pointer;letter-spacing:inherit}
 input{font:inherit;color:inherit}
 [hidden]{display:none!important}
-:focus-visible{outline:2px solid var(--cite);outline-offset:2px;border-radius:4px}
+:focus-visible{outline:2px solid var(--ink);outline-offset:2px;border-radius:4px}
 
 .wrap{max-width:920px;margin:0 auto;padding:0 14px calc(28px + env(safe-area-inset-bottom))}
 .mono{font-family:var(--mono);font-variant-numeric:tabular-nums;letter-spacing:-.02em}
@@ -114,15 +118,14 @@ h1{font-size:22px;font-weight:800;letter-spacing:-.04em;line-height:1.2;margin-t
 .badge.sample{color:var(--warn);border-color:color-mix(in srgb,var(--warn) 34%,var(--line));background:var(--warn-wash)}
 .badge.error{color:var(--bad);border-color:color-mix(in srgb,var(--bad) 34%,var(--line));background:var(--bad-wash)}
 .badge.setup{color:var(--ink-3);border-style:dashed}
-.badge.plain{color:var(--cite);border-color:color-mix(in srgb,var(--cite) 30%,var(--line));background:var(--cite-wash)}
+.badge.plain{color:var(--ink-2);border-color:var(--line);background:var(--sunk)}
 .ghost{
   min-height:36px;padding:0 11px;border:1px solid var(--line);border-radius:7px;background:var(--card);
   font-size:12px;font-weight:650;color:var(--ink-2);white-space:nowrap
 }
 .ghost:hover{border-color:var(--ink-4)}
 .ghost:disabled{opacity:.5;cursor:progress}
-.ghost.pri{background:var(--cite);border-color:var(--cite);color:#fff}
-@media (prefers-color-scheme: dark){.ghost.pri{color:#06201c}}
+.ghost.pri{background:var(--ink);border-color:var(--ink);color:var(--card)}
 
 .banner{
   display:flex;gap:9px;align-items:flex-start;padding:11px 12px;border-radius:var(--r);
@@ -141,11 +144,12 @@ h1{font-size:22px;font-weight:800;letter-spacing:-.04em;line-height:1.2;margin-t
 .seg{display:inline-flex;border:1px solid var(--line);border-radius:7px;background:var(--card);overflow:hidden}
 .seg button{min-height:32px;padding:0 11px;font-family:var(--mono);font-size:11px;font-weight:700;color:var(--ink-3);white-space:nowrap}
 .seg button+button{border-left:1px solid var(--line)}
-.seg button[aria-pressed="true"]{background:var(--cite);color:#fff}
-@media (prefers-color-scheme: dark){.seg button[aria-pressed="true"]{color:#06201c}}
+.seg button[aria-pressed="true"]{background:var(--ink);color:var(--card)}
 .seg button:disabled{opacity:.45;cursor:not-allowed}
 .sourcenote{font-size:11px;color:var(--ink-4);line-height:1.45;min-width:0}
 .sourcebar .ghost{margin-left:auto;min-height:32px;font-size:11px}
+.scene{display:inline-flex;align-items:center;gap:6px;font-size:11px;color:var(--ink-3);font-weight:600}
+.scene select{min-height:32px;max-width:150px;border:1px solid var(--line);border-radius:7px;background:var(--card);color:var(--ink-2);font:inherit;font-size:11.5px;padding:0 6px}
 .chk{display:flex;align-items:center;gap:7px;font-size:11.5px;color:var(--ink-2);line-height:1.4}
 .chk input{flex:0 0 auto;width:15px;height:15px;margin:0}
 
@@ -165,16 +169,21 @@ section{margin-top:14px}
 .hero{padding:14px;display:grid;gap:14px;background:
   radial-gradient(120% 140% at 0% 0%,var(--cite-wash),transparent 60%),var(--card)}
 @media (min-width:720px){.hero{grid-template-columns:minmax(0,1fr) 258px;align-items:start;column-gap:20px}}
+.hero-main{min-width:0}
 .hero .kicker{font-family:var(--mono);font-size:10px;font-weight:700;letter-spacing:.14em;text-transform:uppercase;color:var(--cite)}
+.hero .kicker #heroWindow{color:var(--ink-4);letter-spacing:.08em}
+.concl{font-size:19px;font-weight:780;letter-spacing:-.035em;line-height:1.32;margin-top:6px;color:var(--ink);max-width:34ch}
+.concl.wait{color:var(--ink-2)}
+.hero-num{display:flex;align-items:flex-end;justify-content:space-between;gap:12px;margin-top:12px;flex-wrap:wrap}
+.hero-num .big{margin-top:0}
+.hero-spark{flex:0 1 168px;min-width:120px}
+.hero-spark svg{display:block;width:100%;height:auto}
 .big{display:flex;align-items:baseline;gap:6px;margin-top:4px}
 .big b{font-family:var(--mono);font-size:46px;line-height:1;font-weight:700;letter-spacing:-.05em}
 .big small{font-size:12px;font-weight:650;color:var(--ink-3)}
 .hero-sub{font-size:12px;color:var(--ink-3);margin-top:6px;line-height:1.5;max-width:46ch}
-.vergrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px 10px;margin-top:12px;padding-top:11px;border-top:1px dashed var(--line)}
-.vergrid div{min-width:0}
-.vergrid .k{font-family:var(--mono);font-size:9px;letter-spacing:.1em;text-transform:uppercase;color:var(--ink-4)}
-.vergrid .v{font-family:var(--mono);font-size:16px;font-weight:700;margin-top:1px}
-.vergrid .v.zero{color:var(--ink-4)}
+.idrow{display:flex;flex-wrap:wrap;gap:5px;align-items:center;margin-top:12px;padding-top:10px;border-top:1px dashed var(--line)}
+.idzero{font-family:var(--mono);font-size:9.5px;color:var(--ink-4);white-space:nowrap}
 .hero-side{border:1px solid var(--line-2);border-radius:8px;background:var(--sunk);padding:10px 11px;min-width:0}
 .hero-side .rowline{display:flex;justify-content:space-between;gap:10px;align-items:baseline;padding:5px 0;border-bottom:1px solid var(--line-2);font-size:11.5px;color:var(--ink-2)}
 .hero-side .rowline:last-child{border-bottom:0}
@@ -182,7 +191,8 @@ section{margin-top:14px}
 .hero-side .rowline .lbl{display:flex;align-items:center;gap:5px;min-width:0}
 .hero-side .rowline .lbl i{width:7px;height:7px;border-radius:2px;flex:0 0 7px;background:var(--search)}
 .hero-side .rowline.cite .lbl i{background:var(--cite)}
-.hero-side .rowline.train .lbl i{background:var(--train)}
+.hero-side .rowline.train .lbl i{background:var(--mute-2)}
+.hero-side .rowline.zero .lbl{font-family:var(--mono);font-size:10.5px;color:var(--ink-4)}
 .note{font-size:10.5px;color:var(--ink-4);line-height:1.5;margin-top:10px;padding-top:9px;border-top:1px dashed var(--line)}
 
 /* ── Purpose table ────────────────────────────────────── */
@@ -192,11 +202,15 @@ section{margin-top:14px}
 .grow .name{display:flex;align-items:center;gap:6px;font-size:12.5px;font-weight:700;min-width:0}
 .grow .name i{width:8px;height:8px;border-radius:2px;flex:0 0 8px;background:var(--search)}
 .grow.cite .name i{background:var(--cite)}
-.grow.train .name i{background:var(--train)}
+.grow.train .name i{background:var(--mute-2)}
+.grow.has-spark{grid-template-columns:minmax(0,1fr) 112px auto;align-items:center}
+.grow .gspark{display:flex;align-items:center;justify-content:flex-end}
+.grow.zero{display:block;padding:8px 12px}
+.grow.zero .name{font-family:var(--mono);font-size:10.5px;font-weight:600;color:var(--ink-4)}
 .grow .num{font-family:var(--mono);font-size:16px;font-weight:700;text-align:right;white-space:nowrap}
 .grow .num small{font-size:10px;font-weight:600;color:var(--ink-4);margin-left:3px}
 .grow .gbar{grid-column:1/-1;height:6px;margin-top:6px;background:var(--line-2);border-radius:3px;overflow:hidden}
-.grow .gbar i{display:block;height:100%;min-width:3px;border-radius:3px;background:linear-gradient(90deg,#6b7280,#9aa3ae)}
+.grow .gbar i{display:block;height:100%;min-width:3px;border-radius:3px;background:linear-gradient(90deg,var(--mute-2),var(--mute-1))}
 .grow.cite .gbar i{background:linear-gradient(90deg,var(--bar-cite-2),var(--bar-cite-1))}
 .grow.train .gbar i{background:linear-gradient(90deg,var(--bar-train-2),var(--bar-train-1))}
 .grow.mute .gbar i{background:repeating-linear-gradient(135deg,var(--ink-4) 0 3px,var(--line-2) 3px 6px)}
@@ -206,6 +220,21 @@ section{margin-top:14px}
 .chip.on{color:var(--ok);border-color:color-mix(in srgb,var(--ok) 26%,var(--line));background:var(--ok-wash)}
 .chip.off{color:var(--warn);border-color:color-mix(in srgb,var(--warn) 26%,var(--line));background:var(--warn-wash)}
 .chip.dash{border-style:dashed}
+
+/* ── Sparkline (7일) — 파랑은 AI 인용만, 나머지는 연회색. 모르는 날은 선을 끊고 바닥 점선. ── */
+.spark{display:block;overflow:visible}
+.spark .base{stroke:var(--line);stroke-width:1}
+.spark .ln{fill:none;stroke-width:1.7;stroke-linejoin:round;stroke-linecap:round}
+.spark .area{stroke:none}
+.spark .dot{stroke:none}
+.spark .open{fill:var(--card);stroke-width:1.3}
+.spark .opl{fill:none;stroke-width:1.3;stroke-dasharray:2 2}
+.spark .gap,.tbars .gap{stroke:var(--ink-4);stroke-width:1.2;stroke-dasharray:1.5 1.5}
+.spark.cite .ln,.spark.cite .opl,.spark.cite .open{stroke:var(--cite)}
+.spark.cite .dot{fill:var(--cite)}
+.spark.cite .area{fill:var(--cite-wash)}
+.spark.mute .ln,.spark.mute .opl,.spark.mute .open{stroke:var(--mute-2)}
+.spark.mute .dot{fill:var(--mute-2)}
 
 /* ── Bot list ─────────────────────────────────────────── */
 .blist{display:block}
@@ -224,13 +253,36 @@ section{margin-top:14px}
 .brow .bnum{font-family:var(--mono);font-size:15px;font-weight:700;text-align:right;white-space:nowrap}
 .brow .bnum small{font-size:10px;font-weight:600;color:var(--ink-4);margin-left:2px}
 .brow .bar{grid-column:1/-1;height:6px;background:var(--line-2);border-radius:3px;overflow:hidden;margin-top:5px}
-.brow .bar i{display:block;height:100%;min-width:3px;border-radius:3px;background:linear-gradient(90deg,var(--bar-cite-2),var(--bar-cite-1))}
+.brow .bar i{display:block;height:100%;min-width:3px;border-radius:3px;background:linear-gradient(90deg,var(--mute-2),var(--mute-1))}
+.brow.cite .bar i{background:linear-gradient(90deg,var(--bar-cite-2),var(--bar-cite-1))}
 .brow.train .bar i{background:linear-gradient(90deg,var(--bar-train-2),var(--bar-train-1))}
-.brow.search .bar i{background:linear-gradient(90deg,#5b6470,#9aa3ae)}
+.brow.search .bar i{background:linear-gradient(90deg,var(--mute-2),var(--mute-1))}
 .brow.faint .bar i{background:repeating-linear-gradient(135deg,var(--ink-4) 0 3px,var(--line-2) 3px 6px)}
 .brow{transition:background .12s ease}
 .brow:hover{background:color-mix(in srgb,var(--sunk) 70%,transparent)}
 .emptyline{padding:14px 12px;font-size:12px;color:var(--ink-3);line-height:1.55}
+.blist-head{padding:8px 12px 6px;font-family:var(--mono);font-size:9.5px;font-weight:700;letter-spacing:.1em;text-transform:uppercase;color:var(--ink-4);border-bottom:1px solid var(--line-2)}
+
+/* ── 봇별 7일 (작은 다중) — 모든 칸 같은 눈금 ─────────── */
+.tiles{padding:10px 12px 12px;margin-bottom:10px}
+.tiles .emptyline{padding:4px 0}
+.tiles-head{display:flex;justify-content:space-between;align-items:baseline;gap:4px 8px;flex-wrap:wrap;margin-bottom:8px}
+.tiles-head b{font-size:12px;font-weight:750}
+.tiles-head span{font-family:var(--mono);font-size:9.5px;color:var(--ink-4)}
+.tgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(132px,1fr));gap:8px}
+.tile{border:1px solid var(--line-2);border-radius:8px;padding:7px 8px 6px;background:var(--sunk);min-width:0}
+.twho{display:flex;align-items:center;gap:5px;min-width:0;margin-bottom:5px}
+.twho .blogo{width:14px;height:14px;flex:0 0 14px}
+.tname{font-family:var(--mono);font-size:10.5px;font-weight:700;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;flex:1 1 auto;min-width:0}
+.twho b{font-family:var(--mono);font-size:11.5px;font-weight:700}
+.tile.cite .twho b{color:var(--cite)}
+.tbars{display:block;width:100%;height:auto}
+.tbars .base{stroke:var(--line);stroke-width:1}
+.tbars .bar{fill:var(--mute-2)}
+.tbars.cite .bar{fill:var(--cite)}
+.tbars .open{fill:none;stroke:var(--mute-2);stroke-width:1;stroke-dasharray:2 1.5}
+.tbars.cite .open{stroke:var(--cite)}
+.tgroup{font-size:9.5px;color:var(--ink-4);margin-top:3px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 
 /* ── 7-day bars ───────────────────────────────────────── */
 .chart{padding:12px 12px 10px}
@@ -256,10 +308,10 @@ section{margin-top:14px}
 .day:hover .dt{color:var(--ink-2);font-weight:700}
 .day .dt{position:absolute;bottom:-17px;left:0;right:0;text-align:center;font-family:var(--mono);font-size:9px;color:var(--ink-4);white-space:nowrap;overflow:hidden}
 .day{cursor:pointer;-webkit-tap-highlight-color:transparent}
-.day:focus-visible{outline:2px solid var(--cite);outline-offset:1px;border-radius:4px}
+.day:focus-visible{outline:2px solid var(--ink);outline-offset:1px;border-radius:4px}
 .day.sel{background:transparent}
-.day.sel .pair{outline:1.5px dashed var(--cite);outline-offset:3px;border-radius:6px}
-.day.sel .dt{color:var(--cite);font-weight:800}
+.day.sel .pair{outline:1.5px dashed var(--ink-2);outline-offset:3px;border-radius:6px}
+.day.sel .dt{color:var(--ink);font-weight:800}
 .day.pre .dt{color:var(--ink-4);font-weight:600}
 .day .pair i.pre{height:2px!important;min-height:2px;border-radius:1px;background:var(--line-2)}
 .day.unconfirmed .dt{color:var(--warn);font-weight:700}
@@ -273,6 +325,58 @@ details.adv>summary{cursor:pointer;font-size:11px;color:var(--ink-3);font-weight
 .chart .cnote{font-size:10.5px;color:var(--ink-4);line-height:1.5;margin-top:20px;padding-top:8px;border-top:1px dashed var(--line)}
 .chart .cnotes{margin-top:20px;padding-top:8px;border-top:1px dashed var(--line);display:grid;gap:6px}
 .chart .cnotes .cnote{margin:0;padding:0;border:0}
+
+/* ── 출입 달력 (잔디형) ────────────────────────────────── */
+.cal{padding:12px}
+.clegend{display:flex;flex-wrap:wrap;gap:6px 12px;margin-bottom:10px}
+.clegend>span{display:inline-flex;align-items:center;gap:5px;font-size:10.5px;font-weight:600;color:var(--ink-3)}
+.cgrid{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px}
+.cdow{font-family:var(--mono);font-size:9px;color:var(--ink-4);text-align:center;padding-bottom:1px}
+.cc{position:relative;display:flex;align-items:flex-start;justify-content:flex-end;aspect-ratio:1/1;min-height:24px;max-height:46px;
+  padding:3px 4px;border-radius:5px;border:1px solid transparent;font-family:var(--mono);font-size:9px;line-height:1;color:var(--ink-3);background:var(--mute-1)}
+.cc.partial{background:repeating-linear-gradient(135deg,var(--mute-1) 0 4px,var(--card) 4px 7px);border:1px dashed var(--mute-2)}
+.cc.lv1{background:color-mix(in srgb,var(--cite) 22%,var(--card));color:var(--ink-2)}
+.cc.lv2{background:color-mix(in srgb,var(--cite) 45%,var(--card));color:var(--ink)}
+.cc.lv3{background:color-mix(in srgb,var(--cite) 72%,var(--card));color:#fff}
+.cc.lv4{background:var(--cite);color:#fff}
+.cc.gone,.cc.none{background:var(--card);border:1.5px dashed var(--ink-4);color:var(--ink-2)}
+.cc.pre{background:var(--sunk);color:var(--ink-4);opacity:.75}
+.cc.open{background:var(--card);border:1.5px solid var(--ink-2);color:var(--ink)}
+.cc.unknown{background:var(--card);border:1px dotted var(--ink-4)}
+.cc.miss{background-color:var(--card);background-image:repeating-linear-gradient(135deg,var(--ink-4) 0 1.2px,transparent 1.2px 5px);border:1px solid var(--line)}
+.cc.today{box-shadow:inset 0 0 0 1px var(--card)}
+.cc.sw{display:inline-block;width:11px;height:11px;min-height:0;max-height:none;padding:0;aspect-ratio:auto;border-radius:3px;flex:0 0 11px}
+.cpad{display:block}
+.cal .cnotes{margin-top:12px;padding-top:8px;border-top:1px dashed var(--line);display:grid;gap:4px}
+.cal .csum{font-size:11.5px;color:var(--ink-2);font-weight:650;line-height:1.5}
+.cal .cnote{font-size:10.5px;color:var(--ink-4);line-height:1.5}
+
+.duo{display:block}
+@media (min-width:860px){.duo{display:grid;grid-template-columns:minmax(0,1.2fr) minmax(0,1fr);column-gap:14px;align-items:start}}
+
+/* 390px 첫 화면: 결론·큰 수·스파크라인·목적 표가 한 화면에 들어오게 줄인다 */
+@media (max-width:430px){
+  .top{padding-top:calc(env(safe-area-inset-top) + 10px);padding-bottom:6px}
+  h1{font-size:19px}
+  .sourcebar{gap:6px;margin-bottom:8px}
+  .scene>span{display:none}
+  .sourcenote{flex:1 1 100%;order:5}
+  .banner{padding:8px 10px;margin-bottom:8px;font-size:11.5px}
+  .hero{padding:12px;gap:10px}
+  .concl{font-size:17px}
+  .hero-num{margin-top:8px}
+  .big b{font-size:38px}
+  .hero-spark{flex-basis:150px}
+  .hero-sub{display:none}
+  .idrow{margin-top:8px;padding-top:8px}
+  .hero-side{padding:4px 10px;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));column-gap:14px}
+  .hero-side .rowline{flex-direction:column;align-items:flex-start;justify-content:flex-start;gap:1px;padding:5px 0;font-size:10.5px;min-width:0}
+  .hero-side .rowline b{font-size:11.5px;text-align:left;overflow-wrap:anywhere}
+  .hero-side .rowline:nth-last-child(2){border-bottom:0}
+  .grow{padding:8px 10px}
+  .grow.has-spark{grid-template-columns:minmax(0,1fr) 96px auto}
+  .grow .gspark svg{width:96px;height:auto}
+}
 
 /* ── Receipt ──────────────────────────────────────────── */
 .receipt{
@@ -314,7 +418,7 @@ details.adv>summary{cursor:pointer;font-size:11px;color:var(--ink-3);font-weight
 .errbox h2{font-size:13.5px;font-weight:780}
 .errbox p{font-size:12px;color:var(--ink-2);line-height:1.6}
 
-.hero-prev{font-size:11.5px;color:var(--ink-4);margin-top:6px}
+.hero-prev{font-size:11.5px;color:var(--ink-3);margin-top:5px;line-height:1.5;max-width:60ch}
 .audit{padding:4px 14px}
 .arow{display:flex;justify-content:space-between;gap:12px;padding:11px 0;border-bottom:1px solid var(--line-2);align-items:flex-start}
 .arow:last-child{border-bottom:0}
@@ -369,6 +473,7 @@ footer b{color:var(--ink-3)}
       <button type="button" id="modeSampleBtn" aria-pressed="true">Sample</button>
       <button type="button" id="modeLiveBtn" aria-pressed="false" title="Connect a receiver address first">Live</button>
     </div>
+    <label class="scene" id="sceneWrap" hidden><span id="sceneLabel">Sample scenario</span><select id="sceneSelect" aria-label="Sample scenario"></select></label>
     <span class="sourcenote" id="sourceNote">Sample values — not a real record</span>
     <button class="ghost" id="connToggle" type="button" aria-expanded="false">Connection</button>
   </div>
@@ -414,12 +519,16 @@ footer b{color:var(--ink-3)}
   </section>
 
   <section class="card hero" id="heroPanel" hidden>
-    <div>
-      <span class="kicker"><span data-i18n="hero.kicker">Citation</span> <span class="flag" id="heroFlag" data-i18n="flag.sample" hidden>Sample</span></span>
-      <div class="big"><b id="heroVisits">0</b><small><span data-i18n="hero.visits">visits</span><span id="heroBots"></span></small></div>
-      <p class="hero-sub" id="heroSub"></p>
+    <div class="hero-main">
+      <span class="kicker"><span data-i18n="hero.kicker">Citation</span> <span id="heroWindow"></span> <span class="flag" id="heroFlag" data-i18n="flag.sample" hidden>Sample</span></span>
+      <p class="concl" id="heroConcl" aria-live="polite"></p>
       <p class="hero-prev" id="heroPrev"></p>
-      <div class="vergrid" id="verGrid"></div>
+      <div class="hero-num">
+        <div class="big"><b id="heroVisits">0</b><small><span data-i18n="hero.visits">visits</span><span id="heroBots"></span></small></div>
+        <div class="hero-spark" id="heroSpark"></div>
+      </div>
+      <div class="idrow" id="verGrid"></div>
+      <p class="hero-sub" id="heroSub"></p>
     </div>
     <div class="hero-side" id="heroSide"></div>
   </section>
@@ -432,20 +541,31 @@ footer b{color:var(--ink-3)}
     <div class="card gtable" id="groupTable"></div>
   </section>
 
-  <section id="botSection" hidden>
-    <div class="sec-head">
-      <h2><span data-i18n="bots.title">Visits by bot</span> <span class="flag" id="botFlag" data-i18n="flag.sample" hidden>Sample</span></h2>
-      <span class="hint" id="botHint"></span>
-    </div>
-    <div class="card blist" id="botList"></div>
-  </section>
-
+  <div class="duo">
   <section id="trendSection" hidden>
     <div class="sec-head">
       <h2><span data-i18n="trend.title">Last 7 days</span> <span class="flag" id="trendFlag" data-i18n="flag.sample" hidden>Sample</span></h2>
       <span class="hint" data-i18n="trend.hint">Citation and training, separately</span>
     </div>
     <div class="card chart" id="trendCard"></div>
+  </section>
+
+  <section id="calSection" hidden>
+    <div class="sec-head">
+      <h2><span data-i18n="cal.title">Visit calendar</span> <span class="flag" id="calFlag" data-i18n="flag.sample" hidden>Sample</span></h2>
+      <span class="hint" data-i18n="cal.hint">Did bots come every day, and when did it stop?</span>
+    </div>
+    <div class="card cal" id="calCard"></div>
+  </section>
+  </div>
+
+  <section id="botSection" hidden>
+    <div class="sec-head">
+      <h2><span data-i18n="bots.title">Visits by bot</span> <span class="flag" id="botFlag" data-i18n="flag.sample" hidden>Sample</span></h2>
+      <span class="hint" id="botHint"></span>
+    </div>
+    <div class="card tiles" id="botTiles"></div>
+    <div class="card blist" id="botList"></div>
   </section>
 
   <section id="receiptSection" hidden>
@@ -611,7 +731,7 @@ var BotMonitorModel = (function () {
       'banner.needToken': 'Waiting to connect — no token yet. Add the read token under Connection to read this receiver.',
       'badge.error': 'Connection failed',
       'purpose.title': 'By purpose',
-      'purpose.hint': 'Each line separately (bars scale to the largest)',
+      'purpose.hint': 'Bar = vs. the largest line · line = last 7 days · never summed',
       'bots.title': 'Visits by bot',
       'bots.count': '{n} · most first',
       'bots.empty': 'No bots recorded in this period yet.',
@@ -766,6 +886,70 @@ var BotMonitorModel = (function () {
       'receipt.saveBlocked': 'Saving is blocked — copy from the box below',
       'receipt.noBots': 'No bots recorded',
       'demo.banner': 'Public demo — sample data only. This page never asks for or stores a read token, and it changes no file.',
+      'hero.window': 'last {days} days',
+      'hero.zeroIds': '0 · {list}',
+      'concl.sample': 'Sample · ',
+      'concl.noDay': 'No past day to judge yet — a conclusion appears once the first day closes.',
+      'concl.noArrived': 'No records arrived in the past {target} days — that is “not known yet”, not 0 visits.',
+      'concl.zeroClosed': 'No AI citation bot came in the {n} closed days.',
+      'concl.zeroUnsure': 'No AI citation visit confirmed yet — {n} day(s) are not fully recorded, so this is not a confirmed 0.',
+      'concl.visits': 'AI citation bots came {times} in the last {days} days',
+      'concl.upPct': 'AI citation bot visits are up {pct}% on the previous {days} days',
+      'concl.downPct': 'AI citation bot visits are down {pct}% on the previous {days} days',
+      'concl.upCount': 'AI citation bot visits rose from {prev} to {cur} against the previous {days} days',
+      'concl.downCount': 'AI citation bot visits fell from {prev} to {cur} against the previous {days} days',
+      'concl.flat': 'AI citation bot visits held at {cur}, the same as the previous {days} days',
+      'concl.basis': 'Closed days only — {cs}–{ce}: {cur} · previous {ps}–{pe}: {prev}',
+      'concl.basisSmall': ' · fewer than {min} in the base period, so no % is given',
+      'concl.top': 'Most visits: {bot} ({n})',
+      'concl.why.public': 'A public read has a fixed window, so there is no comparison with the previous period.',
+      'concl.why.current_incomplete': '{n} of the last {days} closed days are not fully recorded, so no change rate is given.',
+      'concl.why.previous_incomplete': 'The previous {days} days are not fully recorded (before install or gaps), so no change rate is given.',
+      'concl.why.previous_missing': 'The previous period could not be read, so there is no comparison.',
+      'concl.d.noArrived': 'Check that the receiver and the collection path are running — the calendar below shows the missing days.',
+      'concl.d.zeroClosed': 'A confirmed 0 — not a block, just no visit yet. Training and traditional search are counted separately.',
+      'concl.d.zeroUnsure': 'Hatched or outlined days mean “not known yet”, not 0 visits.',
+      'spark.aria': '{label}, last {days} days: {series}',
+      'spark.unknown': 'unknown',
+      'cal.title': 'Visit calendar',
+      'cal.hint': 'Did bots come every day, and when did it stop?',
+      'cal.dow': 'Mon,Tue,Wed,Thu,Fri,Sat,Sun',
+      'cal.st.seen': 'Records arrived',
+      'cal.st.partial': 'Partially arrived',
+      'cal.st.gone': 'No records (before install or receiver stopped)',
+      'cal.st.none': 'No collection evidence',
+      'cal.st.pre': 'Before install',
+      'cal.st.open': 'Today (collecting)',
+      'cal.st.unknown': 'Status checking',
+      'cal.st.miss': 'daily read failed (not measured)',
+      'cal.lg.cite': 'AI citation visits (darker = more)',
+      'cal.lg.seen': 'Records arrived · 0 citations or no daily split',
+      'cal.lg.gap': 'No records',
+      'cal.lg.partial': 'Partial',
+      'cal.lg.pre': 'Before install',
+      'cal.lg.open': 'Today',
+      'cal.lg.miss': 'Not measured',
+      'cal.sum': '{seen} day(s) arrived · {partial} partial · {gap} without records',
+      'cal.sumMiss': ' · {n} not measured (daily read failed)',
+      'cal.streak': 'Arrived every day for the last {n} day(s)',
+      'cal.streakNone': 'The last closed day has no records',
+      'cal.lastGap': 'Last gap: {date} — {tag}',
+      'cal.noGap': 'No gap in this view',
+      'cal.first': 'First record in view: {date}',
+      'cal.fallback': 'The 4-week read did not answer — showing the {n} days of this window only.',
+      'cal.public': 'A public read is a fixed 7-day window — only the days the receiver judged are drawn.',
+      'cal.empty': 'The receiver sent no per-day verdicts, so no calendar is drawn (it would only be a guess).',
+      'cal.note': 'Blue is AI citation only, and only where a daily split exists (last 7 days). A gray day had records; it is not 0.',
+      'bt.title': 'AI bots, day by day',
+      'bt.hint': 'Same scale for every bot · last {days} days',
+      'bt.scale': 'scale 0–{max}',
+      'bt.empty': 'No AI citation or training bot visited in this window yet.',
+      'bt.public': 'A public read has no daily split, so per-bot lines are not drawn.',
+      'bt.list': 'All bots',
+      'scene.label': 'Sample scenario',
+      'scene.mixed': 'Mixed week',
+      'scene.steady': 'Week over week',
+      'scene.firstweek': 'First week',
       'flag.sample': 'Sample',
       'notprove': 'A summary for reference — unsigned, so it is not an official certificate.'
     },
@@ -789,7 +973,7 @@ var BotMonitorModel = (function () {
       'banner.needToken': '토큰이 없어 연결 대기 중 — 연결에서 조회 토큰을 넣으면 이 수신기의 기록을 읽습니다.',
       'badge.error': '연결 실패',
       'purpose.title': '목적별',
-      'purpose.hint': '각 항목을 따로 봅니다 (막대는 가장 큰 항목 기준)',
+      'purpose.hint': '막대는 가장 큰 항목 기준 · 선은 최근 7일 · 합산하지 않음',
       'bots.title': '봇별 방문',
       'bots.count': '{n} · 많은 순',
       'bots.empty': '아직 방문한 봇이 없습니다.',
@@ -944,6 +1128,70 @@ var BotMonitorModel = (function () {
       'receipt.saveBlocked': '저장이 막혔습니다 — 아래 칸에서 복사하세요',
       'receipt.noBots': '기록된 봇 없음',
       'demo.banner': '공개 데모 — 샘플 데이터만 보여 줍니다. 이 화면은 조회 토큰을 묻지도 저장하지도 않고, 파일을 바꾸지도 않습니다.',
+      'hero.window': '최근 {days}일',
+      'hero.zeroIds': '0건 · {list}',
+      'concl.sample': '샘플 · ',
+      'concl.noDay': '아직 판정할 지난 날이 없어요 — 첫날이 마감되면 결론을 적습니다.',
+      'concl.noArrived': '지난 {target}일 동안 수신 기록이 도착하지 않았어요 — 0건이 아니라 아직 모름입니다.',
+      'concl.zeroClosed': '마감된 {n}일 동안 AI 인용 봇은 한 번도 오지 않았어요.',
+      'concl.zeroUnsure': '아직 AI 인용 봇 방문이 확인되지 않았어요 — {n}일은 기록이 온전하지 않아 0건으로 단정하지 않아요.',
+      'concl.visits': '최근 {days}일, AI 인용 봇이 {times} 다녀갔어요',
+      'concl.upPct': 'AI 인용 봇 방문이 직전 {days}일보다 {pct}% 늘었어요',
+      'concl.downPct': 'AI 인용 봇 방문이 직전 {days}일보다 {pct}% 줄었어요',
+      'concl.upCount': 'AI 인용 봇 방문이 직전 {days}일 {prev}건에서 {cur}건으로 늘었어요',
+      'concl.downCount': 'AI 인용 봇 방문이 직전 {days}일 {prev}건에서 {cur}건으로 줄었어요',
+      'concl.flat': 'AI 인용 봇 방문이 직전 {days}일과 같은 {cur}건이에요',
+      'concl.basis': '마감된 날끼리 비교 — {cs}–{ce} {cur}건 · 직전 {ps}–{pe} {prev}건',
+      'concl.basisSmall': ' · 기준이 {min}건 미만이라 %는 만들지 않았어요',
+      'concl.top': '가장 많이 온 봇: {bot} {n}건',
+      'concl.why.public': '공개 읽기는 기간이 고정이라 직전 기간과 비교하지 않아요.',
+      'concl.why.current_incomplete': '최근 {days}일 중 {n}일이 온전히 마감되지 않아 증감률을 만들지 않았어요.',
+      'concl.why.previous_incomplete': '직전 {days}일 기록이 온전하지 않아(설치 전·누락 포함) 증감률을 만들지 않았어요.',
+      'concl.why.previous_missing': '직전 기간을 읽지 못해 비교하지 않았어요.',
+      'concl.d.noArrived': '수신기와 수집 경로가 도는지 먼저 확인하세요 — 아래 달력에서 빠진 날을 볼 수 있어요.',
+      'concl.d.zeroClosed': '확정 0입니다 — 차단이 아니라 아직 오지 않은 것입니다. 학습용·전통 검색은 따로 셉니다.',
+      'concl.d.zeroUnsure': '빗금·테두리 칸은 0건이 아니라 아직 모르는 날입니다.',
+      'spark.aria': '{label}, 최근 {days}일: {series}',
+      'spark.unknown': '모름',
+      'cal.title': '출입 달력',
+      'cal.hint': '설치 후 매일 왔는지, 언제 끊겼는지',
+      'cal.dow': '월,화,수,목,금,토,일',
+      'cal.st.seen': '수집 기록 있음',
+      'cal.st.partial': '일부 도착',
+      'cal.st.gone': '수신 기록 없음(설치 전이거나 수신기 멈춤)',
+      'cal.st.none': '수집 증거 없음',
+      'cal.st.pre': '설치 전',
+      'cal.st.open': '오늘 · 집계 중',
+      'cal.st.unknown': '상태 확인 중',
+      'cal.st.miss': '일별 조회 실패(미측정)',
+      'cal.lg.cite': 'AI 인용 방문 (진할수록 많음)',
+      'cal.lg.seen': '기록 있음 · 인용 0건 또는 일별 미분리',
+      'cal.lg.gap': '기록 없음',
+      'cal.lg.partial': '일부 도착',
+      'cal.lg.pre': '설치 전',
+      'cal.lg.open': '오늘',
+      'cal.lg.miss': '미측정',
+      'cal.sum': '기록 도착 {seen}일 · 일부 도착 {partial}일 · 기록 없음 {gap}일',
+      'cal.sumMiss': ' · 미측정 {n}일(일별 조회 실패)',
+      'cal.streak': '최근 {n}일 연속 수신',
+      'cal.streakNone': '마지막 지난 날은 수신 기록이 없습니다',
+      'cal.lastGap': '마지막 끊김: {date} — {tag}',
+      'cal.noGap': '이 기간에 끊긴 날 없음',
+      'cal.first': '이 화면의 첫 기록: {date}',
+      'cal.fallback': '4주 조회가 응답하지 않아 이 창의 {n}일만 보여 줍니다.',
+      'cal.public': '공개 읽기는 고정 7일 창입니다 — 수신기가 판정한 날만 그립니다.',
+      'cal.empty': '수신기가 날짜별 판정을 보내지 않아 달력을 그리지 않습니다(추측이 되기 때문).',
+      'cal.note': '파랑은 AI 인용만, 그것도 일별로 나뉜 날(최근 7일)만 칠합니다. 회색 날은 기록이 있는 날이며 0이 아닙니다.',
+      'bt.title': 'AI 봇별 추이',
+      'bt.hint': '모든 봇 같은 눈금 · 최근 {days}일',
+      'bt.scale': '눈금 0–{max}건',
+      'bt.empty': '이 기간에 방문한 AI 인용·학습 봇이 아직 없습니다.',
+      'bt.public': '공개 읽기는 일별로 나뉘지 않아 봇별 추이를 그리지 않습니다.',
+      'bt.list': '전체 봇',
+      'scene.label': '샘플 상황',
+      'scene.mixed': '기본(일부 도착)',
+      'scene.steady': '직전 대비',
+      'scene.firstweek': '설치 첫 주',
       'flag.sample': '샘플',
       'notprove': '참고용 요약 — 서명이 없어 공식 증명서가 아닙니다.'
     }
@@ -1492,6 +1740,8 @@ var BotMonitorModel = (function () {
         training: stats ? stats.training : null,
         search_engine: stats ? stats.search_engine : null,
         verif: stats ? dayVerification(byDate[date]) : null,
+        // 봇별 일별 수(목적별로 따로) — 봇별 추이(작은 다중)가 쓴다. 응답이 없는 날은 null(0이 아니다).
+        byBot: stats ? dayBots(byDate[date]) : null,
         missing: !stats,
         // 일별 응답 자체가 없으면 상태를 말할 수 없다(missing). 있으면 수신기의 그날 판정을 그대로 쓴다.
         // 판정 자체를 안 보내는 예전 수신기면 legacy — 0을 확정 0이라 부를 수는 없지만 숨기지도 않는다.
@@ -1523,8 +1773,10 @@ var BotMonitorModel = (function () {
     var declaredTarget = declared ? num(declared.target) : 0;
     var targetDays = declaredTarget || closedTarget || Math.max(0, trend.length - preInstallInTrend);
     var windowClosed = body.window_closed === true;
+    // 직전 기간 비교 — 마감된 날끼리만 잰다(오늘·일부 도착·응답 없음이 섞이면 증감률을 만들지 않는다).
+    var compare = comparePrevious(trend, input.previous || null, compareSpan(end, todayYmd), fixedWindow);
 
-    return {
+    var model = {
       state: totalAll > 0 ? 'live' : 'live_empty',
       config: config,
       demo: config.demo === true,
@@ -1571,8 +1823,26 @@ var BotMonitorModel = (function () {
       staleRejected: num(body.stale_rejected_attempt_lines),
       rateLimited: num(body.rate_limited_lines),
       purposeNote: str(body.purpose_separation && body.purpose_separation.rule),
+      compare: compare,
+      calendar: null,
       checksum: ''
     };
+    // 출입 달력은 완성된 모델의 판정(7일 차트와 같은 날짜별 판정)을 먼저 쓰고, 그 앞 날짜만 4주 응답에서 읽는다.
+    model.calendar = calendarView(model, input.calendar || null);
+    return model;
+  }
+
+  /** 그날 응답의 봇별 수 — 목적 3종을 따로 둔다(합치지 않는다). 0인 봇은 넣지 않는다. */
+  function dayBots(response) {
+    var out = {};
+    ['ai_citation', 'training', 'search_engine'].forEach(function (k) {
+      var g = response && response.summary && response.summary[k];
+      var src = g && g.by_bot && typeof g.by_bot === 'object' ? g.by_bot : {};
+      var row = {};
+      Object.keys(src).forEach(function (id) { var n = num(src[id]); if (n > 0) row[id] = n; });
+      out[k] = row;
+    });
+    return out;
   }
 
   /** 그날 일별 응답에 실린 방문 합 — 판정 행이 없는 날을 수집 증거로 인정할지 판단할 때만 쓴다. */
@@ -1657,6 +1927,259 @@ var BotMonitorModel = (function () {
     out.arrived = Math.min(out.target, out.evidence);
     // 판정 대상이 없으면(설치 전뿐이거나 지난 날이 없음) 0/0을 만들지 않고 미측정으로 적는다.
     out.measured = out.target > 0;
+    return out;
+  }
+
+  /* ── v0.6 (2안) — 결론 한 줄 · 직전 기간 비교 · 스파크라인 · 출입 달력 · 봇별 추이 ──────
+     모두 위의 판정 함수(trendDayReading·trendBarView·dayLedger)를 그대로 쓴다. 숫자를 새로 짓는 곳이 없다:
+     비교는 '모두 마감된 날끼리'만, 달력의 진하기와 봇별 막대는 '일별 응답이 있는 날'만 그린다. */
+  var COMPARE_DAYS = 6;       // 마감된 최근 6일 vs 그 전 6일 — 열린 오늘은 비교에서 뺀다
+  var COMPARE_MIN_BASE = 5;   // 직전 기간이 5건 미만이면 %를 만들지 않고 건수만 적는다 (1→2를 +100%라 부르지 않는다)
+  var CALENDAR_DAYS = 28;     // 출입 달력 4주
+  var TREND_GROUPS = ['ai_citation', 'training', 'search_engine'];
+
+  function addDaysYmd(ymd, n) {
+    var m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(str(ymd));
+    if (!m) return '';
+    return new Date(Date.UTC(Number(m[1]), Number(m[2]) - 1, Number(m[3])) + n * 86400000).toISOString().slice(0, 10);
+  }
+
+  /**
+   * 비교 구간 — 화면이 직전 기간을 요청할 때와 모델이 비교할 때 같은 날짜를 쓰게 한 곳에서 정한다.
+   * 창 끝이 오늘(열린 날)이면 어제까지 6일이 '이번', 아니면 창 끝까지 6일이 '이번'이고, 그 앞 6일이 '직전'이다.
+   */
+  function compareSpan(endYmd, todayYmd) {
+    if (!addDaysYmd(endYmd, 0)) return null;
+    var curEnd = str(todayYmd) && str(endYmd) >= str(todayYmd) ? addDaysYmd(endYmd, -1) : str(endYmd);
+    var curStart = addDaysYmd(curEnd, -(COMPARE_DAYS - 1));
+    var prevEnd = addDaysYmd(curStart, -1);
+    return { days: COMPARE_DAYS, curStart: curStart, curEnd: curEnd, prevStart: addDaysYmd(prevEnd, -(COMPARE_DAYS - 1)), prevEnd: prevEnd };
+  }
+
+  /**
+   * 직전 기간 대비 AI 인용 방문 — 양쪽 6일이 모두 마감(complete)일 때만 비교한다.
+   * 이번 6일은 일별 응답(7일 차트와 같은 값)에서, 직전 6일은 별도 조회(days=6&date=prevEnd) 응답에서 센다.
+   * 비교하지 못하면 이유(reason)를 남긴다 — 화면은 증감률 대신 그 이유를 적는다.
+   */
+  function comparePrevious(trend, prev, span, fixed) {
+    var out = { available: false, reason: '', days: COMPARE_DAYS, minBase: COMPARE_MIN_BASE, cur: 0, prev: 0, pct: null, direction: '', bad: 0, span: span };
+    if (fixed) { out.reason = 'public'; return out; }
+    if (!span) { out.reason = 'previous_missing'; return out; }
+    var cur = (trend || []).filter(function (d) { return d && d.date >= span.curStart && d.date <= span.curEnd; });
+    if (cur.length !== COMPARE_DAYS) { out.reason = 'previous_missing'; return out; }
+    out.bad = cur.filter(function (d) {
+      var st = trendDayReading(d).state;
+      return d.missing || d.ai_citation == null || (st !== 'complete' && st !== 'pending_identity');
+    }).length;
+    if (out.bad) { out.reason = 'current_incomplete'; return out; }
+    out.cur = cur.reduce(function (n, d) { return n + num(d.ai_citation); }, 0);
+    var p = prev && typeof prev === 'object' && validateResponse(prev).ok ? prev : null;
+    var w = (p && p.window) || {};
+    // 예전 수신기·공개 읽기처럼 요청한 창을 돌려주지 않으면 '읽지 못함'이다(다른 창의 수를 직전 기간이라 부르지 않는다).
+    if (!p || w.fixed === true || num(w.days) !== COMPARE_DAYS || str(w.end) !== span.prevEnd) { out.reason = 'previous_missing'; return out; }
+    var closed = (Array.isArray(p.reconcile) ? p.reconcile : []).filter(function (r) {
+      var s = str(r && r.status);
+      return r && str(r.date) >= span.prevStart && str(r.date) <= span.prevEnd && (s === 'complete' || s === 'pending_identity');
+    }).length;
+    if (closed !== COMPARE_DAYS) { out.reason = 'previous_incomplete'; return out; }
+    out.prev = num(p.summary.ai_citation.total);
+    out.available = true;
+    out.direction = out.cur > out.prev ? 'up' : (out.cur < out.prev ? 'down' : 'flat');
+    if (out.direction !== 'flat' && out.prev >= COMPARE_MIN_BASE) out.pct = Math.round(Math.abs(out.cur - out.prev) / out.prev * 100);
+    return out;
+  }
+
+  /**
+   * 목적 하나의 7일 스파크라인 점 — 막대와 같은 판정(trendBarView)을 쓴다.
+   * 값을 모르는 날(응답 없음·기록 없음·일부 도착의 0)은 value=null: 선을 잇지 않고 끊는다. 설치 전은 pre.
+   */
+  function sparkSeries(model, groupId, lang) {
+    var m = model || {};
+    if (m.trendAvailable === false || TREND_GROUPS.indexOf(groupId) === -1) return null;
+    var trend = Array.isArray(m.trend) ? m.trend : [];
+    if (!trend.length) return null;
+    var max = 0;
+    var points = trend.map(function (d) {
+      var raw = d[groupId];
+      var view = trendBarView(d, raw == null ? 0 : raw, '', lang);
+      var known = raw != null && !view.isVoid && !view.isEmpty;
+      var v = known ? num(raw) : null;
+      if (v != null && v > max) max = v;
+      return { date: d.date, label: d.label, value: v, open: view.state === 'not_closed', pre: view.isEmpty, state: view.state, tip: d.label + view.tooltip };
+    });
+    return { group: groupId, max: max, points: points };
+  }
+
+  /**
+   * 출입 달력(잔디형) — 날짜마다 '수신이 됐는지'(상태)와 'AI 인용 방문이 얼마나'(진하기)를 한 칸에 적는다.
+   * 상태는 수신기 판정에서만 온다. 7일 창 안의 날은 본 응답의 판정(7일 차트와 같은 값)을 쓰고, 그 앞 날짜만
+   * 4주 조회(days=28)의 판정을 쓴다. 진하기는 일별 응답이 있는 날만 — 일별 수가 없는 지난 날은 '수집 기록 있음'(회색)일 뿐,
+   * 0건으로도 파랑으로도 칠하지 않는다.
+   */
+  function calendarView(model, cal) {
+    var m = model || {};
+    var out = { available: false, reason: '', source: '', days: 0, cells: [], max: 0, summary: null };
+    var end = str(m.window && m.window.end);
+    var todayYmd = kstStamp(m.now instanceof Date ? m.now : (m.now ? new Date(m.now) : new Date())).slice(0, 10);
+    var rows = {};
+    var dates = [];
+    var c = cal && typeof cal === 'object' && validateResponse(cal).ok && str(cal.window && cal.window.end) === end
+      && cal.window.fixed !== true && Array.isArray(cal.reconcile) && cal.reconcile.length > 0 ? cal : null;
+    if (c) {
+      c.reconcile.forEach(function (r) { if (r && str(r.date)) rows[str(r.date)] = str(r.status) || 'unknown'; });
+      dates = lastDates(end, Math.min(CALENDAR_DAYS, Math.max(num(c.window.days), 1)));
+      out.source = 'calendar';
+    }
+    var byDate = (m.reconcile && m.reconcile.byDate) || {};
+    Object.keys(byDate).forEach(function (d) { rows[d] = byDate[d].status; });
+    var trendBy = {};
+    (m.trendAvailable === false ? [] : (m.trend || [])).forEach(function (d) { trendBy[d.date] = d; });
+    if (!dates.length) {
+      dates = Object.keys(byDate).concat(Object.keys(trendBy)).filter(function (d, i, all) { return all.indexOf(d) === i; }).sort();
+      out.source = dates.length ? 'window' : '';
+    }
+    if (!dates.length) { out.reason = m.trendAvailable === false ? 'public' : 'empty'; return out; }
+    var install = str(m.installStart);
+    out.cells = dates.map(function (date) {
+      var td = trendBy[date] || null;
+      var st = rows[date] || (td ? str(td.status) : '') || 'unknown';
+      var state;
+      if ((install && date < install) || st === 'pre_install') state = 'pre';
+      else if (st === 'not_closed') state = date >= todayYmd ? 'open' : 'gone';
+      else if (st === 'receiver_alive') state = 'none';
+      else if (st === 'partial_missing') state = 'partial';
+      else if (st === 'complete' || st === 'pending_identity') state = 'seen';
+      else state = 'unknown';
+      // 인용 수는 기록이 도착한 날(마감·일부·오늘)에만 붙인다 — 기록이 없는 날의 0은 '0건'이 아니라 '모름'이다.
+      var arrivedDay = state === 'seen' || state === 'partial' || state === 'open';
+      var cite = td && !td.missing && td.ai_citation != null && state !== 'pre' && (arrivedDay || num(td.ai_citation) > 0) ? num(td.ai_citation) : null;
+      if (cite != null && cite > out.max) out.max = cite;
+      return {
+        date: date, label: date.slice(5).replace('-', '/'), day: Number(date.slice(8)),
+        dow: (new Date(date + 'T00:00:00Z').getUTCDay() + 6) % 7, // 월=0 … 일=6
+        isToday: date === todayYmd, state: state, cite: cite,
+        daily: !!td, dailyMissing: !!(td && td.missing), level: null
+      };
+    });
+    out.cells.forEach(function (cell) {
+      // 0건은 '마감된 날'(seen)의 0만 0단계로 칠한다 — 일부 도착·모르는 날의 0은 진하기를 주지 않는다.
+      if (cell.cite == null) return;
+      if (cell.cite > 0) cell.level = Math.max(1, Math.min(4, Math.ceil(cell.cite / Math.max(1, out.max) * 4)));
+      else if (cell.state === 'seen') cell.level = 0;
+    });
+    // 일별 조회가 실패한 날(503)은 '기록 도착'으로 세지 않는다 — v0.5.4 분자(dayLedger)와 같은 규칙. 따로 '미측정'으로 센다.
+    var count = function (s) { return out.cells.filter(function (x) { return x.state === s && !x.dailyMissing; }).length; };
+    var evid = function (x) { return (x.state === 'seen' || x.state === 'partial') && !x.dailyMissing; };
+    var gapAt = -1;
+    out.cells.forEach(function (x, i) { if (x.state === 'gone' || x.state === 'none') gapAt = i; });
+    var firstAt = -1;
+    out.cells.some(function (x, i) { if (evid(x)) { firstAt = i; return true; } return false; });
+    // 연속 수신: 마지막 지난 날(열린 오늘은 건너뛴다)부터 거꾸로, 도착을 확인한 날이 이어진 수(미측정 날에서 멈춘다).
+    var streak = 0;
+    for (var i = out.cells.length - 1; i >= 0; i--) {
+      var x = out.cells[i];
+      if (x.state === 'open' && streak === 0) continue;
+      if (!evid(x)) break;
+      streak++;
+    }
+    out.summary = {
+      seen: count('seen'), partial: count('partial'), gap: count('gone') + count('none'),
+      pre: count('pre'), open: count('open'), unknown: count('unknown'),
+      miss: out.cells.filter(function (x) { return x.dailyMissing && x.state !== 'open'; }).length, // 오늘은 판정 대상이 아니다
+      streak: streak,
+      first: firstAt >= 0 ? out.cells[firstAt] : null,
+      lastGap: gapAt >= 0 ? out.cells[gapAt] : null
+    };
+    out.days = out.cells.length;
+    out.available = true;
+    return out;
+  }
+
+  /** 달력 칸 한 줄 설명 — 칸의 title·aria-label과 범례가 같은 말을 쓴다. */
+  function calendarTag(cell, lang) {
+    var l = lang === 'ko' || lang === 'en' ? lang : LANG;
+    if (!cell) return '';
+    var s = t('cal.st.' + cell.state, null, l);
+    if (cell.cite != null) s += ' · ' + groupLabel('ai_citation', l) + ' ' + visitsText(cell.cite, l);
+    if (cell.dailyMissing) s += ' · ' + t('cal.st.miss', null, l);
+    return s;
+  }
+
+  /**
+   * 주요 AI 봇별 7일 추이(작은 다중) — 인용·학습 봇만, 방문이 많은 순으로 최대 limit개.
+   * 모든 칸이 같은 눈금(max)을 쓴다 — 봇끼리 막대 높이를 그대로 비교할 수 있게.
+   * 일별 응답이 없는 날은 value=null(미측정), 판정이 확정이 아닌 날의 0은 confirmedZero=false로 남긴다.
+   */
+  function botTrends(model, limit) {
+    var m = model || {};
+    var out = { available: false, reason: '', max: 0, tiles: [] };
+    var trend = m.trendAvailable === false ? [] : (m.trend || []);
+    if (!trend.length) { out.reason = m.trendAvailable === false ? 'public' : 'empty'; return out; }
+    var picks = (m.bots || []).filter(function (b) { return b.group === 'ai_citation' || b.group === 'training'; }).slice(0, limit || 6);
+    if (!picks.length) { out.reason = 'none'; return out; }
+    out.tiles = picks.map(function (b) {
+      var days = trend.map(function (d) {
+        var r = trendDayReading(d);
+        var src = d.byBot && d.byBot[b.group];
+        var v = d.missing || !src || r.state === 'pre_install' ? null : num(src[b.id]);
+        if (v != null && v > out.max) out.max = v;
+        return { date: d.date, label: d.label, isToday: !!d.isToday, value: v, state: r.state, confirmedZero: r.confirmedZero, tag: r.tag };
+      });
+      return { id: b.id, name: b.name, vendor: b.vendor, group: b.group, tone: b.tone, total: b.visits, days: days };
+    });
+    out.available = true;
+    return out;
+  }
+
+  function timesText(n, lang) {
+    var l = lang || LANG;
+    if (l === 'ko') return n + '번';
+    return n === 1 ? 'once' : n + ' times';
+  }
+
+  /**
+   * 맨 위 결론 한 줄 — 데이터 상태에 따라 문장이 바뀐다(명사형 제목 대신).
+   * tone: up·down·flat(비교됨) · visit(방문 있음·비교 없음) · zero(마감된 확정 0) · wait(아직 모름) · sample
+   * 규칙: 마감되지 않은 날이 섞인 0은 '없다'고 말하지 않는다. 비교는 comparePrevious가 허락할 때만.
+   */
+  function conclusion(model, lang) {
+    var l = lang === 'ko' || lang === 'en' ? lang : LANG;
+    var m = model || {};
+    var h = m.headline || { visits: 0, bots: 0 };
+    var days = num(m.window && m.window.days) || 7;
+    var Lg = dayLedger(m);
+    var cmp = m.compare || { available: false, reason: 'previous_missing', days: COMPARE_DAYS };
+    var out = { tone: 'wait', text: '', detail: '' };
+    var top = null;
+    (m.bots || []).some(function (b) { if (b.group === 'ai_citation') { top = b; return true; } return false; });
+    if (num(h.visits) === 0) {
+      // 마감(complete)된 지난 날 수 — 일별 목록이 있으면 그 판정으로, 고정 창이면 수신기가 준 집계로 센다.
+      var completeN = (Lg.complete && Lg.complete.length)
+        ? Lg.complete.filter(function (d) { return !d.isToday; }).length
+        : num(Lg.counts && Lg.counts.complete);
+      if (!Lg.measured) { out.text = t('concl.noDay', null, l); }
+      else if (Lg.arrived === 0) { out.text = t('concl.noArrived', { target: Lg.target }, l); out.detail = t('concl.d.noArrived', null, l); }
+      else if (completeN >= Lg.target) { out.tone = 'zero'; out.text = t('concl.zeroClosed', { n: Lg.target }, l); out.detail = t('concl.d.zeroClosed', null, l); }
+      else { out.text = t('concl.zeroUnsure', { n: Lg.target - completeN }, l); out.detail = t('concl.d.zeroUnsure', null, l); }
+    } else if (cmp.available) {
+      out.tone = cmp.direction;
+      var sp = cmp.span || {};
+      var vars = { days: cmp.days, cur: cmp.cur, prev: cmp.prev, pct: cmp.pct };
+      if (cmp.direction === 'flat') out.text = t('concl.flat', vars, l);
+      else if (cmp.pct != null) out.text = t(cmp.direction === 'up' ? 'concl.upPct' : 'concl.downPct', vars, l);
+      else out.text = t(cmp.direction === 'up' ? 'concl.upCount' : 'concl.downCount', vars, l);
+      out.detail = t('concl.basis', {
+        cs: str(sp.curStart).slice(5).replace('-', '/'), ce: str(sp.curEnd).slice(5).replace('-', '/'),
+        ps: str(sp.prevStart).slice(5).replace('-', '/'), pe: str(sp.prevEnd).slice(5).replace('-', '/'),
+        cur: cmp.cur, prev: cmp.prev
+      }, l) + (cmp.pct == null && cmp.direction !== 'flat' ? t('concl.basisSmall', { min: cmp.minBase || COMPARE_MIN_BASE }, l) : '');
+    } else {
+      out.tone = 'visit';
+      out.text = t('concl.visits', { days: days, times: timesText(num(h.visits), l) }, l);
+      var why = t('concl.why.' + (cmp.reason || 'previous_missing'), { n: cmp.bad || 0, days: cmp.days || COMPARE_DAYS }, l);
+      out.detail = (top ? t('concl.top', { bot: top.name, n: top.visits }, l) + ' · ' : '') + why;
+    }
+    if (m.state === 'sample') { out.text = t('concl.sample', null, l) + out.text; out.sample = true; }
     return out;
   }
 
@@ -1803,63 +2326,150 @@ var BotMonitorModel = (function () {
     return lines.join('\n');
   }
 
-  /* ── Sample (shows the pre-connection shape; badge required) ─ */
-  function sampleModel(config, now) {
+  /* ── Sample (shows the pre-connection shape; badge required) ─
+     세 가지 샘플 상황 — 화면이 데이터 상태에 따라 결론 문장을 어떻게 바꾸는지 미리 보여 준다.
+     모든 합계는 아래 날짜별 봇 수에서 계산한다(창 합계·일별 막대·봇별 추이·달력이 서로 맞는다). */
+  var SAMPLE_SCENARIOS = ['mixed', 'steady', 'firstweek'];
+  var SAMPLE_PLANS = {
+    // 기본: 한 날이 일부만 도착 — 비교하지 않고 그 이유를 적는다. 4주 달력에 설치 전·끊긴 날이 보인다.
+    mixed: {
+      statuses: ['complete', 'complete', 'complete', 'partial_missing', 'complete', 'complete', 'not_closed'],
+      cite: [{ oai_searchbot: 1 }, {}, { oai_searchbot: 1 }, { perplexitybot: 1 }, { shap_user: 1 }, { oai_searchbot: 1 }, {}],
+      citeOutside: [0, 0, 0, 1, 0, 0, 0],
+      training: [{ gptbot: 2, claude_bot: 1 }, { gptbot: 1 }, { gptbot: 1 }, { gptbot: 1, deepseek: 1 }, { claude_bot: 1 }, { gptbot: 1, bytespider: 1 }, { gptbot: 1 }],
+      search: [{ googlebot: 2, bingbot: 1 }, { googlebot: 2 }, { googlebot: 3, bingbot: 1 }, { googlebot: 3 }, { googlebot: 2, bingbot: 1 }, { googlebot: 3, bingbot: 1 }, { googlebot: 3 }],
+      excluded: { ads_naver: 1 }, unknown: { unknown: 3 },
+      older: ['not_closed', 'not_closed', 'not_closed', 'not_closed', 'not_closed', 'not_closed', 'complete', 'complete', 'complete', 'complete', 'complete',
+        'receiver_alive', 'complete', 'complete', 'complete', 'partial_missing', 'complete', 'not_closed', 'complete', 'complete', 'complete'],
+      olderCite: [0, 0, 0, 0, 0, 0, 1, 0, 0, 1, 0, 0, 1, 0, 0, 1, 0, 0, 1, 0, 1]
+    },
+    // 직전 대비: 양쪽 6일이 모두 마감 — 직전 6일 5건 → 이번 6일 7건(+40%).
+    steady: {
+      statuses: ['complete', 'complete', 'complete', 'complete', 'complete', 'complete', 'not_closed'],
+      cite: [{ oai_searchbot: 1 }, { chatgpt_user: 1 }, { oai_searchbot: 1, perplexitybot: 1 }, {}, { claude_user: 1, oai_searchbot: 1 }, { chatgpt_user: 1 }, { oai_searchbot: 1 }],
+      citeOutside: [0, 0, 0, 0, 0, 0, 0],
+      training: [{ gptbot: 2 }, { gptbot: 1, claude_bot: 1 }, { gptbot: 2 }, { meta_external_agent: 1 }, { gptbot: 1 }, { gptbot: 2, claude_bot: 1 }, {}],
+      search: [{ googlebot: 3 }, { googlebot: 2, bingbot: 1 }, { googlebot: 3 }, { googlebot: 2, naver_yeti: 1 }, { googlebot: 3, bingbot: 1 }, { googlebot: 2 }, { googlebot: 1 }],
+      excluded: {}, unknown: { unknown: 1 },
+      older: ['complete', 'complete', 'complete', 'complete', 'receiver_alive', 'complete', 'complete', 'complete', 'complete', 'complete', 'complete',
+        'complete', 'complete', 'complete', 'complete', 'complete', 'complete', 'complete', 'complete', 'complete', 'complete'],
+      olderCite: [0, 1, 0, 1, 0, 0, 1, 0, 1, 0, 0, 1, 0, 0, 1, 1, 0, 2, 0, 1, 1]
+    },
+    // 설치 첫 주: 지난 나흘은 수신 기록이 없다 — AI 인용 0을 '없다'고 단정하지 않는다.
+    firstweek: {
+      statuses: ['not_closed', 'not_closed', 'not_closed', 'not_closed', 'complete', 'complete', 'not_closed'],
+      cite: [{}, {}, {}, {}, {}, {}, {}],
+      citeOutside: [0, 0, 0, 0, 0, 0, 0],
+      training: [{}, {}, {}, {}, { gptbot: 1 }, { gptbot: 2, claude_bot: 1 }, {}],
+      search: [{}, {}, {}, {}, { googlebot: 2 }, { googlebot: 3, naver_yeti: 1 }, { googlebot: 1 }],
+      excluded: {}, unknown: {},
+      older: ['not_closed', 'not_closed', 'not_closed', 'not_closed', 'not_closed', 'not_closed', 'not_closed', 'not_closed', 'not_closed', 'not_closed', 'not_closed',
+        'not_closed', 'not_closed', 'not_closed', 'not_closed', 'not_closed', 'not_closed', 'not_closed', 'not_closed', 'not_closed', 'not_closed'],
+      olderCite: [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]
+    }
+  };
+
+  /** 봇별 수 -> 목적 그룹 한 칸. 공식 피드가 있는 봇은 확인됨, 없는 봇은 확인 불가, 미등록은 신원 미확인. */
+  function sampleGroup(byBot, outside) {
+    var g = { total: 0, verified_bot: 0, unverified: 0, not_checked: 0, not_verifiable: 0, by_bot: {} };
+    Object.keys(byBot || {}).forEach(function (id) {
+      var n = num(byBot[id]);
+      if (!n) return;
+      var entry = null;
+      REGISTRY.forEach(function (r) { if (r.id === id) entry = r; });
+      g.total += n;
+      g.by_bot[id] = (g.by_bot[id] || 0) + n;
+      if (!entry) g.not_checked += n;
+      else if (entry.feed) g.verified_bot += n;
+      else g.not_verifiable += n;
+    });
+    var moved = Math.min(num(outside), g.verified_bot);
+    g.verified_bot -= moved;
+    g.unverified += moved;
+    return g;
+  }
+  function sampleAdd(into, part) {
+    ['total', 'verified_bot', 'unverified', 'not_checked', 'not_verifiable'].forEach(function (k) { into[k] += part[k]; });
+    Object.keys(part.by_bot).forEach(function (id) { into.by_bot[id] = (into.by_bot[id] || 0) + part.by_bot[id]; });
+  }
+  function sampleDays(statuses) {
+    var d = { complete: 0, receiver_alive: 0, partial_missing: 0, not_closed: 0 };
+    statuses.forEach(function (s) { d[s] = (d[s] || 0) + 1; });
+    return d;
+  }
+  function sampleRow(date, status) {
+    return {
+      date: date, status: status,
+      reason: status === 'not_closed' ? 'day_open' : status === 'partial_missing' ? 'heartbeat_gap' : status === 'receiver_alive' ? 'no_site_collection_evidence' : 'closed',
+      coverage: status === 'complete' ? 'full' : status === 'partial_missing' ? 'partial' : 'none',
+      site_collection_evidence: status === 'complete' || status === 'partial_missing',
+      stale_rejected_lines: 0, rate_limited_lines: 0
+    };
+  }
+
+  function sampleModel(config, now, scenario) {
     var date = now instanceof Date ? now : new Date();
     var endYmd = kstStamp(date).slice(0, 10);
-    var summary = {
-      ai_citation: { total: 5, verified_bot: 3, unverified: 1, not_checked: 0, not_verifiable: 1, by_bot: { oai_searchbot: 3, perplexitybot: 1, shap_user: 1 } },
-      training: { total: 11, verified_bot: 7, unverified: 0, not_checked: 0, not_verifiable: 4, by_bot: { gptbot: 7, claude_bot: 2, deepseek: 1, bytespider: 1 } },
-      search_engine: { total: 22, verified_bot: 22, unverified: 0, not_checked: 0, not_verifiable: 0, by_bot: { googlebot: 18, bingbot: 4 } },
-      excluded: { total: 1, verified_bot: 1, unverified: 0, not_checked: 0, not_verifiable: 0, by_bot: { ads_naver: 1 } },
-      unknown: { total: 3, verified_bot: 0, unverified: 0, not_checked: 3, not_verifiable: 0, by_bot: { unknown: 3 } }
-    };
+    var name = SAMPLE_SCENARIOS.indexOf(scenario) === -1 ? 'mixed' : scenario;
+    var plan = SAMPLE_PLANS[name];
+    var dates = lastDates(endYmd, 7);
+    var all = lastDates(endYmd, CALENDAR_DAYS);
+    var empty = function () { return sampleGroup({}, 0); };
+    var summary = { ai_citation: empty(), training: empty(), search_engine: empty(), excluded: sampleGroup(plan.excluded, 0), unknown: sampleGroup(plan.unknown, 0) };
+    var dailies = dates.map(function (d, i) {
+      var day = {
+        ai_citation: sampleGroup(plan.cite[i], plan.citeOutside[i]),
+        training: sampleGroup(plan.training[i], 0),
+        search_engine: sampleGroup(plan.search[i], 0)
+      };
+      sampleAdd(summary.ai_citation, day.ai_citation);
+      sampleAdd(summary.training, day.training);
+      sampleAdd(summary.search_engine, day.search_engine);
+      return { date: d, body: { schema_version: SCHEMA_VERSION, window: { days: 1, start: d, end: d, timezone: 'Asia/Seoul' }, summary: day } };
+    });
+    var past = plan.statuses.slice(0, 6);
+    var days = sampleDays(plan.statuses);
+    var anyPartial = past.indexOf('partial_missing') !== -1;
+    var allComplete = past.every(function (s) { return s === 'complete'; });
     var response = {
       schema_version: SCHEMA_VERSION,
       site: (config && config.siteSlug) || 'sample-site',
       generated_at: date.toISOString(),
-      window: { days: 7, start: lastDates(endYmd, 7)[0], end: endYmd, timezone: 'Asia/Seoul' },
+      window: { days: 7, start: dates[0], end: endYmd, timezone: 'Asia/Seoul' },
       purpose_separation: { sum_across_purposes: false, headline: 'ai_citation', rule: 'Citation, training, traditional search, and excluded are different events, so they are never summed.' },
       summary: summary,
       feed_status: 'stale_not_checked',
       feeds: [],
-      reconcile_status: 'partial_missing',
-      window_closed: false,
+      reconcile_status: allComplete ? 'complete' : (anyPartial ? 'partial_missing' : 'not_closed'),
+      window_closed: allComplete,
       confirmed_zero: false,
-      confirmed_zero_reason: 'partial_missing',
-      reconcile_days: { complete: 5, receiver_alive: 0, partial_missing: 1, not_closed: 1, target: 6 },
-      reconcile: lastDates(endYmd, 7).map(function (d, i, all) {
-        // Sample shape: the last day is still open, one day has a gap, the rest are closed.
-        var status = i === all.length - 1 ? 'not_closed' : i === 3 ? 'partial_missing' : 'complete';
-        return {
-          date: d,
-          status: status,
-          reason: status === 'not_closed' ? 'day_open' : status === 'partial_missing' ? 'heartbeat_gap' : 'closed',
-          coverage: status === 'complete' ? 'full' : status === 'partial_missing' ? 'partial' : 'none',
-          stale_rejected_lines: 0,
-          rate_limited_lines: 0
-        };
-      }),
+      confirmed_zero_reason: anyPartial ? 'partial_missing' : 'counts_present',
+      reconcile_days: { complete: days.complete, receiver_alive: days.receiver_alive, partial_missing: days.partial_missing, not_closed: days.not_closed, target: 6 },
+      // Sample shape: the last day is still open; the plan decides the rest.
+      reconcile: dates.map(function (d, i) { return sampleRow(d, plan.statuses[i]); }),
       stale_rejected_attempt_lines: 0,
       rate_limited_lines: 0
     };
-    var dailies = lastDates(endYmd, 7).map(function (d, i) {
-      return {
-        date: d,
-        body: {
-          schema_version: SCHEMA_VERSION,
-          window: { days: 1, start: d, end: d, timezone: 'Asia/Seoul' },
-          // 검증 4상태까지 채운다 — 샘플이라도 상세 카드의 신원 4칸이 0으로 비어 보이지 않게.
-          summary: {
-            ai_citation: { total: [1, 0, 1, 0, 1, 1, 0][i], verified_bot: [1, 0, 1, 0, 0, 1, 0][i], unverified: [0, 0, 0, 0, 1, 0, 0][i], not_checked: 0, not_verifiable: 0, by_bot: {} },
-            training: { total: [3, 1, 1, 2, 1, 1, 0][i], verified_bot: [2, 1, 1, 2, 1, 1, 0][i], unverified: 0, not_checked: 0, not_verifiable: [1, 0, 0, 0, 0, 0, 0][i], by_bot: {} },
-            search_engine: { total: [3, 2, 4, 3, 3, 4, 3][i], verified_bot: [3, 2, 4, 3, 3, 4, 3][i], unverified: 0, not_checked: 0, not_verifiable: 0, by_bot: {} }
-          }
-        }
-      };
-    });
-    var model = buildModel({ config: config || {}, response: response, dailies: dailies, now: date });
+    var allStatuses = plan.older.concat(plan.statuses);
+    var calendar = {
+      schema_version: SCHEMA_VERSION,
+      window: { days: CALENDAR_DAYS, start: all[0], end: endYmd, timezone: 'Asia/Seoul' },
+      summary: { ai_citation: empty() },
+      reconcile: all.map(function (d, i) { return sampleRow(d, allStatuses[i]); })
+    };
+    var span = compareSpan(endYmd, endYmd);
+    var prevIdx = all.indexOf(span.prevStart);
+    var prevCite = 0;
+    for (var k = prevIdx; k >= 0 && k < prevIdx + COMPARE_DAYS; k++) prevCite += num(plan.olderCite[k]);
+    var previous = {
+      schema_version: SCHEMA_VERSION,
+      window: { days: COMPARE_DAYS, start: span.prevStart, end: span.prevEnd, timezone: 'Asia/Seoul' },
+      summary: { ai_citation: { total: prevCite, verified_bot: prevCite, unverified: 0, not_checked: 0, not_verifiable: 0, by_bot: {} } },
+      reconcile: all.slice(prevIdx, prevIdx + COMPARE_DAYS).map(function (d, i) { return sampleRow(d, allStatuses[prevIdx + i]); })
+    };
+    var model = buildModel({ config: config || {}, response: response, dailies: dailies, previous: previous, calendar: calendar, now: date });
     model.state = 'sample';
+    model.scenario = name;
     return model;
   }
 
@@ -1904,6 +2514,18 @@ var BotMonitorModel = (function () {
     dayLedger: dayLedger,
     receiptText: receiptText,
     sampleModel: sampleModel,
+    SAMPLE_SCENARIOS: SAMPLE_SCENARIOS,
+    COMPARE_DAYS: COMPARE_DAYS,
+    COMPARE_MIN_BASE: COMPARE_MIN_BASE,
+    CALENDAR_DAYS: CALENDAR_DAYS,
+    addDaysYmd: addDaysYmd,
+    compareSpan: compareSpan,
+    comparePrevious: comparePrevious,
+    sparkSeries: sparkSeries,
+    calendarView: calendarView,
+    calendarTag: calendarTag,
+    botTrends: botTrends,
+    conclusion: conclusion,
     botLabel: botLabel,
     botVendor: botVendor,
     lastDates: lastDates,
@@ -1996,6 +2618,9 @@ if (typeof window !== 'undefined') { window.BotMonitorModel = BotMonitorModel; }
     heroPrev: document.getElementById('heroPrev'),
     verGrid: document.getElementById('verGrid'),
     heroSide: document.getElementById('heroSide'),
+    heroWindow: document.getElementById('heroWindow'),
+    heroConcl: document.getElementById('heroConcl'),
+    heroSpark: document.getElementById('heroSpark'),
     groupSection: document.getElementById('groupSection'),
     groupFlag: document.getElementById('groupFlag'),
     groupTable: document.getElementById('groupTable'),
@@ -2003,9 +2628,16 @@ if (typeof window !== 'undefined') { window.BotMonitorModel = BotMonitorModel; }
     botFlag: document.getElementById('botFlag'),
     botHint: document.getElementById('botHint'),
     botList: document.getElementById('botList'),
+    botTiles: document.getElementById('botTiles'),
     trendSection: document.getElementById('trendSection'),
     trendFlag: document.getElementById('trendFlag'),
     trendCard: document.getElementById('trendCard'),
+    calSection: document.getElementById('calSection'),
+    calFlag: document.getElementById('calFlag'),
+    calCard: document.getElementById('calCard'),
+    sceneWrap: document.getElementById('sceneWrap'),
+    sceneLabel: document.getElementById('sceneLabel'),
+    sceneSelect: document.getElementById('sceneSelect'),
     receiptSection: document.getElementById('receiptSection'),
     receiptFlag: document.getElementById('receiptFlag'),
     receiptCard: document.getElementById('receiptCard'),
@@ -2025,7 +2657,9 @@ if (typeof window !== 'undefined') { window.BotMonitorModel = BotMonitorModel; }
     view: 'setup',
     mode: 'sample',
     busy: false,
-    lastError: null
+    lastError: null,
+    scene: 'mixed',      // 샘플 상황(섞인 주·직전 대비·설치 첫 주) — 샘플 화면에서만 쓴다
+    setupOpen: false     // 데모에서 '연결' 안내판을 직접 열었는지 — 기본은 접어 첫 화면을 숫자에 내준다
   };
 
   function t(key, vars) { return M.t(key, vars); }
@@ -2194,6 +2828,24 @@ if (typeof window !== 'undefined') { window.BotMonitorModel = BotMonitorModel; }
     if (el[name]) el[name].hidden = !on;
   }
 
+  /* 샘플 상황 고르기 — 샘플 화면에서만 보인다(실측 화면에는 샘플 선택지를 두지 않는다). */
+  function renderScene() {
+    var cfg = state.config || {};
+    var blocked = !cfg.demo && !!cfg.configured && !cfg.publicRead && !state.token;
+    var on = state.mode === 'sample' && !!state.model && state.model.state === 'sample' && state.view !== 'error' && !blocked;
+    el.sceneWrap.hidden = !on;
+    if (!on) return;
+    el.sceneLabel.textContent = t('scene.label');
+    el.sceneSelect.setAttribute('aria-label', t('scene.label'));
+    if (el.sceneSelect.getAttribute('data-lang') !== M.getLang()) {
+      fill(el.sceneSelect, M.SAMPLE_SCENARIOS.map(function (id) {
+        return node('option', { text: t('scene.' + id), attrs: { value: id } });
+      }));
+      el.sceneSelect.setAttribute('data-lang', M.getLang());
+    }
+    el.sceneSelect.value = state.scene;
+  }
+
   /* Source switch — Sample is always available; Live only once a receiver is set. */
   function renderSource() {
     var cfg = state.config || {};
@@ -2216,6 +2868,7 @@ if (typeof window !== 'undefined') { window.BotMonitorModel = BotMonitorModel; }
     } else {
       el.sourceNote.textContent = t('source.sample');
     }
+    renderScene();
     el.connToggle.setAttribute('aria-expanded', el.setup.hidden ? 'false' : 'true');
   }
   function renderShell(view) {
@@ -2224,10 +2877,12 @@ if (typeof window !== 'undefined') { window.BotMonitorModel = BotMonitorModel; }
     var tokenBlocked = !!state.model && state.model.state === 'sample' && state.config && state.config.configured
       && !state.config.publicRead && !state.token;
     var hasModel = !!state.model && view !== 'error' && !tokenBlocked;
-    showSection('setup', view === 'setup');
+    // 데모: 입력이 잠긴 연결 안내판이 첫 화면을 차지하지 않게 '연결' 버튼으로 열 때만 보인다.
+    var demoFolded = !!(state.config && state.config.demo) && !state.setupOpen;
+    showSection('setup', view === 'setup' && !demoFolded);
     showSection('error', view === 'error');
     showSection('hero', hasModel);
-    ['groupSection', 'botSection', 'trendSection', 'receiptSection', 'auditSection'].forEach(function (k) {
+    ['groupSection', 'botSection', 'trendSection', 'calSection', 'receiptSection', 'auditSection'].forEach(function (k) {
       showSection(k, hasModel);
     });
     el.refresh.disabled = view !== 'model' && view !== 'error';
@@ -2306,9 +2961,12 @@ if (typeof window !== 'undefined') { window.BotMonitorModel = BotMonitorModel; }
     if (el.heroVisits) el.heroVisits.textContent = '';
     if (el.heroBots) el.heroBots.textContent = '';
     if (el.heroSub) el.heroSub.textContent = '';
+    if (el.heroConcl) el.heroConcl.textContent = '';
+    if (el.heroPrev) el.heroPrev.textContent = '';
+    if (el.heroSpark) clear(el.heroSpark);
     if (el.heroSide) clear(el.heroSide);
     if (el.verGrid) clear(el.verGrid);
-    [el.groupTable, el.botList, el.trendCard, el.receiptCard].forEach(function (n) { if (n) clear(n); });
+    [el.groupTable, el.botTiles, el.botList, el.trendCard, el.calCard, el.receiptCard].forEach(function (n) { if (n) clear(n); });
     var info = M.codeInfo(code, M.getLang());
     var auth = code === 'unauthorized' || code === 'forbidden';
     if (auth) renderSetup(); // the address and token fields have to stay reachable
@@ -2329,41 +2987,51 @@ if (typeof window !== 'undefined') { window.BotMonitorModel = BotMonitorModel; }
 
   function renderHero(model) {
     var h = model.headline;
+    var lang = M.getLang();
+    // 맨 위 한 줄은 명사형 제목이 아니라 결론이다 — 문장은 모델(conclusion)이 데이터 상태에 맞춰 고른다.
+    var concl = M.conclusion(model, lang);
+    el.heroWindow.textContent = '· ' + t('hero.window', { days: model.window.days || 7 });
+    el.heroConcl.textContent = concl.text;
+    el.heroConcl.className = 'concl ' + concl.tone;
+    el.heroPrev.textContent = concl.detail || '';
+    el.heroPrev.hidden = !concl.detail;
     el.heroVisits.textContent = comma(h.visits);
     el.heroBots.textContent = h.bots ? ' · ' + M.botsText(h.bots) : '';
-    var rec = model.reconcile || { days: {} };
-    var notClosed = M.num(rec.days.not_closed);
-    var unconfirmed = M.num(rec.days.receiver_alive);
-    if (model.state === 'sample') {
-      el.heroSub.textContent = t('hero.sub.sample');
-    } else if (h.visits === 0) {
-      el.heroSub.textContent = notClosed > 0
-        ? t('hero.sub.zeroUnclosed', { n: notClosed })
-        : unconfirmed > 0
-          ? t('hero.sub.zeroUnconfirmed', { n: unconfirmed })
-          : t('hero.sub.zero');
-    } else {
-      el.heroSub.textContent = t('hero.sub.normal');
-    }
-    el.heroPrev.textContent = t('hero.prev');
+    // 0건의 이유(미마감·기록 없음)는 결론 줄이 말한다 — 여기서는 무엇을 세는지만 적는다.
+    el.heroSub.textContent = model.state === 'sample' ? t('hero.sub.sample') : t('hero.sub.normal');
+    var series = M.sparkSeries(model, 'ai_citation', lang);
+    clear(el.heroSpark);
+    el.heroSpark.hidden = !series;
+    if (series) el.heroSpark.appendChild(sparkSvg(series, { tone: 'cite', w: 168, h: 46, area: true, label: M.groupLabel('ai_citation') }));
 
-    var cells = M.VERIFICATIONS.map(function (v) {
+    // 신원 4칸은 합치지 않는다 — 수가 있는 칸만 칩으로, 0인 칸은 이름만 한 줄로 접는다.
+    var ids = [];
+    var zeroIds = [];
+    M.VERIFICATIONS.forEach(function (v) {
       var n = M.num(h.counts[v.id]);
-      return node('div', null, [
-        node('div', { cls: 'k', text: M.verLabel(v.id) }),
-        node('div', { cls: 'v' + (n ? '' : ' zero'), text: comma(n) })
-      ]);
+      if (n > 0) {
+        ids.push(node('span', { cls: 'chip ' + v.tone }, [node('span', { text: M.verLabel(v.id) + ' ' }), node('b', { text: comma(n) })]));
+      } else if (v.id !== 'mismatch') {
+        zeroIds.push(M.verLabel(v.id)); // '신원 다름'은 있을 때만 보인다
+      }
     });
-    fill(el.verGrid, cells);
+    if (zeroIds.length) ids.push(node('span', { cls: 'idzero', text: t('hero.zeroIds', { list: zeroIds.join(' · ') }) }));
+    fill(el.verGrid, ids);
     el.heroFlag.hidden = !flagOf(model);
 
-    var rows = model.others.map(function (g) {
+    // 나머지 목적은 따로 한 줄씩(합산하지 않는다). 0건인 목적은 이름만 한 줄로 접는다.
+    var rows = [];
+    var zeroGroups = [];
+    model.others.forEach(function (g) {
+      if (!M.num(g.total)) { zeroGroups.push(M.groupLabel(g.id)); return; }
       var cls = 'rowline' + (g.id === 'training' ? ' train' : (g.id === 'search_engine' ? ' search' : ''));
-      return node('div', { cls: cls }, [
+      rows.push(node('div', { cls: cls }, [
         node('span', { cls: 'lbl' }, [node('i'), node('span', { text: M.groupLabel(g.id) })]),
         node('b', { text: g.botCount ? M.visitsText(g.total) + ' · ' + M.botsText(g.botCount) : M.visitsText(g.total) })
-      ]);
+      ]));
     });
+    if (zeroGroups.length) rows.push(node('div', { cls: 'rowline zero' }, [node('span', { cls: 'lbl', text: t('hero.zeroIds', { list: zeroGroups.join(' · ') }) })]));
+    var rec = model.reconcile || { days: {} };
     var days = rec.days || {};
     var unconfirmed = M.num(days.receiver_alive);
     // 화면 옆 칸도 차트·복사 영수증과 같은 식을 쓴다: 도착(응답 있음)/판정 대상 — 모델의 dayLedger 한 곳.
@@ -2376,7 +3044,7 @@ if (typeof window !== 'undefined') { window.BotMonitorModel = BotMonitorModel; }
         text: heroTarget
           ? t('hero.closedValue', { closed: heroArrived, target: heroTarget })
           : t('hero.closedUnmeasured'),
-        title: (M.getLang() === 'ko'
+        title: (lang === 'ko'
           ? '수집 미확인 ' + unconfirmed + '일 · 미마감 ' + M.num(days.not_closed) + '일 · 부분 누락 ' + M.num(days.partial_missing) + '일 — 이 날들의 0은 확정 0이 아닙니다'
           : 'no collection evidence ' + unconfirmed + ' · not closed ' + M.num(days.not_closed) + ' · partial ' + M.num(days.partial_missing) + ' — a 0 on these days is not a confirmed zero')
       })
@@ -2388,38 +3056,127 @@ if (typeof window !== 'undefined') { window.BotMonitorModel = BotMonitorModel; }
     fill(el.heroSide, rows.concat([closedRow, foot]));
   }
 
+  /* ── v0.6 그림 도구 — SVG는 createElementNS로만 만든다(마크업 문자열 없음) ── */
+  function svgEl(tag, attrs) {
+    var n = document.createElementNS(SVG_NS, tag);
+    var a = attrs || {};
+    for (var k in a) {
+      if (Object.prototype.hasOwnProperty.call(a, k) && a[k] != null) n.setAttribute(k, String(a[k]));
+    }
+    return n;
+  }
+  function px(n) { return String(Math.round(n * 10) / 10); }
+  function svgTitle(svg, text) {
+    svg.setAttribute('aria-label', text);
+    var title = svgEl('title');
+    title.textContent = text;
+    svg.appendChild(title);
+  }
+
+  /**
+   * 스파크라인 한 줄 — 모델 sparkSeries의 점을 그대로 그린다(값을 새로 짓지 않는다).
+   * 값을 모르는 날(null: 응답 없음·기록 없음·확정 아닌 0)은 선을 끊고 바닥에 짧은 점선만 둔다 — 0으로 잇지 않는다.
+   * 설치 전은 비워 두고, 열린 오늘은 점선과 속 빈 점으로 그린다. tone 'cite'만 파랑, 나머지는 연회색.
+   */
+  function sparkSvg(series, opts) {
+    var o = opts || {};
+    var W = o.w || 112;
+    var H = o.h || 28;
+    var P = 3;
+    var pts = series.points;
+    var n = pts.length;
+    var max = Math.max(1, series.max);
+    var xOf = function (i) { return n > 1 ? P + i * (W - 2 * P) / (n - 1) : W / 2; };
+    var yOf = function (v) { return H - P - (v / max) * (H - 2 * P); };
+    var svg = svgEl('svg', { 'class': 'spark ' + (o.tone || 'mute'), viewBox: '0 0 ' + W + ' ' + H, width: W, height: H, role: 'img', focusable: 'false' });
+    var preTag = M.trendDayReading({ status: 'pre_install' }).tag;
+    svgTitle(svg, t('spark.aria', {
+      label: o.label || '',
+      days: n,
+      series: pts.map(function (p) { return p.label + ' ' + (p.value == null ? (p.pre ? preTag : t('spark.unknown')) : p.value); }).join(', ')
+    }));
+    svg.appendChild(svgEl('line', { x1: P, x2: W - P, y1: H - P + 0.5, y2: H - P + 0.5, 'class': 'base' }));
+    var known = function (p) { return p && p.value != null && !p.open; };
+    // 마감된 값이 이어지는 구간마다 선 하나(그리고 히어로는 그 아래 옅은 면).
+    var runs = [];
+    var cur = null;
+    pts.forEach(function (p, i) {
+      if (known(p)) { if (!cur) { cur = []; runs.push(cur); } cur.push(i); } else { cur = null; }
+    });
+    runs.forEach(function (run) {
+      if (run.length < 2) return;
+      var d = run.map(function (i, k) { return (k ? 'L' : 'M') + px(xOf(i)) + ' ' + px(yOf(pts[i].value)); }).join(' ');
+      if (o.area) {
+        svg.appendChild(svgEl('path', { d: d + ' L' + px(xOf(run[run.length - 1])) + ' ' + px(H - P) + ' L' + px(xOf(run[0])) + ' ' + px(H - P) + ' Z', 'class': 'area' }));
+      }
+      svg.appendChild(svgEl('path', { d: d, 'class': 'ln' }));
+    });
+    var lastKnown = -1;
+    pts.forEach(function (p, i) { if (known(p)) lastKnown = i; });
+    pts.forEach(function (p, i) {
+      var x = xOf(i);
+      if (p.value == null) {
+        if (!p.pre) svg.appendChild(svgEl('line', { x1: px(x - 2.5), x2: px(x + 2.5), y1: H - P - 1.5, y2: H - P - 1.5, 'class': 'gap' }));
+        return;
+      }
+      if (p.open) {
+        if (known(pts[i - 1])) svg.appendChild(svgEl('line', { x1: px(xOf(i - 1)), y1: px(yOf(pts[i - 1].value)), x2: px(x), y2: px(yOf(p.value)), 'class': 'opl' }));
+        svg.appendChild(svgEl('circle', { cx: px(x), cy: px(yOf(p.value)), r: 2.2, 'class': 'open' }));
+        return;
+      }
+      svg.appendChild(svgEl('circle', { cx: px(x), cy: px(yOf(p.value)), r: i === lastKnown ? 2.4 : 1.5, 'class': 'dot' }));
+    });
+    return svg;
+  }
+
   function renderGroups(model) {
     el.groupFlag.hidden = !flagOf(model);
+    var lang = M.getLang();
     var maxTotal = 1;
     model.groups.forEach(function (g) { maxTotal = Math.max(maxTotal, M.num(g.total)); });
-    var rows = model.groups.map(function (g) {
+    var rows = [];
+    var zeros = [];
+    model.groups.forEach(function (g) {
+      // AI 인용은 0건이어도 늘 한 줄을 갖는다. 다른 목적의 0건은 이름만 한 줄로 접는다(합산이 아니다).
+      if (g.id !== 'ai_citation' && !M.num(g.total)) { zeros.push(M.groupLabel(g.id)); return; }
       var tone = g.id === 'ai_citation' ? ' cite' : (g.id === 'training' ? ' train' : ((g.id === 'excluded' || g.id === 'unknown') ? ' mute' : ''));
-      var cls = 'grow' + tone;
       var chips = M.VERIFICATIONS.filter(function (v) { return M.num(g.counts[v.id]) > 0; }).map(function (v) {
         return node('span', { cls: 'chip ' + v.tone }, [
           node('span', { text: M.verLabel(v.id) + ' ' }),
           node('b', { text: comma(g.counts[v.id]) })
         ]);
       });
-      if (!chips.length) chips = [node('span', { cls: 'chip dash', text: g.total ? '—' : (M.getLang() === 'ko' ? '기록 없음' : 'No records') })];
+      if (!chips.length) chips = [node('span', { cls: 'chip dash', text: g.total ? '—' : (lang === 'ko' ? '기록 없음' : 'No records') })];
+      var name = node('div', { cls: 'name' }, [node('i'), node('span', { text: M.groupLabel(g.id) })]);
+      var num = node('div', { cls: 'num' }, [
+        node('span', { text: comma(g.total) }),
+        node('small', { text: M.botsText(g.botCount) })
+      ]);
+      var meta = node('div', { cls: 'meta' }, chips);
+      // 7일 선은 목적마다 제 눈금으로 모양만 보여 준다 — 크기 비교는 오른쪽 수로 한다.
+      var series = M.sparkSeries(model, g.id, lang);
+      if (series) {
+        var spark = sparkSvg(series, { tone: g.id === 'ai_citation' ? 'cite' : 'mute', w: 112, h: 28, label: M.groupLabel(g.id) });
+        rows.push(node('div', { cls: 'grow has-spark' + tone }, [name, node('div', { cls: 'gspark' }, [spark]), num, meta]));
+        return;
+      }
       var barW = M.num(g.total) > 0 ? Math.max(2, Math.round((M.num(g.total) / maxTotal) * 100)) : 0;
-      return node('div', { cls: cls }, [
-        node('div', { cls: 'name' }, [node('i'), node('span', { text: M.groupLabel(g.id) })]),
-        node('div', { cls: 'num' }, [
-          node('span', { text: comma(g.total) }),
-          node('small', { text: M.botsText(g.botCount) })
-        ]),
+      rows.push(node('div', { cls: 'grow' + tone }, [
+        name,
+        num,
         node('div', { cls: 'gbar', title: M.groupLabel(g.id) + ' · ' + M.visitsText(g.total) + ' — bar length is scaled to the largest line (' + maxTotal + '), not to a total of all lines' },
           M.num(g.total) > 0 ? [node('i', { attrs: { style: 'width:' + barW + '%' } })] : []),
-        node('div', { cls: 'meta' }, chips)
-      ]);
+        meta
+      ]));
     });
+    if (zeros.length) rows.push(node('div', { cls: 'grow zero' }, [node('div', { cls: 'name', text: t('hero.zeroIds', { list: zeros.join(' · ') }) })]));
     fill(el.groupTable, rows);
   }
 
   function botRow(b, toneOverride) {
     var tone = toneOverride || b.tone;
-    var cls = 'brow' + (tone === 'train' ? ' train' : (tone === 'search' ? ' search' : (tone === 'faint' ? ' faint' : '')));
+    // 막대 색: AI 인용만 파랑(cite), 나머지는 회색 — 기본값을 파랑으로 두지 않는다.
+    var cls = 'brow' + (tone === 'cite' ? ' cite' : (tone === 'train' ? ' train' : (tone === 'faint' ? ' faint' : ' search')));
     return node('div', { cls: cls }, [
       node('div', { cls: 'bwho' }, [
         botLogo(b.id),
@@ -2450,6 +3207,7 @@ if (typeof window !== 'undefined') { window.BotMonitorModel = BotMonitorModel; }
     }
     botRow.max = model.bots.length ? model.bots[0].visits || 1 : 1;
     var rows = model.bots.map(function (b) { return botRow(b); });
+    if (model.bots.length && M.botTrends(model, 6).available) rows.unshift(node('div', { cls: 'blist-head', text: t('bt.list') }));
     var notCollected = (model.collector && model.collector.notCollected) || [];
     if (notCollected.length) {
       rows.push(node('p', { cls: 'emptyline', text: t('bots.collectorNote', { n: notCollected.length, total: M.REGISTRY_STATS.total }) }));
@@ -2461,6 +3219,60 @@ if (typeof window !== 'undefined') { window.BotMonitorModel = BotMonitorModel; }
       });
     }
     fill(el.botList, rows);
+  }
+
+  /**
+   * 주요 AI 봇별 7일 막대(작은 다중) — 모델 botTrends의 칸을 그대로 그린다.
+   * 모든 칸이 같은 눈금이다. 일별 응답이 없는 날은 바닥 점선(미측정), 설치 전은 빈칸, 열린 오늘은 테두리만.
+   */
+  function botTile(tile, max, lang) {
+    var W = 112;
+    var H = 30;
+    var n = tile.days.length;
+    var gap = 3;
+    var bw = (W - gap * (n - 1)) / Math.max(1, n);
+    var scale = Math.max(1, max);
+    var cite = tile.group === 'ai_citation';
+    var svg = svgEl('svg', { 'class': 'tbars ' + (cite ? 'cite' : 'mute'), viewBox: '0 0 ' + W + ' ' + H, width: W, height: H, role: 'img', focusable: 'false' });
+    svgTitle(svg, tile.name + ' — ' + tile.days.map(function (d) {
+      if (d.value == null) return d.label + ' ' + (d.state === 'pre_install' ? d.tag : t('day.notMeasured'));
+      return d.label + ' ' + M.visitsText(d.value, lang) + (d.value === 0 && !d.confirmedZero && d.tag ? ' (' + d.tag + ')' : '');
+    }).join(', '));
+    svg.appendChild(svgEl('line', { x1: 0, x2: W, y1: H - 0.5, y2: H - 0.5, 'class': 'base' }));
+    tile.days.forEach(function (d, i) {
+      var x = i * (bw + gap);
+      if (d.value == null) {
+        if (d.state !== 'pre_install') svg.appendChild(svgEl('line', { x1: px(x + 1), x2: px(x + bw - 1), y1: H - 2.5, y2: H - 2.5, 'class': 'gap' }));
+        return;
+      }
+      if (d.value === 0) return;
+      var bh = Math.max(2, (d.value / scale) * (H - 2));
+      svg.appendChild(svgEl('rect', { x: px(x), y: px(H - 1 - bh), width: px(bw), height: px(bh), rx: 1.5, 'class': d.isToday ? 'open' : 'bar' }));
+    });
+    return node('div', { cls: 'tile' + (cite ? ' cite' : '') }, [
+      node('div', { cls: 'twho' }, [botLogo(tile.id), node('span', { cls: 'tname', text: tile.name }), node('b', { text: comma(tile.total) })]),
+      svg,
+      node('div', { cls: 'tgroup', text: M.groupLabel(tile.group) + ' · ' + tile.vendor })
+    ]);
+  }
+
+  function renderBotTiles(model) {
+    var lang = M.getLang();
+    var bt = M.botTrends(model, 6);
+    if (!bt.available && bt.reason === 'empty') { clear(el.botTiles); el.botTiles.hidden = true; return; }
+    el.botTiles.hidden = false;
+    if (!bt.available) {
+      fill(el.botTiles, [node('p', { cls: 'emptyline', text: t(bt.reason === 'public' ? 'bt.public' : 'bt.empty') })]);
+      return;
+    }
+    var days = bt.tiles[0].days.length;
+    fill(el.botTiles, [
+      node('div', { cls: 'tiles-head' }, [
+        node('b', { text: t('bt.title') }),
+        node('span', { text: t('bt.hint', { days: days }) + ' · ' + t('bt.scale', { max: comma(Math.max(1, bt.max)) }) })
+      ]),
+      node('div', { cls: 'tgrid' }, bt.tiles.map(function (tile) { return botTile(tile, bt.max, lang); }))
+    ]);
   }
 
   function dayLabelRange(list) {
@@ -2786,6 +3598,63 @@ if (typeof window !== 'undefined') { window.BotMonitorModel = BotMonitorModel; }
     el.receiptCard.appendChild(area);
   }
 
+  /**
+   * 출입 달력(잔디형) — 모델 calendarView의 칸을 그대로 그린다. 월요일부터 7칸씩.
+   * 칸의 상태(기록 있음·일부·없음·설치 전·오늘)는 수신기 판정에서만 오고, 파랑 진하기는 AI 인용 일별 수가 있는 날만 칠한다.
+   * 일별 조회가 실패한 날(503)은 빗금 — 0건 칸과 같은 모양으로 그리지 않는다.
+   */
+  function renderCalendar(model) {
+    el.calFlag.hidden = !flagOf(model);
+    var lang = M.getLang();
+    var cv = model.calendar || { available: false, reason: 'empty' };
+    if (!cv.available) {
+      fill(el.calCard, [node('p', { cls: 'cnote', text: t(cv.reason === 'public' ? 'cal.public' : 'cal.empty') })]);
+      return;
+    }
+    var has = {};
+    var grid = node('div', { cls: 'cgrid', attrs: { role: 'list', 'aria-label': t('cal.title') } });
+    t('cal.dow').split(',').forEach(function (d) {
+      grid.appendChild(node('span', { cls: 'cdow', text: d, attrs: { 'aria-hidden': 'true' } }));
+    });
+    var lead = cv.cells.length ? cv.cells[0].dow : 0;
+    for (var i = 0; i < lead; i++) grid.appendChild(node('span', { cls: 'cpad', attrs: { 'aria-hidden': 'true' } }));
+    cv.cells.forEach(function (c, idx) {
+      var tag = c.date + ' · ' + M.calendarTag(c, lang);
+      if (c.level != null && c.level > 0) has.cite = true;
+      else if (c.state === 'seen') has.seen = true;
+      if (c.state === 'partial') has.partial = true;
+      if (c.state === 'gone' || c.state === 'none') has.gap = true;
+      if (c.state === 'pre') has.pre = true;
+      if (c.state === 'open') has.open = true;
+      if (c.dailyMissing) has.miss = true;
+      var cls = 'cc ' + c.state + (c.level != null ? ' lv' + c.level : '') + (c.dailyMissing ? ' miss' : '') + (c.isToday ? ' today' : '');
+      grid.appendChild(node('span', { cls: cls, title: tag, attrs: { role: 'listitem', 'aria-label': tag } }, [
+        node('span', { cls: 'cd', text: idx === 0 || c.day === 1 ? c.label : String(c.day) })
+      ]));
+    });
+    var sw = function (cls, key) { return node('span', null, [node('i', { cls: 'cc sw ' + cls }), node('span', { text: t(key) })]); };
+    var legend = node('div', { cls: 'clegend' }, [
+      has.cite ? sw('seen lv3', 'cal.lg.cite') : null,
+      has.seen ? sw('seen', 'cal.lg.seen') : null,
+      has.partial ? sw('partial', 'cal.lg.partial') : null,
+      has.gap ? sw('gone', 'cal.lg.gap') : null,
+      has.miss ? sw('seen miss', 'cal.lg.miss') : null,
+      has.pre ? sw('pre', 'cal.lg.pre') : null,
+      has.open ? sw('open', 'cal.lg.open') : null
+    ]);
+    var s = cv.summary;
+    var notes = [node('p', { cls: 'csum', text: t('cal.sum', { seen: s.seen, partial: s.partial, gap: s.gap }) + (s.miss ? t('cal.sumMiss', { n: s.miss }) : '') })];
+    var streak = s.streak > 0 ? t('cal.streak', { n: s.streak }) : (s.lastGap ? t('cal.streakNone') : '');
+    var lastGap = s.lastGap ? t('cal.lastGap', { date: s.lastGap.label, tag: M.calendarTag(s.lastGap, lang) }) : t('cal.noGap');
+    notes.push(node('p', { cls: 'csum', text: [streak, lastGap].filter(Boolean).join(' · ') }));
+    if (s.first && cv.cells.length && s.first.date !== cv.cells[0].date) notes.push(node('p', { cls: 'cnote', text: t('cal.first', { date: s.first.label }) }));
+    if (model.trendAvailable === false) notes.push(node('p', { cls: 'cnote', text: t('cal.public') }));
+    else if (cv.source === 'window') notes.push(node('p', { cls: 'cnote', text: t('cal.fallback', { n: cv.days }) }));
+    notes.push(node('p', { cls: 'cnote', text: t('cal.note') }));
+    fill(el.calCard, [legend, grid, node('div', { cls: 'cnotes' }, notes)]);
+  }
+
+
   /** 수집과 신원을 한 배지에 섞지 않는다 — 신원 대기는 중립 칩으로 따로. */
   function renderIdentityChip(model) {
     // 수신기는 받는 순간 한 번 판정하고 다시 보지 않는다 — '확인 중'이 아니라 '신원 미확인'이다.
@@ -2838,7 +3707,9 @@ if (typeof window !== 'undefined') { window.BotMonitorModel = BotMonitorModel; }
     renderHero(model);
     renderGroups(model);
     renderBots(model);
+    renderBotTiles(model);
     renderTrend(model);
+    renderCalendar(model);
     renderReceipt(model);
     renderShell(model.state === 'sample' && (!state.config.configured || (!state.config.publicRead && !state.token)) ? 'setup' : 'model');
     renderSource();
@@ -2864,16 +3735,29 @@ if (typeof window !== 'undefined') { window.BotMonitorModel = BotMonitorModel; }
       return;
     }
     var end = String(main.body.window && main.body.window.end || '');
+    var now = new Date();
     // 공개 읽기는 days·date를 받지 않는다(고정 창) — 일별 조회를 보내도 같은 합계가 온다.
     // 그래서 공개 모드에서는 일별 요청을 하지 않고, 화면이 그 사실을 말한다.
     var dates = cfg.publicRead ? [] : M.lastDates(end, 7);
-    var dailies = await Promise.all(dates.map(function (d) {
-      return request(M.activityUrl(cfg, 1, d), origin).then(function (r) {
-        return { date: d, body: r.ok ? r.body : null };
-      }).catch(function () { return { date: d, body: null }; });
-    }));
+    // v0.6: 토큰 조회에서만 두 번 더 읽는다 — 직전 6일(결론 한 줄의 비교)과 4주(출입 달력).
+    // 둘 다 실패해도 화면은 그대로 그린다: 비교는 '읽지 못함'이라 적고, 달력은 이 창의 날만 그린다.
+    var span = cfg.publicRead ? null : M.compareSpan(end, M.kstStamp(now).slice(0, 10));
+    var extra = function (days, date) {
+      return request(M.activityUrl(cfg, days, date), origin).then(function (r) { return r.ok ? r.body : null; })
+        .catch(function () { return null; });
+    };
+    var got = await Promise.all([
+      Promise.all(dates.map(function (d) {
+        return request(M.activityUrl(cfg, 1, d), origin).then(function (r) {
+          return { date: d, body: r.ok ? r.body : null };
+        }).catch(function () { return { date: d, body: null }; });
+      })),
+      span ? extra(span.days, span.prevEnd) : Promise.resolve(null),
+      cfg.publicRead ? Promise.resolve(null) : extra(M.CALENDAR_DAYS, end)
+    ]);
+    var dailies = got[0];
 
-    var model = M.buildModel({ config: cfg, response: main.body, dailies: dailies, now: new Date() });
+    var model = M.buildModel({ config: cfg, response: main.body, dailies: dailies, previous: got[1], calendar: got[2], now: now });
     model.checksum = await checksumOf(main.body);
     state.busy = false;
     el.refresh.disabled = false;
@@ -2882,7 +3766,7 @@ if (typeof window !== 'undefined') { window.BotMonitorModel = BotMonitorModel; }
 
   function showSample() {
     state.mode = 'sample';
-    var model = M.sampleModel(state.config, new Date());
+    var model = M.sampleModel(state.config, new Date(), state.scene);
     model.checksum = '';
     renderModel(model);
   }
@@ -2953,8 +3837,15 @@ if (typeof window !== 'undefined') { window.BotMonitorModel = BotMonitorModel; }
   el.sampleBtn.addEventListener('click', function () { state.mode = 'sample'; showSample(); });
   el.modeSampleBtn.addEventListener('click', function () { state.mode = 'sample'; showSample(); });
   el.modeLiveBtn.addEventListener('click', function () { load(); });
+  el.sceneSelect.addEventListener('change', function () {
+    var v = String(el.sceneSelect.value || '');
+    state.scene = M.SAMPLE_SCENARIOS.indexOf(v) !== -1 ? v : 'mixed';
+    state.selectedDay = null;
+    showSample();
+  });
   el.connToggle.addEventListener('click', function () {
     var open = el.setup.hidden;
+    state.setupOpen = open;
     if (open) renderSetup();
     showSection('setup', open);
     el.connToggle.setAttribute('aria-expanded', open ? 'true' : 'false');
