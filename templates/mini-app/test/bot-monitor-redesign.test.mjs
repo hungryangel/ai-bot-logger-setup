@@ -118,6 +118,9 @@ test('작은 기준값·변동 없음·반올림 0%는 건수만 남기고 실�
 });
 
 test('공개 데모는 템플릿에서 생성한 HTML과 일치한다', () => {
+  const { version } = JSON.parse(readFileSync(new URL('../package.json', import.meta.url), 'utf8'));
+  assert.ok(template.includes('<meta name="application-name" content="AI Bot Logger v' + version + '">'));
+  assert.ok(template.includes('>AI Bot Logger v' + version + '</p>'));
   assert.ok(demo === demoFromTemplate(template), 'node sync-demo.mjs 로 데모를 갱신하세요');
   assert.equal(JSON.parse(script(demo, 'bot-monitor-config')).demo_mode, true);
 });
