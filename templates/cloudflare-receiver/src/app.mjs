@@ -6,7 +6,8 @@
 import * as store from './store.mjs';
 import { classifyBot, PURPOSE_LABELS, PURPOSES, feedProviders } from './bots.mjs';
 import { REMOTE_FEEDS, STATIC_FEEDS, parseFeedJson, FEED_TTL_HOURS, staticFeedExpiresAt } from './feeds.mjs';
-import { parseIp, parseCidrList, matchAnyCidr } from './ip.mjs';
+import { parseCidrList } from './ip.mjs';
+import { judgeVerification, judgeVerificationDetail, verificationPolicy, VERIFICATION_STATUSES } from './verify.mjs';
 import { actorHmac, timingSafeEqual, sha256Hex } from './crypto.mjs';
 import { kstDate, addDaysYmd, addHours, parseTimestamp, isoString, isYmd, cronSlotOf } from './time.mjs';
 import { createRateLimiter, clientKeyOf, groupClientKey, DEFAULT_PUBLIC_READ_RATE_LIMIT } from './ratelimit.mjs';
@@ -21,6 +22,9 @@ export const DEFAULT_MAX_EVENT_AGE_SECONDS = 3600; // 1시간 지난 줄은 버�
 export const CLOCK_SKEW_SECONDS = 300;
 export const DEFAULT_RATE_LIMIT_PER_DAY = 2000;
 export const FEED_FETCH_TIMEOUT_MS = 10000;
+// 원격 피드가 저장본의 이 비율 아래로 줄면 잘린 응답으로 보고 저장본을 유지한다(저장본이 유효한 동안만).
+export const FEED_SHRINK_RATIO = 0.5;
+export const FEED_SHRINK_MIN_PREFIXES = 4;
 const KST_OFFSET_MINUTES_FOR_RETRY = 540;
 
 // 공개 읽기(무인증)는 쿼리를 받지 않는다 — 고정 창만 돌려준다.
@@ -195,22 +199,8 @@ async function loadFeedState(db, nowDate) {
   return map;
 }
 
-/**
- * 신고된 봇과 IP 대역을 대조한다.
- * - 공개 정본이 없는 봇: not_verifiable (UA만으로 '검증됨'이라고 말하지 않는다)
- * - IP가 없거나 형식이 틀림 / 피드가 없거나 24시간 만료: not_checked
- * - 대역 안: verified_bot, 대역 밖: unverified
- */
-export function judgeVerification(bot, ipRaw, feedState) {
-  if (!bot || !bot.feed) return 'not_verifiable';
-  const ip = parseIp(ipRaw);
-  if (!ip) return 'not_checked';
-  const feed = feedState.get(bot.feed);
-  if (!feed || feed.state !== 'fresh' || feed.prefixes === 0) return 'not_checked';
-  return matchAnyCidr(feed.cidrs, ip) ? 'verified_bot' : 'unverified';
-}
-
-const VERIFICATION_STATUSES = ['verified_bot', 'unverified', 'not_checked', 'not_verifiable'];
+// 신원 판정은 src/verify.mjs에 있다(다섯 상태·사유·음성 판정 조건). 기존 가져오기 경로를 지킨다.
+export { judgeVerification };
 
 /** Content-Length를 먼저 본다. 실제 바이트 검사는 본문을 읽은 뒤 한 번 더 한다(헤더는 위조될 수 있다). */
 function declaredLengthTooLarge(request) {
@@ -322,7 +312,8 @@ async function handleIngest(request, env, cfg, nowDate) {
 
     const bot = classifyBot(event.bot, event.ua);
     const feedState = await loadFeedState(db, nowDate);
-    const verificationStatus = judgeVerification(bot, event.ip, feedState);
+    const verdict = judgeVerificationDetail(bot, event.ip, feedState, { nowMs: nowDate.getTime(), ua: event.ua });
+    const verificationStatus = verdict.status;
 
     await store.bumpCount(db, {
       dateYmd: eventDate,
@@ -342,6 +333,8 @@ async function handleIngest(request, env, cfg, nowDate) {
         bot_id: bot.id,
         purpose: bot.group,
         verification_status: verificationStatus,
+        // 판정 사유는 응답에만 싣는다(저장 키는 상태까지). not_checked의 사유별 집계는 신호 장부가 맡는다.
+        verification_reason: verdict.reason,
         schema_version: SCHEMA_VERSION,
       },
       202,
@@ -357,6 +350,7 @@ function emptyGroup(purpose) {
     total: 0,
     verified_bot: 0,
     unverified: 0,
+    spoofed_bot: 0,
     not_checked: 0,
     not_verifiable: 0,
     by_bot: {},
@@ -709,6 +703,8 @@ async function activityPayload(request, env, cfg, slug, url, nowDate, limiter, c
     summary,
     feed_status: feedStatus,
     feeds,
+    // 판정 규칙과 봇별 '지금 무엇을 말할 수 있는가' — feed_status(전체 AND)가 stale이어도 피드가 살아 있는 봇은 판정된다.
+    verification_policy: verificationPolicy(feedState, nowDate.getTime()),
     reconcile_status: reconcileStatus,
     window_closed: windowClosed,
     // 창 안의 지난 날이 전부 '수집 증거 있는 마감(complete)'이고 그 기간 수집 총계가 0일 때만 '확정 0'이다.
@@ -721,8 +717,9 @@ async function activityPayload(request, env, cfg, slug, url, nowDate, limiter, c
     rate_limited_lines: rateLimitedLines,
     notes: [
       'IP 원문·UA 원문·경로·쿼리 문자열은 저장하지 않습니다. 저장되는 것은 일별 집계뿐입니다.',
-      'verified_bot은 신고된 봇의 공식 IP 대역 안에 있다는 뜻이고, 그 대역이 신뢰기한(원격 24시간·정적 14일) 안일 때만 판정합니다.',
-      'feed_status가 stale_not_checked이면 검증을 못 한 상태이며, unverified와 다릅니다.',
+      'verified_bot은 신고된 봇의 공식 IP 대역 안에 있다는 뜻이고, 그 대역이 신뢰기한(원격 24시간·대체 스냅샷 14일) 안일 때만 판정합니다.',
+      'feed_status가 stale_not_checked이면 필요한 피드 중 하나 이상이 없거나 만료된 상태입니다. 그 피드를 쓰는 봇만 not_checked가 되며(verification_policy.bots), unverified와 다릅니다.',
+      'unverified(대역 밖)와 spoofed_bot(다른 회사 대역)은 원격 정본을 받은 지 13시간 안이고 기록된 IP가 방문자의 것일 때만 말합니다. 그렇지 않으면 not_checked입니다.',
       'reconcile_status가 complete인 날의 0만 확정 0입니다. partial_missing은 0이 아닐 수 있고, not_closed는 그날 수신 기록 자체가 없으며(설치 전·크론 누락·아직 안 끝난 오늘), receiver_alive는 수신기는 살았지만 이 사이트의 수집 경로가 돌았다는 증거가 없는 날입니다 — 둘 다 0이 아니라 모름입니다.',
       'window.closed_until은 마감 판정이 실제로 본 마지막 날입니다. 창에 오늘이 들어 있으면 오늘은 판정에서 빠집니다.',
       'rate_limited_lines는 행위자 하루 한도(429)로 받지 못한 줄 수입니다. rate_actors에 사이트 열이 없어 사이트별로 가르지 못합니다(계정 단위).',
@@ -773,7 +770,9 @@ async function refreshFeeds(env, nowDate, fetchImpl, log) {
     log('feeds_read_failed', { error: String(err && err.message) });
   }
 
-  for (const feed of REMOTE_FEEDS) {
+  // 원격 피드는 한꺼번에 받는다 — 차례로 받으면 최악의 경우 피드 수 × 제한시간만큼 크론이 늘어진다.
+  const nowMs0 = nowDate.getTime();
+  const outcomes = await Promise.all(REMOTE_FEEDS.map(async (feed) => {
     let signal;
     try {
       signal = typeof AbortSignal !== 'undefined' && AbortSignal.timeout ? AbortSignal.timeout(FEED_FETCH_TIMEOUT_MS) : undefined;
@@ -789,6 +788,16 @@ async function refreshFeeds(env, nowDate, fetchImpl, log) {
       const text = await res.text();
       const cidrs = parseFeedJson(text);
       if (cidrs.length === 0) throw new Error('empty_feed');
+      // 갑자기 절반 아래로 줄어든 목록은 잘린 응답일 수 있다 — 그대로 쓰면 진짜 봇이 '대역 밖'이 된다.
+      // 저장된 목록이 아직 유효한 동안은 그쪽을 쓰고, 만료될 때까지 계속 작으면 그때 받아들인다.
+      const have = existing.get(feed.provider);
+      if (have && have.source === 'remote') {
+        const haveCount = parsedCidrsFor(have).length;
+        const haveFresh = have.expires_at && Date.parse(have.expires_at) > nowMs0;
+        if (haveFresh && haveCount >= FEED_SHRINK_MIN_PREFIXES && cidrs.length < haveCount * FEED_SHRINK_RATIO) {
+          throw new Error(`feed_shrunk_${haveCount}_to_${cidrs.length}`);
+        }
+      }
       await store.putFeed(db, {
         provider: feed.provider,
         cidrs,
@@ -796,15 +805,20 @@ async function refreshFeeds(env, nowDate, fetchImpl, log) {
         expiresAt: isoString(addHours(nowDate, FEED_TTL_HOURS)),
         source: 'remote',
       });
-      refreshed.push({ provider: feed.provider, prefixes: cidrs.length });
+      return { ok: true, provider: feed.provider, prefixes: cidrs.length };
     } catch (err) {
       // 실패해도 기존 피드는 지우지 않는다 — 만료되면 읽기 쪽에서 not_checked로 내려간다.
-      failed.push({
+      return {
+        ok: false,
         provider: feed.provider,
         error: String((err && err.message) || err).slice(0, 120),
         kept_existing: existing.has(feed.provider),
-      });
+      };
     }
+  }));
+  for (const o of outcomes) {
+    if (o.ok) refreshed.push({ provider: o.provider, prefixes: o.prefixes });
+    else failed.push({ provider: o.provider, error: o.error, kept_existing: o.kept_existing });
   }
 
   // 정적 스냅샷은 대체본이다 — 원격이 이번에 성공했거나 저장된 원격본이 아직 유효하면 건드리지 않는다.

@@ -25,6 +25,7 @@ import { parseIp, parseCidr, cidrContains, parseCidrList } from '../src/ip.mjs';
 import { actorHmac } from '../src/crypto.mjs';
 import { parseFeedJson, NAVER_YETI_CIDRS, REMOTE_FEEDS, STATIC_FEEDS, staticFeedExpiresAt } from '../src/feeds.mjs';
 import { classifyBot } from '../src/bots.mjs';
+import { judgeVerificationDetail, strictUaClaim, isNonClientIp, verificationPolicy, VERIFICATION_STATUSES, NOT_CHECKED_REASONS, NEGATIVE_FRESH_HOURS } from '../src/verify.mjs';
 import { createRateLimiter, clientKeyOf, groupClientKey } from '../src/ratelimit.mjs';
 import * as bots from '../src/bots.mjs';
 import * as store from '../src/store.mjs';
@@ -1017,15 +1018,17 @@ test('봇 확장: Google-CloudVertexBot 은 구글 공통 크롤러 대역으로
   const env = makeEnv();
   const app = makeApp();
   await app.scheduled({}, env); // IP 피드 적재
-  const inside = await jsonOf(
-    await post(app, env, makeEvent({ ua: 'Google-CloudVertexBot/1.0', bot: { claimed: 'Google-CloudVertexBot' }, ip: '66.249.66.1' })),
-  );
+  // 픽스처의 구글 공통 크롤러 목록은 IPv6 12개다.
+  const vertex = (ip) => makeEvent({ ua: 'Google-CloudVertexBot/1.0', bot: { claimed: 'Google-CloudVertexBot' }, ip });
+  const inside = await jsonOf(await post(app, env, vertex('2001:4860:4801:10::5')));
   assert.equal(inside.bot_id, 'google_cloudvertexbot');
-  assert.ok(['verified_bot', 'unverified'].includes(inside.verification_status), '대역 대조 결과는 둘 중 하나');
-  const outside = await jsonOf(
-    await post(app, env, makeEvent({ ua: 'Google-CloudVertexBot/1.0', bot: { claimed: 'Google-CloudVertexBot' }, ip: '203.0.113.77' })),
-  );
+  assert.equal(inside.verification_status, 'verified_bot');
+  const outside = await jsonOf(await post(app, env, vertex('2001:db8::77')));
   assert.equal(outside.verification_status, 'unverified', '대역 밖 IP 는 verified 가 아니다');
+  // 피드가 다루지 않는 주소 체계(IPv4)로는 '대역 밖'이라고 말하지 않는다.
+  const otherFamily = await jsonOf(await post(app, env, vertex('203.0.113.77')));
+  assert.equal(otherFamily.verification_status, 'not_checked');
+  assert.equal(otherFamily.verification_reason, 'negative_not_safe');
 });
 
 // ─────────────────────────────────────────────────────────────
@@ -1490,4 +1493,227 @@ test('ipv6: 한도 키는 /64로 묶는다 (주소만 바꿔 한도를 우회하
   assert.notEqual(groupClientKey('2001:4860:4801:11::5'), groupClientKey('2001:4860:4801:10::5'));
   assert.equal(groupClientKey('203.0.113.7'), '203.0.113.7');
   assert.equal(groupClientKey('unknown'), 'unknown');
+});
+
+// ─────────────────────────────────────────────────────────────
+// 14. v0.7 신원 판정 — 다섯 상태, 양성은 너그럽게·음성은 엄격하게
+// ─────────────────────────────────────────────────────────────
+const GPT_UA = 'Mozilla/5.0 AppleWebKit/537.36 (KHTML, like Gecko; compatible; GPTBot/1.2; +https://openai.com/gptbot)';
+const BING_IP = '157.55.39.10'; // bing-bingbot 픽스처 157.55.39.0/24
+const OPENAI_SEARCH_IP = '104.210.140.130'; // openai-searchbot 픽스처 — 같은 회사의 다른 봇 대역
+
+async function judged(app, env, overrides) {
+  return jsonOf(await post(app, env, makeEvent(overrides)));
+}
+
+test('spoofed_bot: UA가 GPTBot을 분명히 주장하는데 IP가 다른 회사(Bing) 공식 대역이면 spoofed_bot', async () => {
+  const env = makeEnv();
+  const app = makeApp();
+  await app.scheduled({}, env);
+  const body = await judged(app, env, { ua: GPT_UA, ip: BING_IP });
+  assert.equal(body.bot_id, 'gptbot');
+  assert.equal(body.verification_status, 'spoofed_bot');
+  assert.equal(body.verification_reason, 'in_other_vendor_range');
+
+  const row = env.DB._rows('bot_daily_counts')[0];
+  assert.equal(row.verification_status, 'spoofed_bot');
+  assert.equal(row.purpose, 'training', '저장 분류(purpose)는 그대로다');
+
+  const read = await jsonOf(await readActivity(app, env));
+  const g = read.summary.training;
+  assert.equal(g.spoofed_bot, 1);
+  assert.equal(g.unverified, 0, 'spoofed_bot은 unverified와 겹치지 않는다');
+  assert.equal(g.total, 1, 'spoofed_bot도 총계에 한 번만 들어간다');
+  assert.equal(g.verified_bot + g.unverified + g.spoofed_bot + g.not_checked + g.not_verifiable, g.total);
+});
+
+test('spoofed_bot: 같은 회사의 다른 봇 대역은 다른 네트워크가 아니다 → unverified', async () => {
+  const env = makeEnv();
+  const app = makeApp();
+  await app.scheduled({}, env);
+  const body = await judged(app, env, { ua: GPT_UA, ip: OPENAI_SEARCH_IP });
+  assert.equal(body.verification_status, 'unverified');
+  assert.equal(body.verification_reason, 'outside_official_range');
+});
+
+test('spoofed_bot: UA 원문에 토큰이 없고 수집기 신고값(claimed)만 있으면 올리지 않는다', async () => {
+  const env = makeEnv();
+  const app = makeApp();
+  await app.scheduled({}, env);
+  const body = await judged(app, env, { ua: 'Mozilla/5.0 (X11; Linux x86_64)', bot: { claimed: 'GPTBot' }, ip: BING_IP });
+  assert.equal(body.bot_id, 'gptbot');
+  assert.equal(body.verification_status, 'unverified');
+});
+
+test('spoofed_bot: 대역을 얹혀 쓰는 봇(Ads-Naver·Blueno·Google-CloudVertexBot)은 올리지 않는다', async () => {
+  const env = makeEnv();
+  const app = makeApp();
+  await app.scheduled({}, env);
+  for (const [ua, id] of [['Ads-Naver/1.0', 'ads_naver'], ['Blueno/1.0', 'blueno']]) {
+    const body = await judged(app, env, { ua, bot: { claimed: '' }, ip: BING_IP });
+    assert.equal(body.bot_id, id);
+    assert.equal(body.verification_status, 'unverified', `${id}는 spoofed_bot이 되지 않는다`);
+  }
+  // Yeti 본인은 대역의 주인이라 올린다.
+  const yeti = await judged(app, env, { ua: 'Mozilla/5.0 (compatible; Yeti/1.1; +https://naver.me/spd)', bot: { claimed: 'Yeti' }, ip: BING_IP });
+  assert.equal(yeti.verification_status, 'spoofed_bot');
+});
+
+test('strictUaClaim: 낱말 경계로만 주장을 인정한다 (ngrok 속 grok은 주장이 아니다)', () => {
+  assert.equal(strictUaClaim('gptbot', GPT_UA), true);
+  assert.equal(strictUaClaim('gptbot', 'notgptbotx/1.0'), false);
+  assert.equal(strictUaClaim('grok', 'ngrok-agent/3.1'), false);
+  assert.equal(strictUaClaim('grok', 'GrokBot/1.0'), true);
+  assert.equal(strictUaClaim('naver_yeti', 'Mozilla/5.0 (compatible; Yeti/1.1)'), true);
+  assert.equal(strictUaClaim('gptbot', ''), false);
+  assert.equal(strictUaClaim('nope', GPT_UA), false);
+});
+
+test('not_checked 사유: IP 없음·프록시나 내부 주소·피드 없음은 대역 밖이 아니다', async () => {
+  const env = makeEnv();
+  const app = makeApp();
+  const noFeed = await judged(app, env, { ua: GPT_UA, ip: '8.8.8.8' });
+  assert.equal(noFeed.verification_status, 'not_checked');
+  assert.equal(noFeed.verification_reason, 'feed_unavailable');
+
+  await app.scheduled({}, env);
+  const noIp = await judged(app, env, { ua: GPT_UA, ip: undefined });
+  assert.equal(noIp.verification_status, 'not_checked');
+  assert.equal(noIp.verification_reason, 'ip_missing');
+  const broken = await judged(app, env, { ua: GPT_UA, ip: '999.1.1.1' });
+  assert.equal(broken.verification_reason, 'ip_missing');
+
+  // 수집기가 방문자 대신 프록시·내부 홉의 주소를 적은 경우 — 봇의 위장으로 읽지 않는다.
+  for (const ip of ['10.0.0.5', '192.168.1.20', '172.16.4.4', '100.64.3.3', '127.0.0.1', '::1', 'fd00::5', '104.18.0.1', '2606:4700::6810:1']) {
+    const body = await judged(app, env, { ua: GPT_UA, ip });
+    assert.equal(body.verification_status, 'not_checked', `${ip}는 방문자 주소가 아니다`);
+    assert.equal(body.verification_reason, 'ip_not_client', ip);
+  }
+  assert.equal(isNonClientIp(parseIp('8.8.8.8')), false);
+});
+
+test('비대칭: 받은 지 13시간을 넘긴 원격 피드로는 대역 밖이라고 하지 않지만, 대역 안은 계속 verified_bot', async () => {
+  const env = makeEnv();
+  await makeApp().scheduled({}, env); // NOW에 받음, 24시간 유효
+  const at = (hours) => addHours(NOW, hours);
+  const probe = async (hours, ip) => {
+    const later = at(hours);
+    return judged(makeApp({ now: () => later }), env, { ts: new Date(later.getTime() - 60000).toISOString(), ua: GPT_UA, ip });
+  };
+  assert.equal(NEGATIVE_FRESH_HOURS, 13);
+  assert.equal((await probe(12, '8.8.8.8')).verification_status, 'unverified', '크론이 두 번 연속 실패해도(12시간) 음성 판정은 유지');
+  const stale = await probe(14, '8.8.8.8');
+  assert.equal(stale.verification_status, 'not_checked');
+  assert.equal(stale.verification_reason, 'negative_not_safe');
+  assert.equal((await probe(14, BING_IP)).verification_status, 'not_checked', '오래된 피드로는 spoofed_bot도 말하지 않는다');
+  assert.equal((await probe(14, '20.171.206.14')).verification_status, 'verified_bot', '양성은 24시간 신뢰기한까지');
+  assert.equal((await probe(25, '20.171.206.14')).verification_status, 'not_checked', '24시간이 지나면 양성도 멈춘다');
+});
+
+test('비대칭: 대체 스냅샷(정적)으로는 verified_bot만 말하고 대역 밖은 말하지 않는다', async () => {
+  const env = makeEnv();
+  const app = makeApp({ fetchImpl: feedFetch({ fail: ['naverbot.json'] }) });
+  await app.scheduled({}, env);
+  const inside = await jsonOf(await post(app, env, yetiEvent(NOW)));
+  assert.equal(inside.verification_status, 'verified_bot');
+  const outside = await judged(app, env, { ua: 'Mozilla/5.0 (compatible; Yeti/1.1)', bot: { claimed: 'Yeti' }, ip: '8.8.8.8' });
+  assert.equal(outside.verification_status, 'not_checked');
+  assert.equal(outside.verification_reason, 'negative_not_safe');
+});
+
+test('verification_policy: 응답이 다섯 상태·사유·봇별 판정 가능 여부를 싣고, schema_version·기존 키는 그대로다', async () => {
+  const env = makeEnv();
+  const app = makeApp({ fetchImpl: feedFetch({ fail: ['naverbot.json', 'bingbot.json'] }) });
+  await app.scheduled({}, env);
+  const read = await jsonOf(await readActivity(app, env));
+  assert.equal(read.schema_version, '1.0', '추가 확장이지 판올림이 아니다');
+  for (const g of Object.values(read.summary)) {
+    for (const key of ['total', 'verified_bot', 'unverified', 'spoofed_bot', 'not_checked', 'not_verifiable', 'by_bot']) {
+      assert.ok(key in g, `summary 그룹에 ${key} 키가 있다`);
+    }
+  }
+  const policy = read.verification_policy;
+  assert.deepEqual(policy.statuses, ['verified_bot', 'unverified', 'spoofed_bot', 'not_checked', 'not_verifiable']);
+  assert.deepEqual(policy.statuses, VERIFICATION_STATUSES);
+  assert.deepEqual(policy.not_checked_reasons, NOT_CHECKED_REASONS);
+  assert.equal(policy.negative_fresh_hours, 13);
+  assert.equal(Object.keys(policy.bots).length, 11, '대역 대조가 가능한 11종만');
+  assert.equal(policy.bots.claude_bot, undefined);
+  // 피드 하나(bing)가 없어도 다른 봇의 판정은 살아 있다 — 전체 AND(feed_status)와 다르다.
+  assert.equal(read.feed_status, 'stale_not_checked');
+  assert.deepEqual(policy.bots.gptbot, {
+    feed: 'openai-gptbot', feed_state: 'fresh', feed_source: 'remote',
+    can_confirm: true, can_rule_out: true, can_flag_other_network: true,
+  });
+  assert.equal(policy.bots.bingbot.feed_state, 'missing');
+  assert.equal(policy.bots.bingbot.can_confirm, false);
+  // 대체 스냅샷: 확인은 되지만 배제는 못 한다.
+  assert.equal(policy.bots.naver_yeti.feed_source, 'static');
+  assert.equal(policy.bots.naver_yeti.can_confirm, true);
+  assert.equal(policy.bots.naver_yeti.can_rule_out, false);
+  assert.equal(policy.bots.ads_naver.can_flag_other_network, false);
+  assert.equal(policy.bots.google_cloudvertexbot.can_flag_other_network, false);
+  assert.deepEqual(verificationPolicy(new Map(), NOW.getTime()).bots.gptbot.feed_state, 'missing');
+});
+
+test('judgeVerificationDetail: 시계를 주지 않으면 순수 대역 대조만 한다(기존 호출 호환)', () => {
+  const bot = classifyBot({ claimed: 'GPTBot' }, GPT_UA);
+  const feedState = new Map([[
+    'openai-gptbot',
+    { provider: 'openai-gptbot', state: 'fresh', source: 'static', fetched_at: '2020-01-01T00:00:00.000Z', prefixes: 1, cidrs: parseCidrList(['20.171.206.0/24']) },
+  ]]);
+  assert.deepEqual(judgeVerificationDetail(bot, '20.171.206.14', feedState), { status: 'verified_bot', reason: 'in_official_range' });
+  assert.deepEqual(judgeVerificationDetail(bot, '8.8.8.8', feedState), { status: 'unverified', reason: 'outside_official_range' });
+  assert.equal(judgeVerification(bot, '8.8.8.8', feedState), 'unverified');
+  assert.equal(judgeVerificationDetail(bot, '8.8.8.8', feedState, { nowMs: NOW.getTime() }).status, 'not_checked');
+});
+
+test('cron: 원격 피드는 한꺼번에 받는다 (차례로 받아 크론이 늘어지지 않는다)', async () => {
+  const env = makeEnv();
+  let inFlight = 0;
+  let peak = 0;
+  const base = feedFetch();
+  const fetchImpl = async (url, init) => {
+    inFlight += 1;
+    peak = Math.max(peak, inFlight);
+    await new Promise((resolve) => setTimeout(resolve, 5));
+    try {
+      return await base(url, init);
+    } finally {
+      inFlight -= 1;
+    }
+  };
+  const result = await makeApp({ fetchImpl }).scheduled({}, env);
+  assert.equal(result.feeds.refreshed.length, REMOTE_FEEDS.length);
+  assert.equal(peak, REMOTE_FEEDS.length, '여덟 요청이 동시에 떠 있었다');
+  assert.deepEqual(result.feeds.refreshed.map((f) => f.provider), REMOTE_FEEDS.map((f) => f.provider), '결과 순서는 정의 순서');
+});
+
+test('cron: 갑자기 절반 아래로 줄어든 피드는 저장본이 유효한 동안 받지 않고, 만료 뒤에는 받아들인다', async () => {
+  const env = makeEnv();
+  await makeApp().scheduled({}, env);
+  const before = env.DB._rows('ip_feeds').find((f) => f.provider === 'openai-gptbot');
+  assert.equal(JSON.parse(before.cidrs_json).length, 18);
+
+  const base = feedFetch();
+  const shrunk = async (url, init) => {
+    if (String(url).includes('gptbot.json')) return new Response(JSON.stringify({ prefixes: [{ ipv4Prefix: '132.196.86.0/24' }] }), { status: 200 });
+    return base(url, init);
+  };
+  const soon = addHours(NOW, 6);
+  const held = await makeApp({ now: () => soon, fetchImpl: shrunk }).scheduled({}, env);
+  const failed = held.feeds.failed.find((f) => f.provider === 'openai-gptbot');
+  assert.ok(failed);
+  assert.match(failed.error, /^feed_shrunk_18_to_1$/);
+  assert.equal(failed.kept_existing, true);
+  const kept = env.DB._rows('ip_feeds').find((f) => f.provider === 'openai-gptbot');
+  assert.equal(kept.cidrs_json, before.cidrs_json, '잘린 목록으로 덮지 않는다');
+  assert.equal(kept.expires_at, before.expires_at, '만료도 늘리지 않는다');
+
+  // 저장본이 만료될 때까지 계속 작으면 벤더가 정말 줄인 것이다.
+  const later = addHours(NOW, 30);
+  const accepted = await makeApp({ now: () => later, fetchImpl: shrunk }).scheduled({}, env);
+  assert.equal(accepted.feeds.failed.length, 0);
+  const after = env.DB._rows('ip_feeds').find((f) => f.provider === 'openai-gptbot');
+  assert.equal(JSON.parse(after.cidrs_json).length, 1);
 });
