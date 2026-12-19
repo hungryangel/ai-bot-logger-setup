@@ -1,0 +1,15 @@
+{
+  "protocol_version": "1.0",
+  "organization": { "name": "Example Company", "domain": "example.com", "logo_uri": "https://example.com/logo.png" },
+  "auth": {
+    "scopes": { "orders:read": "See your orders", "poppy:browser-sign-in": "Use the website signed in" },
+    "scope_hints": { "orders:read": { "changes": "none", "personal_data": true } }
+  },
+  "agent": { "protocols": [ { "type": "poppy", "endpoint": "https://api.example.com/poppy/conversations", "description": "Orders and returns" } ] },
+  "web": { "browser_session_endpoint": "https://example.com/poppy/browser-session" },
+  "tasks": { "endpoint": "https://api.example.com/poppy/tasks" },
+  "apis": [
+    { "type": "openapi", "url": "https://api.example.com/openapi.json", "description": "Orders, returns, and exchanges" },
+    { "type": "mcp", "url": "https://mcp.example.com/mcp", "description": "Product search and sizing" }
+  ]
+}
