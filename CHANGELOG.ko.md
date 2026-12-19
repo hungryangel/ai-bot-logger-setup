@@ -28,7 +28,7 @@
 
 **업데이트 방법** — D1을 백업하고 `schema.sql`을 한 번 더 적용한 뒤(표 `signal_daily_counts` 하나만 더하고 기존 표와 행은 그대로 둡니다) 수신기를 배포하세요. 표가 생기면 `/health`가 `schema.signal_ledger: "ok"`를 돌려줍니다. 기존 사이트명·식별자·수신기 주소를 새 `templates/mini-app/bot-monitor.html`에 적용해 화면을 다시 만드세요. 응답의 `schema_version`은 `"1.0"` 그대로이고 기존 키도 모두 유지됩니다. 새 키는 추가분입니다. 서명 헤더와 봇 UA가 아닌 선언 파일 요청까지 세려면 수집기를 `references/guides.md` §3-2의 v0.7 Worker 예시로 바꾸세요. 예전 수집기도 그대로 동작하며, 그때 화면은 해당 신호를 미측정으로 표시합니다.
 
-**검증** — Node.js 24.8.0에서 365/365건이 통과했습니다: 스크립트 37 + 17 + 65, 수신기 138, 모니터링 템플릿 108. `sync-demo.mjs --check`로 공개 데모가 템플릿과 같은지 확인했습니다. 2026-12-19에 `check_poppy.sh`가 velnoc.com을 `ready`로 판정했습니다. 이번 버전의 수신기는 wrangler로 실행해 보지 않았습니다.
+**검증** — Node.js 24.8.0에서 365/365건이 통과했습니다: 스크립트 37 + 17 + 65, 수신기 138, 모니터링 템플릿 108. `sync-demo.mjs --check`로 공개 데모가 템플릿과 같은지 확인했습니다. 2026-12-19에 `check_poppy.sh`가 velnoc.com을 `ready`로 판정했습니다. 수신기(1.1.0)는 wrangler 4.94.0의 로컬 workerd에서 실행해 봤습니다. 그 wrangler가 배포본의 날짜를 지원하지 않아 임시 사본에서 `compatibility_date`를 2026-05-28로 낮췄습니다. 상태 확인, 인증, 본문 크기 제한, 크론의 원격 피드 8종 적재, `spoofed_bot`, 신호만 있는 요청, 조회 API가 문서대로 동작했습니다. 배포본 날짜 그대로 실행하거나 실제로 배포하지는 않았습니다. 데모 화면은 Chrome에서 1280px 화면과 768px·390px 프레임, 두 언어로 확인했습니다.
 
 ## [v0.6.1](https://github.com/hungryangel/ai-bot-logger-setup/releases/tag/v0.6.1) · 2026-12-13
 

@@ -345,7 +345,8 @@ npm test        # node --test (외부 의존 0, 네트워크 0)
 
 - `test/helpers/memory-d1.mjs`는 D1 API를 흉내 내는 메모리 DB다. `src/sql.mjs`에 없는 문장이 들어오면 **던진다** — 문장이 바뀌면 시험이 먼저 깨진다.
 - 픽스처(`test/fixtures/`)는 2026-12-10에 내려받은 실제 응답을 잘라 둔 것이다. 네트워크 없이 돈다.
-- 실제 런타임 확인(2026-12-10, wrangler 4.172.1 / workerd 로컬 — **v0.6 계열에서 확인한 기록이다. v0.7(수신기 1.1.0)은 wrangler 런타임으로 아직 돌려 보지 않았다**): `/health` 200 · 시크릿 없는 POST 401 · `self_test` 200 `qa_test` · 20KB 본문 413 · 크론이 8개 피드 적재(Google 317·ChatGPT-User 366·Yeti 36) · 읽기 200 `Cache-Control: private, no-store` · 크론 뒤 같은 IP가 `verified_bot`.
+- 실제 런타임 확인(2026-12-19, 수신기 1.1.0, wrangler 4.94.0 / workerd 로컬 — 그 wrangler가 `compatibility_date = "2026-12-01"`을 지원하지 않아 **임시 사본에서 날짜를 `2026-05-28`로 낮춰** 실행했다. 배포본 날짜 그대로는 돌려 보지 않았다): `/health` 200과 `schema.signal_ledger: "ok"` · 시크릿 없는 POST 401 · `self_test`는 `qa_test`로 집계 제외 · 20KB 본문 413 · 크론이 원격 피드 8개 적재(Google 317·ChatGPT-User 364·Yeti 36) · Bing 대역에서 온 GPTBot UA가 `spoofed_bot` · 봇 UA 없이 서명 헤더만 단 요청은 `signal_only`로 받고 봇 집계에 넣지 않음 · 토큰 없는 읽기 401 · 읽기 200 `Cache-Control: private, no-store`.
+- 이전 런타임 확인(2026-12-10, v0.6 계열, wrangler 4.172.1 / workerd 로컬): `/health` 200 · 시크릿 없는 POST 401 · `self_test` 200 `qa_test` · 20KB 본문 413 · 크론이 8개 피드 적재(Google 317·ChatGPT-User 366·Yeti 36) · 읽기 200 `Cache-Control: private, no-store` · 크론 뒤 같은 IP가 `verified_bot`.
 
 ## 모니터링 미니앱이 이 수신기를 읽을 때
 
