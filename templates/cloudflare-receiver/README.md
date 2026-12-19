@@ -186,6 +186,8 @@ v0.7 수집기는 선택 필드 `signals`를 더 보낼 수 있다(`../../refere
 
 `not_checked`·`not_verifiable`을 `unverified`로 뭉개지 않는다. 셋은 다른 사실이고, 뭉개면 "막혔다"는 잘못된 결론이 나온다. `spoofed_bot`도 "차단됐다"는 뜻이 아니다. 요청이 온 네트워크가 주장과 달랐다는 사실만 말한다.
 
+`spoofed_bot`의 원칙은 수집 경로가 달라도 같다: **다른 운영사의 망이라는 증거가 있을 때만** 쓰고, 증거가 없으면 `unverified`다. 이 템플릿은 공식 IP 대역만 증거로 쓴다. IP를 받는 자리에서 역방향 DNS를 조회하는 수신기(VELNOC 운영 수신기의 Vercel Drain 경로)는 이름이 다른 운영사의 것으로 정방향 재확인된 경우도 같은 증거로 쓰고, 그 사실을 조회 응답의 `verification_policy.spoofed_bot_when`에 적는다.
+
 ## 피드 (6시간마다 갱신, 24시간 유효)
 
 | provider | 출처 | 비고 |
