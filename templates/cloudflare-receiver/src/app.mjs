@@ -4,7 +4,7 @@
 // 그래서 src/index.js는 얇은 껍데기가 되고, 테스트는 Node에서 그대로 돌린다.
 
 import * as store from './store.mjs';
-import { classifyBot, PURPOSE_LABELS, PURPOSES, feedProviders } from './bots.mjs';
+import { classifyBot, PURPOSE_LABELS, PURPOSES, feedProviders, TIERS, tierOfBot, tierStats, botById } from './bots.mjs';
 import { REMOTE_FEEDS, STATIC_FEEDS, parseFeedJson, FEED_TTL_HOURS, staticFeedExpiresAt } from './feeds.mjs';
 import { parseCidrList } from './ip.mjs';
 import { judgeVerification, judgeVerificationDetail, verificationPolicy, VERIFICATION_STATUSES } from './verify.mjs';
@@ -357,6 +357,83 @@ function emptyGroup(purpose) {
   };
 }
 
+/**
+ * 조회용 3단 + 전통 검색 보기. 저장된 행(purpose 기본키)은 건드리지 않고 bot_id → mode로 다시 묶는다.
+ * 같은 countRows에서 만들므로 summary와 같은 순간의 값이다(질의를 더 쓰지 않는다).
+ */
+export function buildTiers(countRows) {
+  const stats = tierStats();
+  const groups = {};
+  for (const tier of TIERS) {
+    groups[tier.id] = {
+      label: tier.label,
+      purpose: tier.purpose,
+      bots: stats[tier.id].bots,
+      verifiable_bots: stats[tier.id].verifiable,
+      total: 0,
+      verified_bot: 0,
+      unverified: 0,
+      spoofed_bot: 0,
+      not_checked: 0,
+      not_verifiable: 0,
+      by_bot: {},
+      // 봇별 '주장 vs 공식 대역' — claimed는 UA가 그 봇이라고 한 건수, 나머지는 대조 결과다.
+      by_bot_status: {},
+    };
+  }
+  let outside = 0;
+  for (const row of countRows) {
+    const count = Number(row.count) || 0;
+    if (count <= 0) continue;
+    const tierId = tierOfBot(row.bot_id);
+    if (!tierId) {
+      outside += count; // 집계 제외·미등록·참고 목록
+      continue;
+    }
+    const group = groups[tierId];
+    group.total += count;
+    group.by_bot[row.bot_id] = (group.by_bot[row.bot_id] || 0) + count;
+    let detail = group.by_bot_status[row.bot_id];
+    if (!detail) {
+      const def = botById(row.bot_id);
+      detail = {
+        feed: def ? def.feed : null,
+        claimed: 0,
+        verified_bot: 0,
+        unverified: 0,
+        spoofed_bot: 0,
+        not_checked: 0,
+        not_verifiable: 0,
+      };
+      group.by_bot_status[row.bot_id] = detail;
+    }
+    detail.claimed += count;
+    if (VERIFICATION_STATUSES.includes(row.verification_status)) {
+      group[row.verification_status] += count;
+      detail[row.verification_status] += count;
+    }
+  }
+  const live = groups.ai_live;
+  return {
+    basis: 'mode',
+    stored_purpose_unchanged: true,
+    sum_across_tiers: false,
+    headline: 'ai_live',
+    order: TIERS.map((t) => t.id),
+    rule: '저장 분류(purpose)는 그대로 두고 읽을 때 봇의 동작 방식(mode)으로 나눈 보기입니다. 실시간 AI 읽기·AI 검색 색인·AI 학습·전통 검색은 서로 다른 사건이라 합산하지 않습니다.',
+    groups,
+    outside_tiers: { total: outside, note: '집계 제외·미등록·참고 목록 봇은 어느 단에도 넣지 않습니다(summary.excluded·summary.unknown).' },
+    // 킬러 시그널 ① — 사람이 AI에게 물어서 일어난 읽기 가운데 공식 IP로 확인된 건수.
+    headline_metric: {
+      id: 'verified_live_ai_reads',
+      value: live.verified_bot,
+      claimed: live.total,
+      verifiable_bots: live.verifiable_bots,
+      note: '실시간 AI 읽기 5종 가운데 공식 대역이 공개된 봇만 확인할 수 있습니다. 나머지는 not_verifiable로 남습니다.',
+    },
+  };
+}
+
 async function handleActivity(request, env, cfg, slug, url, nowDate, limiter, cache) {
   // 브라우저는 Authorization 헤더 때문에 preflight(OPTIONS)를 먼저 보낸다.
   // preflight에는 토큰이 실리지 않으므로, 허용된 Origin에게만 통과를 알려 주고 토큰 검사는 본 요청에서 한다.
@@ -701,6 +778,8 @@ async function activityPayload(request, env, cfg, slug, url, nowDate, limiter, c
       rule: '인용용·학습용·전통검색·제외는 서로 다른 사건이므로 합산하지 않습니다.',
     },
     summary,
+    // v0.7 조회용 보기 — summary와 같은 행에서 만든다. summary(저장 분류)는 호환을 위해 그대로 둔다.
+    tiers: buildTiers(countRows),
     feed_status: feedStatus,
     feeds,
     // 판정 규칙과 봇별 '지금 무엇을 말할 수 있는가' — feed_status(전체 AND)가 stale이어도 피드가 살아 있는 봇은 판정된다.

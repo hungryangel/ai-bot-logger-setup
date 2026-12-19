@@ -16,6 +16,7 @@ import {
   siteSlugFromHost,
   hostnameOf,
   reconcileStatusOf,
+  buildTiers,
   aggregateReconcile,
   confirmedZeroReasonOf,
 } from '../src/app.mjs';
@@ -1716,4 +1717,122 @@ test('cron: 갑자기 절반 아래로 줄어든 피드는 저장본이 유효�
   assert.equal(accepted.feeds.failed.length, 0);
   const after = env.DB._rows('ip_feeds').find((f) => f.provider === 'openai-gptbot');
   assert.equal(JSON.parse(after.cidrs_json).length, 1);
+});
+
+// ─────────────────────────────────────────────────────────────
+// 15. v0.7 조회용 3단 보기(tiers) — 저장 분류는 그대로, 읽을 때 mode로 나눈다
+// ─────────────────────────────────────────────────────────────
+test('tiers: 레지스트리의 mode가 실시간 5·색인 6·학습 8·전통 검색 4·제외 2로 25종을 빠짐없이 나눈다', () => {
+  const byMode = {};
+  for (const b of bots.BOT_REGISTRY.filter((x) => !x.watchlist)) (byMode[b.mode] ||= []).push(b.id);
+  assert.deepEqual(byMode.live.sort(), ['chatgpt_user', 'claude_user', 'mistralai_user', 'perplexity_user', 'shap_user']);
+  assert.deepEqual(byMode.index.sort(), ['claude_searchbot', 'google_cloudvertexbot', 'grok', 'oai_searchbot', 'perplexitybot', 'youbot']);
+  assert.deepEqual(byMode.training.sort(), ['ai2bot', 'bytespider', 'claude_bot', 'cohere_ai', 'deepseek', 'gptbot', 'meta_external_agent', 'qwen']);
+  assert.deepEqual(byMode.search.sort(), ['applebot', 'bingbot', 'googlebot', 'naver_yeti']);
+  assert.deepEqual(byMode.excluded.sort(), ['ads_naver', 'blueno']);
+  assert.equal(Object.values(byMode).flat().length, 25);
+  // mode는 저장 분류와 모순되지 않는다: live·index는 인용용, training은 학습용, search는 전통 검색.
+  const purposeOf = { live: 'ai_citation', index: 'ai_citation', training: 'training', search: 'search_engine', excluded: 'excluded' };
+  for (const b of bots.BOT_REGISTRY) assert.equal(b.group, purposeOf[b.mode], `${b.id}의 mode와 group`);
+  const stats = bots.tierStats();
+  assert.deepEqual(stats.ai_live.verifiable, ['chatgpt_user', 'perplexity_user'], '실시간 단에서 대역 대조가 되는 봇은 둘');
+  assert.equal(bots.tierOfBot('ads_naver'), null);
+  assert.equal(bots.tierOfBot('ccbot'), null, '참고 목록은 단에 넣지 않는다');
+  assert.equal(bots.tierOfBot('unknown'), null);
+});
+
+test('tiers: 인용용 한 묶음이 실시간 읽기와 검색 색인으로 갈라지고, 저장 행과 summary는 그대로다', async () => {
+  const env = makeEnv();
+  const app = makeApp();
+  await app.scheduled({}, env);
+  const send = (ua, ip, claimed) => post(app, env, makeEvent({ ua, ip, bot: { claimed: claimed || '' } }));
+  await send('Mozilla/5.0 (compatible; ChatGPT-User/1.0; +https://openai.com/bot)', '104.208.184.200'); // 공식 대역 안
+  await send('Mozilla/5.0 (compatible; ChatGPT-User/1.0; +https://openai.com/bot)', '104.208.184.201');
+  await send('Mozilla/5.0 (compatible; ChatGPT-User/1.0; +https://openai.com/bot)', '8.8.8.8'); // 대역 밖
+  await send('Mozilla/5.0 (compatible; ChatGPT-User/1.0; +https://openai.com/bot)', BING_IP); // 다른 회사 대역
+  await send('Claude-User/1.0', '8.8.8.8'); // 정본 없음
+  await send('OAI-SearchBot/1.0', OPENAI_SEARCH_IP);
+  await send('PerplexityBot/1.0', '8.8.8.8');
+  await send(GPT_UA, '20.171.206.14');
+  await send('Mozilla/5.0 (compatible; Yeti/1.1)', YETI_IP, 'Yeti');
+  await send('Ads-Naver/1.0', YETI_IP);
+  await send('something-else/1.0', '8.8.8.8');
+
+  // 저장 행의 purpose는 v0.6과 같은 값이다(기본키가 바뀌지 않는다).
+  const stored = env.DB._rows('bot_daily_counts');
+  assert.deepEqual([...new Set(stored.map((r) => r.purpose))].sort(), ['ai_citation', 'excluded', 'search_engine', 'training', 'unknown']);
+  assert.ok(stored.every((r) => !('mode' in r) && !('tier' in r)), 'mode·tier는 저장하지 않는다');
+
+  const read = await jsonOf(await readActivity(app, env));
+  assert.equal(read.schema_version, '1.0');
+  assert.equal(read.purpose_separation.headline, 'ai_citation', '기존 키는 그대로');
+  assert.equal(read.summary.ai_citation.total, 7);
+
+  const t = read.tiers;
+  assert.equal(t.basis, 'mode');
+  assert.equal(t.sum_across_tiers, false);
+  assert.equal(t.headline, 'ai_live');
+  assert.deepEqual(t.order, ['ai_live', 'ai_index', 'ai_training', 'search_engine']);
+  assert.deepEqual(Object.keys(t.groups), t.order);
+  const live = t.groups.ai_live;
+  assert.equal(live.label, '실시간 AI 읽기');
+  assert.equal(live.bots, 5);
+  assert.equal(live.total, 5);
+  assert.equal(live.verified_bot, 2);
+  assert.equal(live.unverified, 1);
+  assert.equal(live.spoofed_bot, 1);
+  assert.equal(live.not_verifiable, 1);
+  assert.deepEqual(live.by_bot, { chatgpt_user: 4, claude_user: 1 });
+  // 킬러 시그널 ② — 봇별 주장 vs 공식 대역
+  assert.deepEqual(live.by_bot_status.chatgpt_user, {
+    feed: 'openai-chatgpt-user', claimed: 4, verified_bot: 2, unverified: 1, spoofed_bot: 1, not_checked: 0, not_verifiable: 0,
+  });
+  assert.deepEqual(live.by_bot_status.claude_user, {
+    feed: null, claimed: 1, verified_bot: 0, unverified: 0, spoofed_bot: 0, not_checked: 0, not_verifiable: 1,
+  });
+  // 킬러 시그널 ① — 공식 IP로 확인된 실시간 AI 읽기
+  assert.deepEqual(t.headline_metric.id, 'verified_live_ai_reads');
+  assert.equal(t.headline_metric.value, 2);
+  assert.equal(t.headline_metric.claimed, 5);
+  assert.deepEqual(t.headline_metric.verifiable_bots, ['chatgpt_user', 'perplexity_user']);
+
+  const index = t.groups.ai_index;
+  assert.equal(index.total, 2);
+  assert.equal(index.verified_bot, 1);
+  assert.equal(index.unverified, 1);
+  assert.equal(live.total + index.total, read.summary.ai_citation.total, '두 단의 합 = 저장된 인용용 총계');
+  assert.equal(t.groups.ai_training.total, read.summary.training.total);
+  assert.equal(t.groups.search_engine.total, read.summary.search_engine.total);
+  assert.equal(t.outside_tiers.total, read.summary.excluded.total + read.summary.unknown.total);
+  for (const g of Object.values(t.groups)) {
+    assert.equal(g.verified_bot + g.unverified + g.spoofed_bot + g.not_checked + g.not_verifiable, g.total, `${g.label} 상태 합 = 총계`);
+    const claimed = Object.values(g.by_bot_status).reduce((n, b) => n + b.claimed, 0);
+    assert.equal(claimed, g.total);
+  }
+});
+
+test('tiers: 예전에 다른 purpose로 저장된 행도 bot_id의 mode로 읽는다 (이력 재분류 없이)', () => {
+  // Yeti는 2026-12-11 이전에 ai_citation으로 저장됐다. 저장 행은 그대로 두고 보기에서만 전통 검색으로 읽는다.
+  const tiers = buildTiers([
+    { date_ymd: '2026-12-05', bot_id: 'naver_yeti', purpose: 'ai_citation', verification_status: 'verified_bot', count: 3 },
+    { date_ymd: '2026-12-12', bot_id: 'naver_yeti', purpose: 'search_engine', verification_status: 'verified_bot', count: 2 },
+    { date_ymd: '2026-12-12', bot_id: 'ccbot', purpose: 'training', verification_status: 'not_verifiable', count: 4 },
+    { date_ymd: '2026-12-12', bot_id: 'gptbot', purpose: 'training', verification_status: 'mystery', count: 1 },
+    { date_ymd: '2026-12-12', bot_id: 'gptbot', purpose: 'training', verification_status: 'verified_bot', count: 0 },
+  ]);
+  assert.equal(tiers.groups.search_engine.total, 5);
+  assert.equal(tiers.groups.ai_index.total, 0);
+  assert.equal(tiers.outside_tiers.total, 4);
+  assert.equal(tiers.groups.ai_training.total, 1, '모르는 상태도 총계에는 들어간다');
+  assert.equal(tiers.groups.ai_training.by_bot_status.gptbot.claimed, 1);
+  assert.equal(tiers.headline_metric.value, 0);
+});
+
+test('tiers: 읽기 질의 수는 늘지 않는다 (summary와 같은 행에서 만든다)', async () => {
+  const env = makeEnv();
+  const app = makeApp();
+  const before = dbCalls(env);
+  const read = await jsonOf(await readActivity(app, env, { query: '?days=7' }));
+  assert.ok(read.tiers);
+  assert.equal(env.DB._calls().slice(before).filter((sql) => sql === SQL.sumCountsByDateAndGroup).length, 1);
 });
