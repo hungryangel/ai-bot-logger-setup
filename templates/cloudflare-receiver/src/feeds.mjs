@@ -7,6 +7,10 @@
 //   - googlebot.json은 2026-12-10 현재 301로 /static/crawling/ipranges/common-crawlers.json에 넘긴다(317개).
 //     크롤러 전용 목록이므로 이쪽을 쓴다.
 //   - OpenAI·Perplexity·Naver는 봇별 JSON을 그대로 제공하므로 그것을 쓴다.
+//
+// 네이버 Yeti (2026-12-19 변경): 코드에 박은 36개 스냅샷만 쓰면 as_of + 14일 뒤 Yeti 검증이 통째로
+//   not_checked로 내려간다(구 스냅샷 기준 2026-12-24). 네이버도 공식 JSON을 주므로 다른 피드처럼
+//   6시간 크론이 원격에서 받아 24시간 만료로 갱신한다. 스냅샷은 '원격이 실패했을 때만' 쓰는 대체본이다.
 
 export const FEED_TTL_HOURS = 24;
 
@@ -23,10 +27,12 @@ export const REMOTE_FEEDS = [
   { provider: 'perplexity-perplexity-user', url: 'https://www.perplexity.ai/perplexity-user.json', label: 'Perplexity-User' },
   { provider: 'google-common-crawlers', url: 'https://developers.google.com/static/crawling/ipranges/common-crawlers.json', label: 'Google 크롤러 공통' },
   { provider: 'bing-bingbot', url: 'https://www.bing.com/toolbox/bingbot.json', label: 'bingbot' },
+  { provider: 'naver-yeti', url: 'https://searchadvisor.naver.com/doc/naverbot.json', label: '네이버 Yeti' },
 ];
 
-// 네이버 Yeti 36개 대역 — https://searchadvisor.naver.com/doc/naverbot.json (2026-12-10 확인, 36개 전부).
-// 원격 조회가 실패해도 최소한 이 스냅샷으로 대조할 수 있게 코드에 둔다.
+// 네이버 Yeti 36개 대역 — https://searchadvisor.naver.com/doc/naverbot.json
+// (2026-12-19 원격 응답과 36개 전부·순서까지 일치 확인. 정본의 creationTime은 2024-07-12.)
+// 원격 조회가 실패해도 최소한 이 스냅샷으로 대조할 수 있게 코드에 둔다(대체본).
 export const NAVER_YETI_CIDRS = [
   '110.93.146.32/29', '110.93.150.21/32', '110.93.150.22/31', '110.93.150.24/29',
   '110.93.150.32/27', '110.93.150.64/26', '110.93.150.128/26', '110.93.150.192/28',
@@ -48,13 +54,15 @@ export function staticFeedExpiresAt(asOfYmd, trustHours = STATIC_FEED_TRUST_HOUR
   return new Date(Date.parse(`${asOfYmd}T00:00:00.000Z`) + trustHours * 3600000).toISOString();
 }
 
+// 대체 스냅샷 — 같은 provider가 REMOTE_FEEDS에도 있으면 원격이 정본이고, 이 목록은
+// 원격 갱신이 실패하고 저장된 원격본도 만료됐을 때만 쓰인다. as_of는 '원격 정본과 대조한 날'이다.
 export const STATIC_FEEDS = [
   {
     provider: 'naver-yeti',
     label: '네이버 Yeti',
     cidrs: NAVER_YETI_CIDRS,
     source_url: 'https://searchadvisor.naver.com/doc/naverbot.json',
-    as_of: '2026-12-10',
+    as_of: '2026-12-19',
   },
 ];
 

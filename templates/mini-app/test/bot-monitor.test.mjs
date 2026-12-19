@@ -59,6 +59,7 @@ const RECEIVER_FIXTURES = {
   'perplexity.ai/perplexity-user.json': 'perplexity-perplexity-user.json',
   'common-crawlers.json': 'google-common-crawlers.json',
   'bingbot.json': 'bing-bingbot.json',
+  'naverbot.json': 'naver-yeti.json',
 };
 
 function receiverFixtureFile(name) {

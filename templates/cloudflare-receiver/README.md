@@ -139,11 +139,11 @@ curl "http://127.0.0.1:8787/__scheduled?cron=0+*/6+*+*+*"
 | `perplexity-perplexitybot` · `perplexity-perplexity-user` | perplexity.ai/*.json | 봇별 |
 | `google-common-crawlers` | developers.google.com/static/crawling/ipranges/common-crawlers.json | **`goog.json` 대신 이 목록** — goog.json은 GCP 전체 대역이라 아무 클라우드 서버나 'Googlebot 검증됨'이 된다 |
 | `bing-bingbot` | bing.com/toolbox/bingbot.json | 봇별 |
-| `naver-yeti` | 코드 내 정적 스냅샷(36개) | 원격 실패 시에도 대조 가능 |
+| `naver-yeti` | searchadvisor.naver.com/doc/naverbot.json | 봇별. **원격이 정본**이고, 코드 내 스냅샷(36개)은 원격이 실패하고 저장된 원격본도 만료됐을 때만 쓰는 대체본이다 |
 
-- 원격 조회가 실패하면 **기존 피드를 지우지 않는다.** 24시간이 지나면 읽기 쪽이 `not_checked`로 내린다(추측 금지).
+- 원격 조회가 실패하면 **기존 피드를 지우지 않는다.** 24시간이 지나면 읽기 쪽이 `not_checked`로 내린다(추측 금지). 네이버 Yeti만 예외로, 원격본이 만료되면 신뢰기한 안의 코드 내 스냅샷으로 내려앉는다.
 - 갱신 시각은 `fetched_at`, 만료는 `expires_at`(원격 +24h).
-- **정적 스냅샷도 만료가 있다**: `as_of`(받은 날) + 14일(`STATIC_FEED_TRUST_HOURS`). 크론이 돌아도 이 기한을 늘리지 않는다 — 늘리면 영원히 `fresh`가 되어 오래된 목록으로 '검증됨'을 만들게 된다. 응답의 `feeds[]`에 `source: "static"`과 `as_of`를 함께 내보내 화면이 그 사실을 표시한다.
+- **대체 스냅샷도 만료가 있다**: `as_of`(원격 정본과 대조한 날) + 14일(`STATIC_FEED_TRUST_HOURS`). 크론이 돌아도 이 기한을 늘리지 않는다 — 늘리면 영원히 `fresh`가 되어 오래된 목록으로 '검증됨'을 만들게 된다. 응답의 `feeds[]`에 `source: "static"`과 `as_of`를 함께 내보내 화면이 그 사실을 표시한다.
 
 ## 저장하는 것 / 저장하지 않는 것
 
@@ -189,7 +189,7 @@ curl "http://127.0.0.1:8787/__scheduled?cron=0+*/6+*+*+*"
 ## 크론이 하는 일 (6시간마다)
 
 1. **생존 기록** — 오늘(KST) 날짜에 하트비트를 하나 올린다. 6시간 크론 **칸**(UTC 0·6·12·18시)마다 하나씩 세고, 하루 4칸이 다 찬 날만 '온전히 살아 있던 날' 후보다(같은 시각에 몰아 찍은 호출은 1칸).
-2. **피드 갱신** — 7개 원격 + 1개 정적. 실패는 결과에 남기고 기존 피드를 유지한다.
+2. **피드 갱신** — 원격 8개(네이버 Yeti 포함). 실패는 결과에 남기고 기존 피드를 유지한다. Yeti는 원격이 실패하면 코드 내 스냅샷을 대체본으로 쓴다.
 3. **마감 대사(최근 8일)** — 오늘을 뺀 날짜들을 사이트마다 다시 계산한다(크론이 놓친 날도 다음 실행에서 메워진다). 상태 규칙:
    - 오늘·미래 → `not_closed(day_open)`
    - 버린 줄(오래된/한도 초과)이 있으면 → `partial_missing(stale_rejected·rate_limited)`
@@ -334,7 +334,7 @@ npx wrangler d1 delete velnoc-bot-logger   # DB 삭제 — 되돌릴 수 없다
 | `src/ip.mjs` | IPv4·IPv6 파싱, CIDR 매칭 |
 | `src/crypto.mjs` | SHA-256 상수시간 비교, HMAC, 일별 솔트 행위자 ID |
 | `src/bots.mjs` | 봇 판정 25종(정본 18 + 확장 7) + 참고 1종, 목적 분류 |
-| `src/feeds.mjs` | 피드 정의·파서·Yeti 36개 정적 목록 |
+| `src/feeds.mjs` | 피드 정의·파서·Yeti 36개 대체 스냅샷 |
 | `src/sql.mjs` · `src/store.mjs` | 이름 붙은 SQL 문장과 D1 저장 함수 |
 | `src/ratelimit.mjs` | 공개 읽기 속도 제한 — 아이솔레이트 메모리 고정 윈도 카운터, 클라이언트 키 추출 |
 | `test/` | 회귀 시험 76 + SQLite 파리티 9 + 문서↔코드 계약 10, 픽스처, 메모리 D1 |

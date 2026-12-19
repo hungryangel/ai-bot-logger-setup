@@ -2,7 +2,8 @@
 // 수신기 회귀 시험 — node --test test/receiver.test.mjs
 // 네트워크를 쓰지 않는다: 공식 피드는 test/fixtures에 받아 둔 실제 응답을 fetch 스텁으로 넣는다.
 // (픽스처 출처: 2026-12-10 내려받은 openai.com/*.json, perplexity.ai/*.json,
-//  developers.google.com/static/crawling/ipranges/common-crawlers.json, bing.com/toolbox/bingbot.json)
+//  developers.google.com/static/crawling/ipranges/common-crawlers.json, bing.com/toolbox/bingbot.json.
+//  naver-yeti.json은 2026-12-19 내려받은 searchadvisor.naver.com/doc/naverbot.json)
 
 import test from 'node:test';
 import assert from 'node:assert/strict';
@@ -22,7 +23,7 @@ import { createMemoryD1 } from './helpers/memory-d1.mjs';
 import { kstDate, addDaysYmd, addHours, isoString } from '../src/time.mjs';
 import { parseIp, parseCidr, cidrContains, parseCidrList } from '../src/ip.mjs';
 import { actorHmac } from '../src/crypto.mjs';
-import { parseFeedJson, NAVER_YETI_CIDRS, REMOTE_FEEDS } from '../src/feeds.mjs';
+import { parseFeedJson, NAVER_YETI_CIDRS, REMOTE_FEEDS, STATIC_FEEDS, staticFeedExpiresAt } from '../src/feeds.mjs';
 import { classifyBot } from '../src/bots.mjs';
 import { createRateLimiter, clientKeyOf, groupClientKey } from '../src/ratelimit.mjs';
 import * as bots from '../src/bots.mjs';
@@ -44,7 +45,18 @@ const FIXTURE_FILES = {
   'perplexity.ai/perplexity-user.json': 'perplexity-perplexity-user.json',
   'common-crawlers.json': 'google-common-crawlers.json',
   'bingbot.json': 'bing-bingbot.json',
+  'naverbot.json': 'naver-yeti.json',
 };
+
+const YETI_STATIC = STATIC_FEEDS.find((f) => f.provider === 'naver-yeti');
+const YETI_STATIC_EXPIRES = staticFeedExpiresAt(YETI_STATIC.as_of);
+const YETI_IP = '110.93.150.21';
+const yetiEvent = (at) => makeEvent({
+  ts: new Date(at.getTime() - 60000).toISOString(),
+  ua: 'Mozilla/5.0 (compatible; Yeti/1.1; +https://naver.me/spd)',
+  bot: { claimed: 'Yeti' },
+  ip: YETI_IP,
+});
 
 function fixture(name) {
   return readFileSync(new URL(`./fixtures/${name}`, import.meta.url), 'utf8');
@@ -631,10 +643,11 @@ test('cors: "*"는 허용하지 않고, 토큰 없는 읽기는 PUBLIC_READ_SITE
 // ─────────────────────────────────────────────────────────────
 // 9. 6시간 크론: 피드 갱신·마감 대사·정리
 // ─────────────────────────────────────────────────────────────
-test('cron: 7개 원격 피드를 받아 24시간 만료로 저장하고, Yeti 36개는 정적으로 넣는다', async () => {
+test('cron: 8개 원격 피드(네이버 Yeti 포함)를 받아 24시간 만료로 저장한다', async () => {
   const env = makeEnv();
   const result = await makeApp().scheduled({ cron: '0 */6 * * *' }, env);
   assert.equal(result.ok, true);
+  assert.equal(REMOTE_FEEDS.length, 8);
   assert.equal(result.feeds.refreshed.length, REMOTE_FEEDS.length);
   assert.equal(result.feeds.failed.length, 0);
   const feeds = env.DB._rows('ip_feeds');
@@ -644,12 +657,87 @@ test('cron: 7개 원격 피드를 받아 24시간 만료로 저장하고, Yeti 3
     assert.equal(f.expires_at, isoString(addHours(NOW, 24)));
     assert.ok(JSON.parse(f.cidrs_json).length > 0);
   }
+  // Yeti도 원격 정본이다 — 코드에 박힌 스냅샷은 원격이 성공하면 쓰지 않는다.
   const yeti = feeds.find((f) => f.provider === 'naver-yeti');
   assert.ok(yeti);
-  // 정적 스냅샷도 만료가 있다: 받은 날(as_of) + 14일. 크론이 돌아도 늘어나지 않는다.
-  assert.equal(yeti.expires_at, '2026-12-24T00:00:00.000Z');
+  assert.equal(yeti.source, 'remote');
+  assert.equal(yeti.expires_at, isoString(addHours(NOW, 24)));
   assert.equal(JSON.parse(yeti.cidrs_json).length, 36);
   assert.equal(NAVER_YETI_CIDRS.length, 36);
+  assert.deepEqual(result.feeds.static.map((f) => f.state), ['not_needed']);
+  // 대체 스냅샷은 2026-12-19 받은 원격 정본(픽스처)과 순서까지 같다.
+  assert.deepEqual(parseFeedJson(fixture('naver-yeti.json')), NAVER_YETI_CIDRS);
+});
+
+test('cron: Yeti 원격이 실패하면 정적 스냅샷으로 대체하고, 원격이 돌아오면 다시 원격본을 쓴다', async () => {
+  const env = makeEnv();
+  const down = makeApp({ fetchImpl: feedFetch({ fail: ['naverbot.json'] }) });
+  const first = await down.scheduled({}, env);
+  const failed = first.feeds.failed.find((f) => f.provider === 'naver-yeti');
+  assert.ok(failed, '원격 실패는 숨기지 않는다');
+  assert.equal(failed.kept_existing, false);
+  assert.deepEqual(first.feeds.static.map((f) => f.state), ['written']);
+  let yeti = env.DB._rows('ip_feeds').find((f) => f.provider === 'naver-yeti');
+  assert.equal(yeti.source, 'static');
+  // 정적 스냅샷의 만료는 대조한 날(as_of) + 14일. 크론이 다시 돌아도 늘어나지 않는다.
+  assert.equal(yeti.expires_at, YETI_STATIC_EXPIRES);
+  assert.equal(JSON.parse(yeti.cidrs_json).length, 36);
+  const again = await down.scheduled({}, env);
+  assert.deepEqual(again.feeds.static.map((f) => f.state), ['kept']);
+  assert.equal(env.DB._rows('ip_feeds').find((f) => f.provider === 'naver-yeti').expires_at, YETI_STATIC_EXPIRES);
+  assert.equal((await jsonOf(await post(down, env, yetiEvent(NOW)))).verification_status, 'verified_bot');
+
+  // 원격이 돌아오면 원격본이 정본이 된다.
+  const later = addHours(NOW, 6);
+  const up = makeApp({ now: () => later });
+  const second = await up.scheduled({}, env);
+  assert.equal(second.feeds.failed.length, 0);
+  yeti = env.DB._rows('ip_feeds').find((f) => f.provider === 'naver-yeti');
+  assert.equal(yeti.source, 'remote');
+  assert.equal(yeti.expires_at, isoString(addHours(later, 24)));
+});
+
+test('cron: 원격이 한 번 실패해도 24시간 안의 원격본은 스냅샷으로 덮지 않는다', async () => {
+  const env = makeEnv();
+  await makeApp().scheduled({}, env);
+  const before = env.DB._rows('ip_feeds').find((f) => f.provider === 'naver-yeti');
+  const later = addHours(NOW, 6);
+  const result = await makeApp({ now: () => later, fetchImpl: feedFetch({ fail: ['naverbot.json'] }) }).scheduled({}, env);
+  const after = env.DB._rows('ip_feeds').find((f) => f.provider === 'naver-yeti');
+  assert.equal(after.source, 'remote');
+  assert.equal(after.fetched_at, before.fetched_at);
+  assert.deepEqual(result.feeds.static.map((f) => f.state), ['kept_remote']);
+  assert.equal(result.feeds.failed.find((f) => f.provider === 'naver-yeti').kept_existing, true);
+});
+
+test('cron: 원격본이 만료되고 원격도 계속 실패하면 유효한 스냅샷으로 내려앉는다', async () => {
+  const env = makeEnv();
+  await makeApp().scheduled({}, env);
+  const later = addHours(NOW, 30); // 원격본 24시간 만료 뒤, 스냅샷 신뢰기한 안
+  assert.ok(later.getTime() < Date.parse(YETI_STATIC_EXPIRES));
+  const app = makeApp({ now: () => later, fetchImpl: feedFetch({ fail: ['naverbot.json'] }) });
+  const result = await app.scheduled({}, env);
+  assert.deepEqual(result.feeds.static.map((f) => f.state), ['written']);
+  const yeti = env.DB._rows('ip_feeds').find((f) => f.provider === 'naver-yeti');
+  assert.equal(yeti.source, 'static');
+  assert.equal((await jsonOf(await post(app, env, yetiEvent(later)))).verification_status, 'verified_bot');
+});
+
+test('cron: 코드의 as_of가 바뀌면 저장된 정적 행의 만료도 따라 바뀐다 (만료 연장이 실제로 반영된다)', async () => {
+  // v0.6.1이 넣어 둔 행: 목록은 같고 만료만 구 as_of(2026-12-10) 기준이다.
+  const env = makeEnv();
+  await store.putFeed(env.DB, {
+    provider: 'naver-yeti',
+    cidrs: NAVER_YETI_CIDRS,
+    fetchedAt: '2026-12-10T00:00:00.000Z',
+    expiresAt: '2026-12-24T00:00:00.000Z',
+    source: 'static',
+  });
+  const result = await makeApp({ fetchImpl: feedFetch({ fail: ['naverbot.json'] }) }).scheduled({}, env);
+  assert.deepEqual(result.feeds.static.map((f) => f.state), ['written']);
+  const yeti = env.DB._rows('ip_feeds').find((f) => f.provider === 'naver-yeti');
+  assert.equal(yeti.expires_at, YETI_STATIC_EXPIRES);
+  assert.notEqual(yeti.expires_at, '2026-12-24T00:00:00.000Z');
 });
 
 test('cron: 한 피드가 실패해도 기존 피드를 지우지 않는다', async () => {
@@ -1352,31 +1440,48 @@ test('slug: 깨진 퍼센트 인코딩(%E0)은 500이 아니라 400', async () =
 
 test('feed: 정적 스냅샷도 신뢰기한이 지나면 만료되고 검증이 not_checked로 내려간다', async () => {
   const env = makeEnv();
-  const app = makeApp();
-  await app.scheduled({}, env); // 정적 피드 적재 (as_of 2026-12-10 + 14일)
+  const down = { fetchImpl: feedFetch({ fail: ['naverbot.json'] }) }; // 원격이 계속 실패하는 상황
+  const app = makeApp(down);
+  await app.scheduled({}, env); // 대체 스냅샷 적재 (as_of + 14일)
   const before = await jsonOf(await readActivity(app, env));
   const yeti = before.feeds.find((f) => f.provider === 'naver-yeti');
   assert.equal(yeti.source, 'static');
-  assert.equal(yeti.as_of, '2026-12-10', '정적 피드는 받은 날짜를 숨기지 않는다');
+  assert.equal(yeti.as_of, YETI_STATIC.as_of, '정적 피드는 대조한 날짜를 숨기지 않는다');
   assert.equal(yeti.state, 'fresh');
 
-  // 신뢰기한(14일)을 넘긴 시점
-  const later = new Date(Date.parse('2026-12-25T03:00:00.000Z'));
-  const laterApp = makeApp({ now: () => later });
+  // 신뢰기한(14일)을 넘긴 시점 — 크론이 돌아도 스냅샷 만료는 늘어나지 않는다.
+  const later = new Date(Date.parse(YETI_STATIC_EXPIRES) + 27 * 3600000);
+  const laterApp = makeApp({ now: () => later, ...down });
+  await laterApp.scheduled({}, env);
   const after = await jsonOf(await readActivity(laterApp, env, { query: '?days=1' }));
   const yetiLater = after.feeds.find((f) => f.provider === 'naver-yeti');
   assert.equal(yetiLater.state, 'expired');
   assert.equal(after.feed_status, 'stale_not_checked');
 
-  const res = await post(
-    laterApp,
-    env,
-    makeEvent({ ts: new Date(later.getTime() - 60000).toISOString(), ua: 'Mozilla/5.0 (compatible; Yeti/1.1)', bot: { claimed: 'Yeti' }, ip: '110.93.150.21' }),
-  );
-  const body = await jsonOf(res);
+  const body = await jsonOf(await post(laterApp, env, yetiEvent(later)));
   assert.equal(body.bot_id, 'naver_yeti');
   assert.equal(body.purpose, 'search_engine');
   assert.equal(body.verification_status, 'not_checked', '만료된 스냅샷으로 verified라고 하지 않는다');
+});
+
+test('feed: 구 스냅샷 만료일(2026-12-24)을 지나도 원격 갱신이 살아 있으면 Yeti 검증이 유지된다 (시간 이동)', async () => {
+  // v0.6.1은 Yeti를 정적 스냅샷으로만 대조해 2026-12-24 00:00Z에 Yeti 전체가 not_checked로 내려갔다.
+  const env = makeEnv();
+  await makeApp().scheduled({}, env);
+  for (const at of ['2026-12-24T03:00:00.000Z', '2026-12-31T03:00:00.000Z', '2027-02-01T03:00:00.000Z']) {
+    const later = new Date(Date.parse(at));
+    const app = makeApp({ now: () => later });
+    const result = await app.scheduled({}, env);
+    assert.equal(result.feeds.failed.length, 0);
+    const read = await jsonOf(await readActivity(app, env, { query: '?days=1' }));
+    const yeti = read.feeds.find((f) => f.provider === 'naver-yeti');
+    assert.equal(yeti.state, 'fresh', `${at}에도 Yeti 피드는 fresh`);
+    assert.equal(yeti.source, 'remote');
+    assert.equal(yeti.as_of, null, '원격본에는 스냅샷 날짜를 붙이지 않는다');
+    assert.equal(read.feed_status, 'fresh');
+    const body = await jsonOf(await post(app, env, yetiEvent(later)));
+    assert.equal(body.verification_status, 'verified_bot', `${at}에도 Yeti 공식 대역은 verified_bot`);
+  }
 });
 
 test('ipv6: 한도 키는 /64로 묶는다 (주소만 바꿔 한도를 우회하지 못한다)', () => {

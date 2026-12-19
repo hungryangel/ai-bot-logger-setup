@@ -70,6 +70,7 @@ function feedFetch() {
     'perplexity-user.json': 'perplexity-perplexity-user.json',
     'common-crawlers.json': 'google-common-crawlers.json',
     'bingbot.json': 'bing-bingbot.json',
+    'naverbot.json': 'naver-yeti.json',
   };
   return async (url) => {
     const target = String(url);

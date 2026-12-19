@@ -807,13 +807,35 @@ async function refreshFeeds(env, nowDate, fetchImpl, log) {
     }
   }
 
+  // 정적 스냅샷은 대체본이다 — 원격이 이번에 성공했거나 저장된 원격본이 아직 유효하면 건드리지 않는다.
+  const refreshedProviders = new Set(refreshed.map((f) => f.provider));
+  const nowMs = nowDate.getTime();
   for (const feed of STATIC_FEEDS) {
+    const base = { provider: feed.provider, prefixes: feed.cidrs.length, source: 'static', as_of: feed.as_of };
+    if (refreshedProviders.has(feed.provider)) {
+      staticFeeds.push({ ...base, state: 'not_needed' });
+      continue;
+    }
     const have = existing.get(feed.provider);
-    const sameList = have && have.cidrs_json === JSON.stringify(feed.cidrs);
-    // 정적 스냅샷의 만료는 '받은 날(as_of) + 신뢰기한'이다. 크론이 돌아도 늘리지 않는다.
-    const expiresAt = typeof staticFeedExpiresAt === 'function' ? staticFeedExpiresAt(feed.as_of) : null;
-    if (sameList && have.expires_at) {
-      staticFeeds.push({ provider: feed.provider, prefixes: feed.cidrs.length, source: 'static', as_of: feed.as_of, state: 'kept' });
+    const haveExpiresMs = have && have.expires_at ? Date.parse(have.expires_at) : NaN;
+    const haveFresh = Number.isFinite(haveExpiresMs) && haveExpiresMs > nowMs;
+    // 정적 스냅샷의 만료는 '대조한 날(as_of) + 신뢰기한'이다. 크론이 돌아도 늘리지 않는다.
+    const expiresAt = staticFeedExpiresAt(feed.as_of);
+    const snapshotFresh = Boolean(expiresAt) && Date.parse(expiresAt) > nowMs;
+    if (have && have.source === 'remote' && haveFresh) {
+      // 원격이 이번엔 실패했지만 직전에 받은 원격본이 24시간 안이다 — 그쪽이 더 새 정본이다.
+      staticFeeds.push({ ...base, state: 'kept_remote' });
+      continue;
+    }
+    const sameSnapshot = have && have.source === 'static'
+      && have.cidrs_json === JSON.stringify(feed.cidrs) && have.expires_at === expiresAt;
+    if (sameSnapshot) {
+      staticFeeds.push({ ...base, state: 'kept' });
+      continue;
+    }
+    if (have && have.source === 'remote' && !snapshotFresh) {
+      // 원격본도 스냅샷도 만료 — 덮어써도 검증에 쓸 수 없으니 받은 시각 기록을 남겨 둔다.
+      staticFeeds.push({ ...base, state: 'expired_not_written' });
       continue;
     }
     try {
@@ -824,7 +846,7 @@ async function refreshFeeds(env, nowDate, fetchImpl, log) {
         expiresAt,
         source: 'static',
       });
-      staticFeeds.push({ provider: feed.provider, prefixes: feed.cidrs.length, source: 'static', as_of: feed.as_of, state: 'written' });
+      staticFeeds.push({ ...base, state: 'written' });
     } catch (err) {
       failed.push({ provider: feed.provider, error: String((err && err.message) || err).slice(0, 120), kept_existing: Boolean(have) });
     }
