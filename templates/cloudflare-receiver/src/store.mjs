@@ -110,8 +110,29 @@ export async function distinctSitesOnDate(db, dateYmd) {
   return results.map((r) => r.site_slug);
 }
 
+/** 신호 장부 표가 있는가 — 없으면 false(던지지 않는다). */
+export async function signalLedgerOk(db) {
+  try {
+    await db.prepare(SQL.pingSignals).first();
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+/** 신호 이름표 하나에 +1. 표가 없으면 던진다 — 부르는 쪽이 삼킨다(수집을 막지 않는다). */
+export async function bumpSignal(db, { dateYmd, siteSlug, signal }) {
+  await db.prepare(SQL.bumpSignal).bind(dateYmd, siteSlug, signal).run();
+}
+
+/** 기간의 신호별 합계. */
+export async function sumSignals(db, siteSlug, fromYmd, toYmd) {
+  const { results = [] } = await db.prepare(SQL.sumSignals).bind(siteSlug, fromYmd, toYmd).all();
+  return results.map((r) => ({ signal: String(r.signal), count: Number(r.count) || 0 }));
+}
+
 export async function pruneBefore(db, cutoffYmd, expiredFeedBeforeIso) {
-  const out = { counts: 0, reconcile: 0, actors: 0, heartbeats: 0, heartbeat_slots: 0, feeds: 0 };
+  const out = { counts: 0, reconcile: 0, actors: 0, heartbeats: 0, heartbeat_slots: 0, feeds: 0, signals: 0 };
   const res = [];
   res.push(await db.prepare(SQL.deleteCountsBefore).bind(cutoffYmd).run());
   res.push(await db.prepare(SQL.deleteReconcileBefore).bind(cutoffYmd).run());
@@ -125,5 +146,12 @@ export async function pruneBefore(db, cutoffYmd, expiredFeedBeforeIso) {
   out.heartbeats = res[3]?.meta?.changes ?? 0;
   out.heartbeat_slots = res[4]?.meta?.changes ?? 0;
   out.feeds = res[5]?.meta?.changes ?? 0;
+  // 신호 장부는 곁장부다 — 표가 없는 DB에서도 위 정리는 끝까지 돈다.
+  try {
+    const signals = await db.prepare(SQL.deleteSignalsBefore).bind(cutoffYmd).run();
+    out.signals = signals?.meta?.changes ?? 0;
+  } catch {
+    out.signals = null;
+  }
   return out;
 }

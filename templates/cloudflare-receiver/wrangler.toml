@@ -35,3 +35,7 @@ database_id = "REPLACE_WITH_D1_DATABASE_ID"
 #                                           # 토큰 조회는 세지 않는다. "0"/"off"면 끔
 # PUBLIC_READ_CACHE_SECONDS = "60"          # 허용된 무인증 200만 데이터센터 내부 캐시. "0"/"off"면 끔
 # EXPECTED_CRON_BEATS_PER_DAY = "4"          # 6시간 크론이 하루에 도는 횟수 — 그날 마감(complete)의 근거
+# SIGNAL_LEDGER = "on"                      # 신호 장부(곁장부) — AI 선언 파일 호출·서명 헤더 감지·not_checked 사유.
+#                                           # 기본 켜짐. "off"면 쓰지도 읽지도 않는다(조회 4질의). 봇 집계·마감과는 무관
+# POPPY_SIGNALS = "off"                     # Poppy-Session 헤더 감지 집계. 기본 꺼짐. 수집기 쪽 스위치와 둘 다 켜야 센다.
+#                                           # 헤더가 있었다는 사실만 세고 서명은 검증하지 않는다. 공개 읽기에는 내보내지 않는다

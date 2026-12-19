@@ -107,15 +107,72 @@ function read(app, env, query = '') {
   );
 }
 
-test('sqlite: schema.sql이 그대로 적용되고 여섯 표가 생긴다', { skip }, async () => {
+test('sqlite: schema.sql이 그대로 적용되고 일곱 표가 생긴다', { skip }, async () => {
   const env = await sqliteEnv();
   const tables = env.DB._raw()
     .prepare("SELECT name FROM sqlite_master WHERE type='table' ORDER BY name")
     .all()
     .map((r) => r.name);
-  for (const t of ['bot_daily_counts', 'ip_feeds', 'rate_actors', 'reconcile_daily', 'receiver_heartbeats', 'receiver_heartbeat_slots']) {
+  for (const t of ['bot_daily_counts', 'ip_feeds', 'rate_actors', 'reconcile_daily', 'receiver_heartbeats', 'receiver_heartbeat_slots', 'signal_daily_counts']) {
     assert.ok(tables.includes(t), `${t} 표가 없다`);
   }
+  assert.equal(tables.length, 7);
+});
+
+test('sqlite: 신호 장부가 실제 엔진에서 누적·합산·정리된다', { skip }, async () => {
+  const env = await sqliteEnv();
+  const app = createApp({ now: () => NOW, fetchImpl: feedFetch() });
+  const chrome = 'Mozilla/5.0 (Macintosh) AppleWebKit/537.36 Chrome/131.0.0.0 Safari/537.36';
+  await post(app, env, makeEvent({ path: '/llms.txt', signals: { v: 1 } }));
+  await post(app, env, makeEvent({ path: '/llms.txt?x=1', signals: { v: 1 } }));
+  const only = await post(app, env, makeEvent({ ua: chrome, bot: { claimed: '' }, path: '/', signals: { v: 1, web_bot_auth: true, signature_agent: 'https://chatgpt.com' } }));
+  assert.equal((await only.json()).signal_only, true);
+  const rows = env.DB._raw().prepare('SELECT signal, count FROM signal_daily_counts ORDER BY signal').all();
+  assert.deepEqual(rows.map((r) => [r.signal, Number(r.count)]), [
+    ['ai_manifest_fetch:llms_txt:declared_bot', 2],
+    ['collector_signals:v1', 1],
+    ['verification_incomplete:feed_unavailable', 2],
+    ['web_bot_auth_seen:undeclared_ua:chatgpt', 1],
+  ]);
+  assert.equal(Number(env.DB._raw().prepare('SELECT COUNT(*) AS n FROM bot_daily_counts').get().n), 1, '신호만 온 요청은 봇 집계에 행을 만들지 않는다');
+  const body = await (await read(app, env)).json();
+  assert.equal(body.signals.ledger, 'ok');
+  assert.equal(body.signals.ai_manifest_fetch.total, 2);
+  assert.equal(body.signals.web_bot_auth_seen.total, 1);
+  assert.equal(body.verification_incomplete.by_reason.feed_unavailable, 2);
+
+  await store.bumpSignal(env.DB, { dateYmd: addDaysYmd(TODAY, -93), siteSlug: 'example-com', signal: 'ai_manifest_fetch:llms_txt:declared_bot' });
+  const pruned = await store.pruneBefore(env.DB, addDaysYmd(TODAY, -92), isoString(addHours(NOW, -168)));
+  assert.equal(pruned.signals, 1);
+});
+
+test('sqlite: 신호 장부 표가 없는 DB에서도 수집 202·조회 200이고 health가 missing을 알린다', { skip }, async () => {
+  const env = await sqliteEnv();
+  env.DB._raw().exec('DROP TABLE signal_daily_counts'); // v0.6 스키마로 만든 DB
+  const app = createApp({ now: () => NOW, fetchImpl: feedFetch() });
+  const res = await post(app, env, makeEvent({ path: '/llms.txt', signals: { v: 1 } }));
+  assert.equal(res.status, 202);
+  const ingest = await res.json();
+  assert.equal(ingest.counted, true);
+  assert.equal(ingest.signals.ledger, 'unavailable');
+  const readRes = await read(app, env);
+  assert.equal(readRes.status, 200);
+  const body = await readRes.json();
+  assert.equal(body.summary.training.total, 1);
+  assert.equal(body.signals.ledger, 'unavailable');
+  assert.equal(body.signals.ai_manifest_fetch.enabled, false);
+  const health = await (await app.fetch(new Request('https://logger.example.com/health'), env)).json();
+  assert.equal(health.ok, true);
+  assert.equal(health.schema.signal_ledger, 'missing');
+  const cron = await app.scheduled({}, env);
+  assert.equal(cron.ok, true);
+  assert.equal(cron.pruned.signals, null);
+
+  // schema.sql을 다시 적용하면(IF NOT EXISTS) 장부가 생기고 기존 집계는 그대로다.
+  env.DB._raw().exec(readFileSync(SCHEMA, 'utf8'));
+  const again = await (await post(app, env, makeEvent({ path: '/llms.txt', signals: { v: 1 } }))).json();
+  assert.equal(again.signals.ledger, 'ok');
+  assert.equal(Number(env.DB._raw().prepare('SELECT SUM(count) AS n FROM bot_daily_counts').get().n), 2);
 });
 
 test('sqlite: 같은 봇·같은 상태는 한 행으로 누적된다(ON CONFLICT … DO UPDATE)', { skip }, async () => {

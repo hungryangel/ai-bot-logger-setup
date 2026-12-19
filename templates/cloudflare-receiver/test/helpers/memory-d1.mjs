@@ -8,9 +8,14 @@
 
 import { SQL } from '../../src/sql.mjs';
 
-const TABLES = ['bot_daily_counts', 'reconcile_daily', 'ip_feeds', 'rate_actors', 'receiver_heartbeats', 'receiver_heartbeat_slots'];
+const TABLES = ['bot_daily_counts', 'reconcile_daily', 'ip_feeds', 'rate_actors', 'receiver_heartbeats', 'receiver_heartbeat_slots', 'signal_daily_counts'];
+const SIGNAL_SQL = new Set([SQL.pingSignals, SQL.bumpSignal, SQL.sumSignals, SQL.deleteSignalsBefore]);
 
-export function createMemoryD1() {
+/**
+ * @param {{ withoutSignalLedger?: boolean }} options
+ *   withoutSignalLedger — v0.6에서 만든 DB(신호 장부 표가 없음)를 흉내 낸다. 신호 문장만 던진다.
+ */
+export function createMemoryD1({ withoutSignalLedger = false } = {}) {
   const tables = Object.fromEntries(TABLES.map((t) => [t, new Map()]));
   const calls = [];
   // 문장 하나의 '다음 한 번' 실행 전/후에 끼어들 훅 — 두 조회 사이에 수집이 들어오는 경합을
@@ -26,9 +31,40 @@ export function createMemoryD1() {
   const key = (...parts) => parts.join('\u0000');
 
   function execute(sql, args) {
+    if (withoutSignalLedger && SIGNAL_SQL.has(sql)) {
+      throw new Error('D1_ERROR: no such table: signal_daily_counts: SQLITE_ERROR');
+    }
     switch (sql) {
       case SQL.ping:
         return [{ ok: 1 }];
+
+      case SQL.pingSignals:
+        return tables.signal_daily_counts.size ? [{ ok: 1 }] : [];
+
+      case SQL.bumpSignal: {
+        const [date_ymd, site_slug, signal] = args;
+        const k = key(date_ymd, site_slug, signal);
+        const row = tables.signal_daily_counts.get(k);
+        if (row) row.count += 1;
+        else tables.signal_daily_counts.set(k, { date_ymd, site_slug, signal, count: 1 });
+        return { changes: 1 };
+      }
+
+      case SQL.sumSignals: {
+        const [site_slug, from, to] = args;
+        const out = new Map();
+        for (const r of tables.signal_daily_counts.values()) {
+          if (r.site_slug !== site_slug || r.date_ymd < from || r.date_ymd > to) continue;
+          out.set(r.signal, (out.get(r.signal) || 0) + r.count);
+        }
+        return [...out.entries()].sort((a, b) => a[0].localeCompare(b[0])).map(([signal, count]) => ({ signal, count }));
+      }
+
+      case SQL.deleteSignalsBefore: {
+        let changes = 0;
+        for (const [k, r] of tables.signal_daily_counts) if (r.date_ymd < args[0]) { tables.signal_daily_counts.delete(k); changes++; }
+        return { changes };
+      }
 
       case SQL.upsertCount: {
         const [date_ymd, site_slug, bot_id, purpose, verification_status] = args;

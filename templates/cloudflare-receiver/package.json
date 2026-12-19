@@ -1,6 +1,6 @@
 {
   "name": "velnoc-bot-logger-receiver",
-  "version": "1.0.1",
+  "version": "1.1.0",
   "private": true,
   "type": "module",
   "description": "AI 봇 출입 수신기 — Cloudflare Workers + D1. 24시간 도는 무료 수신기·DB·6시간 크론.",

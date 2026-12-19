@@ -31,6 +31,7 @@ import { createRateLimiter, clientKeyOf, groupClientKey } from '../src/ratelimit
 import * as bots from '../src/bots.mjs';
 import * as store from '../src/store.mjs';
 import { SQL } from '../src/sql.mjs';
+import { manifestOf, poppyVersionState, deriveSignals, shapeSignals, AI_MANIFESTS } from '../src/signals.mjs';
 
 const NOW = new Date('2026-12-10T03:00:00.000Z'); // 2026-12-10 12:00 KST
 const TODAY = kstDate(NOW); // 2026-12-10
@@ -159,7 +160,7 @@ test('health: 인증 없이 200, 버전만 있고 시크릿은 없다', async ()
   assert.equal(res.status, 200);
   const body = await jsonOf(res);
   assert.equal(body.ok, true);
-  assert.equal(body.version, '1.0.1');
+  assert.equal(body.version, '1.1.0');
   assert.equal(body.db, 'ok');
   const text = JSON.stringify(body);
   assert.ok(!text.includes(SECRET), 'health 응답에 수집 시크릿이 있으면 안 된다');
@@ -1380,15 +1381,27 @@ test('reconcile: 조회 중 첫 수집이 끼어들어도 complete와 확정 0�
   }
 });
 
-test('read: 읽기 1회는 D1 4질의다 (집계·대사·하트비트·피드 — 집계는 한 번)', async () => {
-  // 집계를 summary용과 일별 증거용으로 나누면 5질의가 되고, 그 사이에 경합이 생긴다.
+test('read: 읽기 1회는 D1 5질의다 (집계·대사·하트비트·피드·신호 — 집계는 한 번)', async () => {
+  // 집계를 summary용과 일별 증거용으로 나누면 질의가 하나 늘고, 그 사이에 경합이 생긴다.
   // 질의 수 자체를 고정해 두 번째 집계 조회가 다시 들어오지 못하게 한다(rc3 P0).
+  // v0.7: 신호 장부 조회 1회가 더해졌다(곁장부 — 집계·마감과 섞이지 않는다).
   const env = makeEnv();
   const app = makeApp();
   const callsBefore = dbCalls(env);
   const res = await readActivity(app, env, { query: '?days=7' });
   assert.equal(res.status, 200);
-  assert.equal(dbCalls(env) - callsBefore, 4, 'Bearer 읽기(캐시 없음)는 집계·대사·하트비트·피드 4질의');
+  const made = env.DB._calls().slice(callsBefore);
+  assert.equal(made.length, 5, 'Bearer 읽기(캐시 없음)는 집계·대사·하트비트·피드·신호 5질의');
+  assert.equal(made.filter((sql) => sql === SQL.sumCountsByDateAndGroup).length, 1, '집계 조회는 한 번');
+  assert.equal(made.filter((sql) => sql === SQL.sumSignals).length, 1);
+
+  // 신호 장부를 끄면 예전과 같은 4질의다.
+  const offEnv = makeEnv({ SIGNAL_LEDGER: 'off' });
+  const offBefore = dbCalls(offEnv);
+  const off = await jsonOf(await readActivity(makeApp(), offEnv, { query: '?days=7' }));
+  assert.equal(dbCalls(offEnv) - offBefore, 4);
+  assert.equal(off.signals.ledger, 'off');
+  assert.deepEqual(off.signals.ai_manifest_fetch, { enabled: false, reason: 'ledger_off' });
 });
 
 test('reconcile: 같은 이벤트를 두 번 보내면 지금은 2건으로 센다 (이벤트 ID는 v1.0 과제)', async () => {
@@ -1835,4 +1848,341 @@ test('tiers: 읽기 질의 수는 늘지 않는다 (summary와 같은 행에서 
   const read = await jsonOf(await readActivity(app, env, { query: '?days=7' }));
   assert.ok(read.tiers);
   assert.equal(env.DB._calls().slice(before).filter((sql) => sql === SQL.sumCountsByDateAndGroup).length, 1);
+});
+
+// ─────────────────────────────────────────────────────────────
+// 16. v0.7 신호 장부 — 봇 합계·일 마감과 분리된 곁장부
+// ─────────────────────────────────────────────────────────────
+const CHROME_UA = 'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36';
+const signalRows = (env) => Object.fromEntries(env.DB._rows('signal_daily_counts').map((r) => [r.signal, r.count]));
+
+test('manifestOf: 사이트 루트의 AI 선언 파일만 인정하고 쿼리는 잘라 낸다', () => {
+  assert.equal(manifestOf('/llms.txt'), 'llms_txt');
+  assert.equal(manifestOf('/LLMS.txt'), 'llms_txt');
+  assert.equal(manifestOf('/llms.txt?utm_source=chat&token=abc'), 'llms_txt');
+  assert.equal(manifestOf('/llms-full.txt#top'), 'llms_full_txt');
+  assert.equal(manifestOf('/.well-known/poppy.json'), 'poppy_json');
+  assert.equal(manifestOf('/.well-known/agent-card.json'), 'agent_card_json');
+  assert.equal(manifestOf('/docs/llms.txt'), null, '하위 경로는 보지 않는다');
+  assert.equal(manifestOf('/llms.txt/'), null);
+  assert.equal(manifestOf('/robots.txt'), null);
+  assert.equal(manifestOf(undefined), null);
+  assert.equal(manifestOf(`/${'a'.repeat(200)}`), null);
+  assert.equal(AI_MANIFESTS.length, 6);
+});
+
+test('ai_manifest_fetch: 봇이 llms.txt를 읽으면 봇 집계는 그대로 1건, 신호 장부에 따로 1건', async () => {
+  const env = makeEnv();
+  const app = makeApp();
+  const body = await judged(app, env, { path: '/llms.txt' });
+  assert.equal(body.counted, true);
+  assert.equal(body.bot_id, 'gptbot');
+  assert.deepEqual(body.signals.recorded, ['ai_manifest_fetch']);
+  assert.equal(env.DB._rows('bot_daily_counts').length, 1);
+  assert.equal(signalRows(env)['ai_manifest_fetch:llms_txt:declared_bot'], 1);
+});
+
+test('ai_manifest_fetch: 봇 UA가 아닌 요청이 선언 파일을 읽으면 신호만 세고 봇으로 세지 않는다', async () => {
+  const env = makeEnv();
+  const app = makeApp();
+  const res = await post(app, env, makeEvent({
+    ua: CHROME_UA, bot: { claimed: '' }, path: '/.well-known/poppy.json?session=secret-value', signals: { v: 1 },
+  }));
+  assert.equal(res.status, 202);
+  const body = await jsonOf(res);
+  assert.equal(body.signal_only, true);
+  assert.equal(body.counted, false);
+  assert.equal(body.stored, false);
+  assert.equal(body.bot_id, undefined);
+  assert.equal(env.DB._count('bot_daily_counts'), 0, '미등록 봇으로 세지 않는다');
+  assert.equal(signalRows(env)['ai_manifest_fetch:poppy_json:undeclared_ua'], 1);
+  const dump = env.DB._stringDump();
+  for (const raw of ['secret-value', 'poppy.json', 'Chrome/131', '20.171.206.14']) {
+    assert.ok(!dump.includes(raw), `저장소에 '${raw}'가 남았다`);
+  }
+
+  const read = await jsonOf(await readActivity(app, env));
+  assert.equal(read.summary.unknown.total, 0);
+  assert.ok(read.reconcile.every((r) => r.site_collection_evidence === false), '신호는 그날의 수집 증거가 아니다');
+  const m = read.signals.ai_manifest_fetch;
+  assert.equal(m.enabled, true);
+  assert.equal(m.total, 1);
+  assert.equal(m.scope, 'all_requests');
+  assert.equal(m.by_manifest.poppy_json, 1);
+  assert.deepEqual(m.by_requester, { declared_bot: 0, undeclared_ua: 1 });
+  assert.equal(read.signals.separate_from_bot_totals, true);
+});
+
+test('web_bot_auth_seen: 서명 헤더가 있었다는 사실만 세고, 헤더 값은 저장하지 않는다', async () => {
+  const env = makeEnv();
+  const app = makeApp();
+  const send = (signals, ua = CHROME_UA) => post(app, env, makeEvent({ ua, bot: { claimed: '' }, path: '/', signals }));
+  const first = await jsonOf(await send({ v: 1, web_bot_auth: true, signature_agent: '"https://chatgpt.com"' }));
+  assert.equal(first.signal_only, true);
+  assert.deepEqual(first.signals.recorded, ['web_bot_auth_seen']);
+  await send({ v: 1, web_bot_auth: true, signature_agent: 'https://agent.evil.example/keys' });
+  await send({ v: 1, web_bot_auth: true });
+  await send({ v: 1, web_bot_auth: 'yes' }); // true가 아니면 세지 않는다
+  // 봇 UA + 서명 헤더: 봇 집계에도 1건, 신호에도 1건
+  const bot = await jsonOf(await send({ v: 1, web_bot_auth: true, signature_agent: 'chatgpt.com' }, 'Mozilla/5.0 (compatible; ChatGPT-User/1.0; +https://openai.com/bot)'));
+  assert.equal(bot.counted, true);
+
+  const rows = signalRows(env);
+  assert.equal(rows['web_bot_auth_seen:undeclared_ua:chatgpt'], 1);
+  assert.equal(rows['web_bot_auth_seen:undeclared_ua:other'], 1);
+  assert.equal(rows['web_bot_auth_seen:undeclared_ua:none'], 1);
+  assert.equal(rows['web_bot_auth_seen:declared_bot:chatgpt'], 1);
+  const dump = env.DB._stringDump();
+  for (const raw of ['chatgpt.com', 'evil.example', 'https://', '/keys']) {
+    assert.ok(!dump.includes(raw), `저장소에 헤더 값 '${raw}'가 남았다`);
+  }
+  // 봇 UA가 아닌 네 번째 요청(web_bot_auth: 'yes')은 신호가 없으므로 예전처럼 미등록으로 센다.
+  assert.equal(env.DB._rows('bot_daily_counts').filter((r) => r.bot_id === 'unknown').length, 1);
+
+  const read = await jsonOf(await readActivity(app, env));
+  const w = read.signals.web_bot_auth_seen;
+  assert.equal(w.enabled, true);
+  assert.equal(w.observable, true);
+  assert.equal(w.total, 4);
+  assert.deepEqual(w.by_requester, { declared_bot: 1, undeclared_ua: 3 });
+  assert.deepEqual(w.by_signature_agent, { chatgpt: 2, other: 1, none: 1 });
+  assert.equal(w.verified, false, '서명 검증은 하지 않는다');
+});
+
+test('signals: 예전 수집기(신호를 보내지 않음)에서는 0이 아니라 관측 불가로 답한다', async () => {
+  const env = makeEnv();
+  const app = makeApp();
+  await post(app, env, makeEvent({ path: '/llms.txt' })); // signals 객체 없음 = v0.6 수집기
+  const read = await jsonOf(await readActivity(app, env));
+  assert.equal(read.signals.collector_reports_signals, false);
+  const m = read.signals.ai_manifest_fetch;
+  assert.equal(m.scope, 'declared_bots_only');
+  assert.equal(m.total, 1);
+  assert.deepEqual(m.by_requester, { declared_bot: 1, undeclared_ua: null });
+  const w = read.signals.web_bot_auth_seen;
+  assert.equal(w.observable, false);
+  assert.equal(w.total, null);
+  assert.equal(w.by_requester, null);
+});
+
+test('signals: 수집기 능력 표시는 아이솔레이트마다 하루·사이트에 한 번만 적는다', async () => {
+  const env = makeEnv();
+  const app = makeApp();
+  await app.scheduled({}, env); // 피드를 채워 verified_bot이 되게 한다(사유 기록이 섞이지 않게)
+  for (let i = 0; i < 4; i += 1) await post(app, env, makeEvent({ signals: { v: 1 } }));
+  assert.equal(signalRows(env)['collector_signals:v1'], 1);
+  assert.equal(env.DB._calls().filter((sql) => sql === SQL.bumpSignal).length, 1, '쓰기도 한 번');
+  assert.equal(env.DB._rows('bot_daily_counts')[0].count, 4);
+});
+
+test('poppy_header_seen: 기본은 꺼짐 — 세지 않고, 0이 아니라 enabled:false로 답한다', async () => {
+  const env = makeEnv();
+  const app = makeApp();
+  const body = await jsonOf(await post(app, env, makeEvent({
+    ua: CHROME_UA, bot: { claimed: '' }, path: '/',
+    signals: { v: 1, poppy_observe: true, poppy: { session: true, version: '1.0', channel: 'web' } },
+  })));
+  assert.equal(body.signal_only, true, 'Poppy 헤더만 실어 온 요청도 미등록 봇으로 세지 않는다');
+  assert.deepEqual(body.signals.recorded, []);
+  assert.equal(env.DB._count('bot_daily_counts'), 0);
+  assert.equal(Object.keys(signalRows(env)).some((k) => k.startsWith('poppy')), false);
+  assert.equal(signalRows(env)['collector_signals:poppy'], undefined);
+  const read = await jsonOf(await readActivity(app, env));
+  assert.deepEqual(read.signals.poppy_header_seen, { enabled: false, reason: 'poppy_signals_off' });
+  const health = await jsonOf(await get(app, env, '/health'));
+  assert.equal(health.signals.poppy_header_seen, 'off');
+});
+
+test('poppy_header_seen: 수신기와 수집기가 둘 다 켰을 때만 세고, 헤더 감지·미검증까지만 말한다', async () => {
+  const env = makeEnv({ POPPY_SIGNALS: 'on', PUBLIC_READ_SITES: 'example-com' });
+  const app = makeApp();
+  const send = (poppy, extra = {}) => post(app, env, makeEvent({
+    ua: CHROME_UA, bot: { claimed: '' }, path: '/', signals: { v: 1, ...extra, poppy },
+  }));
+
+  // 수집기가 관측을 켰다고 알리기 전 — 0이 아니라 미측정
+  let read = await jsonOf(await readActivity(app, env));
+  assert.equal(read.signals.poppy_header_seen.enabled, true);
+  assert.equal(read.signals.poppy_header_seen.collector_opted_in, false);
+  assert.equal(read.signals.poppy_header_seen.session_seen, null);
+
+  const on = { poppy_observe: true };
+  await send({ session: true, version: '1.0', channel: 'web' }, on);
+  await send({ session: true, version: '1.4', channel: 'api', extensions: true }, on);
+  await send({ session: true, version: '2.0', channel: 'mcp' }, on);
+  await send({ session: true, channel: 'web' }, on); // 버전 누락
+  await send({ session: true, version: 'one', channel: 'nope' }, on); // 형식 오류·모르는 채널은 web
+  await send({ session: false, version: '1.0' }, on); // 버전 단독(진단용)
+  await send({ session: 'eyJhbGciOiJFUzI1NiJ9.payload.sig', version: '1.0' }, on); // 토큰 원문을 보낸 잘못된 수집기
+
+  const rows = signalRows(env);
+  assert.equal(rows['poppy_header_seen:web:session:v_compatible:no_ext'], 1);
+  assert.equal(rows['poppy_header_seen:api:session:v_compatible:ext'], 1);
+  assert.equal(rows['poppy_header_seen:mcp:session:v_incompatible:no_ext'], 1);
+  assert.equal(rows['poppy_header_seen:web:session:v_missing:no_ext'], 1);
+  assert.equal(rows['poppy_header_seen:web:session:v_malformed:no_ext'], 1);
+  assert.equal(rows['poppy_header_seen:web:no_session:v_compatible:no_ext'], 2, '토큰 원문은 session으로 세지 않는다');
+  assert.ok(!env.DB._stringDump().includes('eyJ'), 'JWT 원문을 저장하지 않는다');
+  assert.equal(env.DB._count('bot_daily_counts'), 0);
+
+  read = await jsonOf(await readActivity(app, env));
+  const p = read.signals.poppy_header_seen;
+  assert.equal(p.collector_opted_in, true);
+  assert.equal(p.state, 'poppy_unverified');
+  assert.equal(p.session_seen, 5);
+  assert.equal(p.version_only, 2);
+  assert.deepEqual(p.by_channel, { web: 5, api: 1, mcp: 1 });
+  assert.deepEqual(p.version, { compatible: 4, missing: 1, incompatible: 1, malformed: 1 });
+  assert.equal(p.extensions_seen, 1);
+  assert.equal(p.denominator, null);
+  assert.equal(p.rate, null, '관측 대상 수를 세지 않으므로 비율은 내지 않는다');
+  assert.ok(!JSON.stringify(read).includes('poppy_signed'));
+
+  // 공개 읽기에는 Poppy 관측값을 내보내지 않는다.
+  const pub = await jsonOf(await readActivity(app, env, { token: null }));
+  assert.deepEqual(pub.signals.poppy_header_seen, { enabled: true, exposed: false });
+  assert.equal(pub.signals.ai_manifest_fetch.enabled, true);
+
+  assert.equal(poppyVersionState('1.0'), 'v_compatible');
+  assert.equal(poppyVersionState('0.9'), 'v_incompatible');
+  assert.equal(poppyVersionState(' 1.2 '), 'v_compatible');
+  assert.equal(poppyVersionState('1'), 'v_malformed');
+  assert.equal(poppyVersionState(1.0), 'v_malformed');
+  assert.equal(poppyVersionState(null), 'v_missing');
+});
+
+test('verification_incomplete: not_checked의 사유를 따로 세고, 응답 키 not_checked는 그대로다', async () => {
+  const env = makeEnv();
+  const app = makeApp();
+  await judged(app, env, { ua: GPT_UA, ip: '8.8.8.8' }); // 피드 없음
+  await app.scheduled({}, env);
+  await judged(app, env, { ua: GPT_UA, ip: undefined }); // IP 없음
+  await judged(app, env, { ua: GPT_UA, ip: '10.0.0.5' }); // 내부 주소
+  await judged(app, env, { ua: GPT_UA, ip: '104.18.0.1' }); // 프록시 주소
+  await judged(app, env, { ua: GPT_UA, ip: '2001:db8::1' }); // 피드가 다루지 않는 주소 체계
+  await judged(app, env, { ua: GPT_UA, ip: '8.8.8.8' }); // 대역 밖 — not_checked가 아니다
+  await judged(app, env, { ua: 'ClaudeBot/1.0', bot: { claimed: '' }, ip: '8.8.8.8' }); // 검증 불가 — not_checked가 아니다
+
+  const read = await jsonOf(await readActivity(app, env));
+  assert.equal(read.summary.training.not_checked, 5, '기존 응답 키는 그대로');
+  assert.equal(read.summary.training.unverified, 1);
+  const vi = read.verification_incomplete;
+  assert.equal(vi.total, 5);
+  assert.deepEqual(vi.by_reason, { ip_missing: 1, ip_not_client: 2, feed_unavailable: 1, negative_not_safe: 1 });
+  assert.equal(vi.reasons_recorded, 5);
+  assert.equal(vi.ledger, 'ok');
+});
+
+test('signals: 봇 합계·일 마감·확정 0은 신호가 있든 없든 같다', async () => {
+  const scenario = async (withSignals) => {
+    const env = makeEnv();
+    const app = makeApp();
+    await app.scheduled({}, env);
+    await post(app, env, makeEvent({ path: withSignals ? '/llms.txt' : '/pricing' }));
+    await post(app, env, makeEvent({ ua: 'OAI-SearchBot/1.0', bot: { claimed: '' }, ip: OPENAI_SEARCH_IP }));
+    if (withSignals) {
+      await post(app, env, makeEvent({ ua: CHROME_UA, bot: { claimed: '' }, path: '/llms-full.txt', signals: { v: 1 } }));
+      await post(app, env, makeEvent({ ua: CHROME_UA, bot: { claimed: '' }, signals: { v: 1, web_bot_auth: true } }));
+    }
+    const read = await jsonOf(await readActivity(app, env));
+    const cron = await app.scheduled({}, env);
+    return { read, cron, counts: env.DB._rows('bot_daily_counts'), reconcile: env.DB._rows('reconcile_daily') };
+  };
+  const plain = await scenario(false);
+  const loud = await scenario(true);
+  for (const key of ['summary', 'tiers', 'reconcile', 'reconcile_status', 'window_closed', 'confirmed_zero', 'confirmed_zero_reason', 'reconcile_days']) {
+    assert.deepEqual(loud.read[key], plain.read[key], `${key}는 신호의 영향을 받지 않는다`);
+  }
+  assert.deepEqual(loud.counts, plain.counts);
+  assert.deepEqual(loud.reconcile, plain.reconcile);
+  assert.deepEqual(loud.cron.reconcile, plain.cron.reconcile);
+  assert.equal(loud.read.signals.ai_manifest_fetch.total, 2);
+  assert.equal(plain.read.signals.ai_manifest_fetch.total, 0);
+});
+
+test('signals: 신호 장부 표가 없는 DB(v0.6에서 올림)에서도 수집은 202, 조회는 200이다', async () => {
+  const env = makeEnv({ DB: createMemoryD1({ withoutSignalLedger: true }) });
+  const app = makeApp();
+  await app.scheduled({}, env);
+  const res = await post(app, env, makeEvent({ path: '/llms.txt', signals: { v: 1, web_bot_auth: true } }));
+  assert.equal(res.status, 202, '장부 쓰기 실패가 503이 되면 안 된다');
+  const body = await jsonOf(res);
+  assert.equal(body.counted, true);
+  assert.equal(body.verification_status, 'verified_bot');
+  assert.deepEqual(body.signals, { ledger: 'unavailable', recorded: [] });
+  // 판정 못 한 건(사유 기록이 실패하는 경로)도 집계는 된다.
+  const nc = await post(app, env, makeEvent({ ip: '10.0.0.5' }));
+  assert.equal(nc.status, 202);
+  assert.equal((await jsonOf(nc)).verification_status, 'not_checked');
+  // 신호만 실어 온 요청도 202다(세지 못했을 뿐).
+  const only = await post(app, env, makeEvent({ ua: CHROME_UA, bot: { claimed: '' }, path: '/llms.txt' }));
+  assert.equal(only.status, 202);
+  assert.equal((await jsonOf(only)).signal_only, true);
+
+  const readRes = await readActivity(app, env);
+  assert.equal(readRes.status, 200);
+  const read = await jsonOf(readRes);
+  assert.equal(read.summary.training.total, 2);
+  assert.equal(read.signals.ledger, 'unavailable');
+  assert.deepEqual(read.signals.ai_manifest_fetch, { enabled: false, reason: 'ledger_unavailable' });
+  assert.deepEqual(read.signals.web_bot_auth_seen, { enabled: false, reason: 'ledger_unavailable' });
+  assert.equal(read.signals.collector_reports_signals, null);
+  assert.equal(read.verification_incomplete.total, 1);
+  assert.equal(read.verification_incomplete.by_reason, null, '사유는 0이 아니라 모름');
+
+  const health = await get(app, env, '/health');
+  assert.equal(health.status, 200, '곁장부가 없어도 수신기는 정상이다');
+  const h = await jsonOf(health);
+  assert.equal(h.ok, true);
+  assert.equal(h.schema.signal_ledger, 'missing');
+  assert.match(h.schema.hint, /schema\.sql/);
+
+  const cron = await app.scheduled({}, env);
+  assert.equal(cron.ok, true);
+  assert.equal(cron.pruned.signals, null);
+  assert.equal(typeof cron.pruned.counts, 'number', '다른 표의 정리는 끝까지 돈다');
+});
+
+test('health: 스키마 상태(신호 장부)와 신호 스위치를 알려 준다', async () => {
+  const h = await jsonOf(await get(makeApp(), makeEnv(), '/health'));
+  assert.equal(h.schema.signal_ledger, 'ok');
+  assert.equal(h.schema.hint, undefined);
+  assert.deepEqual(h.signals, { ledger: 'ok', poppy_header_seen: 'off' });
+  const off = await jsonOf(await get(makeApp(), makeEnv({ SIGNAL_LEDGER: 'off', POPPY_SIGNALS: 'on' }), '/health'));
+  assert.deepEqual(off.signals, { ledger: 'off', poppy_header_seen: 'on' });
+});
+
+test('signals: SIGNAL_LEDGER=off면 쓰지 않는다 (D1 쓰기 절약)', async () => {
+  const env = makeEnv({ SIGNAL_LEDGER: 'off' });
+  const app = makeApp();
+  const body = await judged(app, env, { path: '/llms.txt', signals: { v: 1, web_bot_auth: true } });
+  assert.equal(body.counted, true);
+  assert.deepEqual(body.signals, { ledger: 'off', recorded: [] });
+  assert.equal(env.DB._count('signal_daily_counts'), 0);
+  assert.equal(env.DB._calls().filter((sql) => sql === SQL.bumpSignal).length, 0);
+});
+
+test('cron: 92일이 지난 신호 행도 지운다', async () => {
+  const env = makeEnv();
+  const cutoff = addDaysYmd(TODAY, -92);
+  for (const dateYmd of [addDaysYmd(cutoff, -1), cutoff, TODAY]) {
+    await store.bumpSignal(env.DB, { dateYmd, siteSlug: 'example-com', signal: 'ai_manifest_fetch:llms_txt:declared_bot' });
+  }
+  const result = await makeApp().scheduled({}, env);
+  assert.equal(result.pruned.signals, 1);
+  assert.deepEqual(env.DB._rows('signal_daily_counts').map((r) => r.date_ymd).sort(), [cutoff, TODAY].sort());
+});
+
+test('deriveSignals·shapeSignals: 모르는 이름표·깨진 입력은 조용히 버린다', () => {
+  const bot = { matched: false };
+  assert.deepEqual(deriveSignals({ path: 7, signals: 'x' }, bot, {}).keys, []);
+  assert.deepEqual(deriveSignals({ signals: ['v'] }, bot, {}).carrier, false);
+  assert.deepEqual(deriveSignals({ signals: { poppy: [] } }, bot, { poppySignals: true }).keys, []);
+  const shaped = shapeSignals(
+    [{ signal: 'ai_manifest_fetch:made_up:declared_bot', count: 3 }, { signal: 'weird', count: 9 }, { signal: 'collector_signals:v1', count: 1 }],
+    { ledger: 'ok', cfg: {}, notCheckedTotal: 0 },
+  );
+  assert.equal(shaped.signals.ai_manifest_fetch.total, 3);
+  assert.equal(Object.values(shaped.signals.ai_manifest_fetch.by_manifest).reduce((a, b) => a + b, 0), 0);
+  assert.equal(shaped.signals.web_bot_auth_seen.total, 0);
 });

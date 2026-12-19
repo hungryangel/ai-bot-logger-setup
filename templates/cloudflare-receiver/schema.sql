@@ -13,7 +13,7 @@ CREATE TABLE IF NOT EXISTS bot_daily_counts (
   site_slug           TEXT    NOT NULL,          -- host에서 만든 슬러그(www 제거)
   bot_id              TEXT    NOT NULL,          -- gptbot, oai_searchbot, … 'unknown'
   purpose             TEXT    NOT NULL,          -- ai_citation | training | search_engine | excluded | unknown
-  verification_status TEXT    NOT NULL,          -- verified_bot | unverified | not_checked | not_verifiable
+  verification_status TEXT    NOT NULL,          -- verified_bot | unverified | spoofed_bot | not_checked | not_verifiable
   count               INTEGER NOT NULL DEFAULT 0,
   PRIMARY KEY (date_ymd, site_slug, bot_id, purpose, verification_status)
 ) WITHOUT ROWID;
@@ -76,4 +76,18 @@ CREATE TABLE IF NOT EXISTS rate_actors (
   actor_hmac TEXT    NOT NULL,
   hits       INTEGER NOT NULL DEFAULT 0,
   PRIMARY KEY (date_ymd, actor_hmac)
+) WITHOUT ROWID;
+
+-- 신호 장부(v0.7) — 봇 집계와 섞지 않는 곁장부.
+-- AI 전용 선언 파일 호출(ai_manifest_fetch), 서명 헤더 감지(web_bot_auth_seen), Poppy 헤더 감지
+-- (poppy_header_seen, 기본 꺼짐), not_checked 사유(verification_incomplete)의 일별 건수만 담는다.
+-- signal은 코드에 박힌 이름표다(예: ai_manifest_fetch:llms_txt:undeclared_ua). 경로·헤더 값은 들어가지 않는다.
+-- 이 표는 일 마감·확정 0의 근거가 아니다. 표가 없어도 수집과 조회는 그대로 돈다(신호만 '미측정').
+-- 이미 운영 중인 DB에는 이 파일을 한 번 더 적용하면 된다(IF NOT EXISTS라 기존 표는 그대로다).
+CREATE TABLE IF NOT EXISTS signal_daily_counts (
+  date_ymd  TEXT    NOT NULL,
+  site_slug TEXT    NOT NULL,
+  signal    TEXT    NOT NULL,
+  count     INTEGER NOT NULL DEFAULT 0,
+  PRIMARY KEY (date_ymd, site_slug, signal)
 ) WITHOUT ROWID;

@@ -127,4 +127,21 @@ export const SQL = {
   deleteHeartbeatsBefore: `DELETE FROM receiver_heartbeats WHERE date_ymd < ?`,
   deleteHeartbeatSlotsBefore: `DELETE FROM receiver_heartbeat_slots WHERE date_ymd < ?`,
   deleteExpiredFeedsBefore: `DELETE FROM ip_feeds WHERE expires_at IS NOT NULL AND expires_at < ?`,
+
+  // ── 신호 장부(v0.7) — 봇 집계·마감과 섞지 않는 곁장부. 표가 없으면 이 문장들만 실패한다. ──
+  pingSignals: `SELECT 1 AS ok FROM signal_daily_counts LIMIT 1`,
+
+  bumpSignal: `
+    INSERT INTO signal_daily_counts (date_ymd, site_slug, signal, count)
+    VALUES (?, ?, ?, 1)
+    ON CONFLICT (date_ymd, site_slug, signal)
+    DO UPDATE SET count = count + 1`,
+
+  sumSignals: `
+    SELECT signal, SUM(count) AS count
+    FROM signal_daily_counts
+    WHERE site_slug = ? AND date_ymd BETWEEN ? AND ?
+    GROUP BY signal`,
+
+  deleteSignalsBefore: `DELETE FROM signal_daily_counts WHERE date_ymd < ?`,
 };

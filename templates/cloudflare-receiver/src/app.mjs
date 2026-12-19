@@ -8,12 +8,13 @@ import { classifyBot, PURPOSE_LABELS, PURPOSES, feedProviders, TIERS, tierOfBot,
 import { REMOTE_FEEDS, STATIC_FEEDS, parseFeedJson, FEED_TTL_HOURS, staticFeedExpiresAt } from './feeds.mjs';
 import { parseCidrList } from './ip.mjs';
 import { judgeVerification, judgeVerificationDetail, verificationPolicy, VERIFICATION_STATUSES } from './verify.mjs';
+import { deriveSignals, incompleteKey, shapeSignals } from './signals.mjs';
 import { actorHmac, timingSafeEqual, sha256Hex } from './crypto.mjs';
 import { kstDate, addDaysYmd, addHours, parseTimestamp, isoString, isYmd, cronSlotOf } from './time.mjs';
 import { createRateLimiter, clientKeyOf, groupClientKey, DEFAULT_PUBLIC_READ_RATE_LIMIT } from './ratelimit.mjs';
 
 export const SERVICE = 'velnoc-bot-logger-receiver';
-export const VERSION = '1.0.1';
+export const VERSION = '1.1.0';
 export const SCHEMA_VERSION = '1.0';
 export const EVENT_SCHEMA = 'velnoc.bot_event.v1';
 export const MAX_BODY_BYTES = 16384; // 16KB
@@ -112,6 +113,10 @@ function readConfig(env = {}) {
     publicReadRateLimit: perMinute(env.PUBLIC_READ_RATE_LIMIT, DEFAULT_PUBLIC_READ_RATE_LIMIT),
     // 공개 읽기 내부 캐시(초). 0 또는 'off'면 캐시하지 않는다.
     publicCacheSeconds: perMinute(env.PUBLIC_READ_CACHE_SECONDS, PUBLIC_READ_CACHE_SECONDS),
+    // 신호 장부(곁장부) — 기본 켜짐. 'off'면 쓰지도 읽지도 않는다(D1 쓰기·읽기를 아낀다).
+    signalLedger: !/^(off|0|false|no)$/i.test(String(env.SIGNAL_LEDGER ?? '').trim()),
+    // Poppy 헤더 관측 — 기본 꺼짐. 수집기 쪽 스위치와 이 값이 둘 다 켜져야 센다(두 열쇠).
+    poppySignals: /^(on|1|true|yes)$/i.test(String(env.POPPY_SIGNALS ?? '').trim()),
   };
 }
 
@@ -208,7 +213,7 @@ function declaredLengthTooLarge(request) {
   return Boolean(declared) && Number(declared) > MAX_BODY_BYTES;
 }
 
-async function handleIngest(request, env, cfg, nowDate) {
+async function handleIngest(request, env, cfg, nowDate, capabilityMarks) {
   if (request.method !== 'POST') return error('method_not_allowed', 405, { allow: 'POST' });
   // 설정이 비어 있으면 열지 않는다(fail closed) — 시크릿 없이 문을 여는 기본값은 두지 않는다.
   if (!cfg.ingestSecret) return error('receiver_not_configured', 503);
@@ -311,17 +316,49 @@ async function handleIngest(request, env, cfg, nowDate) {
     }
 
     const bot = classifyBot(event.bot, event.ua);
-    const feedState = await loadFeedState(db, nowDate);
-    const verdict = judgeVerificationDetail(bot, event.ip, feedState, { nowMs: nowDate.getTime(), ua: event.ua });
-    const verificationStatus = verdict.status;
+    const derived = deriveSignals(event, bot, cfg);
+    // 봇 UA가 아닌 요청이 신호(AI 선언 파일·서명 헤더)만 실어 온 경우 — 봇으로 세지 않는다.
+    // 세면 '미등록 봇' 합계와 그날의 수집 증거(일 마감의 근거)가 사람·에이전트 요청으로 부풀려진다.
+    const signalOnly = !bot.matched && derived.carrier;
 
-    await store.bumpCount(db, {
+    let verdict = null;
+    if (!signalOnly) {
+      const feedState = await loadFeedState(db, nowDate);
+      verdict = judgeVerificationDetail(bot, event.ip, feedState, { nowMs: nowDate.getTime(), ua: event.ua });
+      await store.bumpCount(db, {
+        dateYmd: eventDate,
+        siteSlug,
+        botId: bot.id,
+        purpose: bot.group,
+        verificationStatus: verdict.status,
+      });
+    }
+
+    // 신호 장부는 덤이다 — 이 블록의 실패는 위에서 끝난 수집(202)을 되돌리지 않는다.
+    const signals = await recordSignals(db, cfg, {
       dateYmd: eventDate,
       siteSlug,
-      botId: bot.id,
-      purpose: bot.group,
-      verificationStatus,
+      derived,
+      verdict,
+      capabilityMarks,
     });
+
+    if (signalOnly) {
+      return json(
+        {
+          ok: true,
+          stored: false,
+          counted: false,
+          signal_only: true,
+          reason: 'signal_only',
+          site: siteSlug,
+          date: eventDate,
+          signals,
+          schema_version: SCHEMA_VERSION,
+        },
+        202,
+      );
+    }
 
     return json(
       {
@@ -332,15 +369,46 @@ async function handleIngest(request, env, cfg, nowDate) {
         date: eventDate,
         bot_id: bot.id,
         purpose: bot.group,
-        verification_status: verificationStatus,
+        verification_status: verdict.status,
         // 판정 사유는 응답에만 싣는다(저장 키는 상태까지). not_checked의 사유별 집계는 신호 장부가 맡는다.
         verification_reason: verdict.reason,
+        signals,
         schema_version: SCHEMA_VERSION,
       },
       202,
     );
   } catch (err) {
     return error('receiver_busy', 503, { retry_after_seconds: 5 }, { 'retry-after': '5' });
+  }
+}
+
+/**
+ * 신호 장부에 적는다. 절대 던지지 않는다 — 표가 없는 DB(v0.6에서 올린 뒤 schema.sql을 다시
+ * 적용하지 않은 경우)에서도 수집은 202로 끝나야 한다.
+ * 수집기 능력 표시(collector_signals:*)는 아이솔레이트마다 하루·사이트에 한 번만 적는다(쓰기 절약).
+ */
+async function recordSignals(db, cfg, { dateYmd, siteSlug, derived, verdict, capabilityMarks }) {
+  if (!cfg.signalLedger) return { ledger: 'off', recorded: [] };
+  const keys = [...derived.keys];
+  const reasonKey = incompleteKey(verdict);
+  if (reasonKey) keys.push(reasonKey);
+  for (const cap of derived.capability) {
+    const mark = `${dateYmd}|${siteSlug}|${cap}`;
+    if (capabilityMarks && capabilityMarks.has(mark)) continue;
+    keys.push(cap);
+  }
+  if (keys.length === 0) return { ledger: 'ok', recorded: [] };
+  try {
+    for (const signal of keys) {
+      await store.bumpSignal(db, { dateYmd, siteSlug, signal });
+      if (capabilityMarks && signal.startsWith('collector_signals:')) {
+        if (capabilityMarks.size > 512) capabilityMarks.clear();
+        capabilityMarks.add(`${dateYmd}|${siteSlug}|${signal}`);
+      }
+    }
+    return { ledger: 'ok', recorded: derived.names };
+  } catch {
+    return { ledger: 'unavailable', recorded: [] };
   }
 }
 
@@ -467,7 +535,8 @@ async function rateLimitKey(request, cfg) {
 /** 공개 읽기 내부 캐시 키 — 출처·슬러그·창·스키마. 인증(Bearer) 응답은 캐시하지 않는다. */
 export function publicCacheKey(request, slug, days, end) {
   const origin = new URL(request.url).origin;
-  return `${origin}/__bot-activity-cache/${encodeURIComponent(slug)}?days=${days}&end=${end}&v=${SCHEMA_VERSION}`;
+  // 수신기 판(VERSION)도 키에 넣는다 — 새 판을 올린 직후 옛 모양의 응답이 캐시에서 나오지 않게.
+  return `${origin}/__bot-activity-cache/${encodeURIComponent(slug)}?days=${days}&end=${end}&v=${SCHEMA_VERSION}-${VERSION}`;
 }
 
 async function cacheRead(cache, key) {
@@ -640,13 +709,20 @@ async function activityPayload(request, env, cfg, slug, url, nowDate, limiter, c
     }
   }
 
-  // 읽기 1회 = D1 4질의. 집계 조회는 한 번이고(summary와 일별 수집 증거를 같은 행에서 파생),
-  // 그 뒤 대사·하트비트·피드 세 조회만 더한다 — 질의 사이의 경합으로 두 값이 갈라지지 않는다.
-  const [countRows, reconcileRows, heartbeatRows, feedState] = await Promise.all([
+  // 읽기 1회 = D1 5질의(신호 장부를 끄면 4질의). 집계 조회는 한 번이고(summary와 일별 수집 증거를
+  // 같은 행에서 파생), 그 뒤 대사·하트비트·피드·신호 조회만 더한다 — 질의 사이의 경합으로 두 값이
+  // 갈라지지 않는다. 신호 조회는 곁장부라 실패해도(표 없음) 나머지 응답은 그대로 나간다.
+  const [countRows, reconcileRows, heartbeatRows, feedState, signalRead] = await Promise.all([
     store.sumCountsByDateAndGroup(db, slug, start, end),
     store.getReconcile(db, slug, start, end),
     store.getHeartbeats(db, start, end),
     loadFeedState(db, nowDate),
+    cfg.signalLedger
+      ? store.sumSignals(db, slug, start, end).then(
+          (rows) => ({ ledger: 'ok', rows }),
+          () => ({ ledger: 'unavailable', rows: [] }),
+        )
+      : Promise.resolve({ ledger: 'off', rows: [] }),
   ]);
 
   // summary 총계와 evidenceDates는 **같은 행 집합**에서 만든다(rc3 P0). 조회를 나누면 그 사이에
@@ -755,6 +831,10 @@ async function activityPayload(request, env, cfg, slug, url, nowDate, limiter, c
   const notClosedDays = reconcile.filter((r) => r.status === 'not_closed').length;
   const partialDays = reconcile.filter((r) => r.status === 'partial_missing').length;
 
+  let notCheckedTotal = 0;
+  for (const g of Object.values(summary)) notCheckedTotal += g.not_checked;
+  const shaped = shapeSignals(signalRead.rows, { ledger: signalRead.ledger, cfg, publicRead, notCheckedTotal });
+
   const payload = {
     schema_version: SCHEMA_VERSION,
     service: SERVICE,
@@ -782,6 +862,10 @@ async function activityPayload(request, env, cfg, slug, url, nowDate, limiter, c
     tiers: buildTiers(countRows),
     feed_status: feedStatus,
     feeds,
+    // 신호 장부 — 봇 합계·일 마감과 분리된 곁장부. 꺼져 있거나 표가 없으면 0이 아니라 enabled:false다.
+    signals: shaped.signals,
+    // not_checked의 사유별 내역(응답 키 not_checked는 그대로 둔다).
+    verification_incomplete: shaped.verification_incomplete,
     // 판정 규칙과 봇별 '지금 무엇을 말할 수 있는가' — feed_status(전체 AND)가 stale이어도 피드가 살아 있는 봇은 판정된다.
     verification_policy: verificationPolicy(feedState, nowDate.getTime()),
     reconcile_status: reconcileStatus,
@@ -796,6 +880,8 @@ async function activityPayload(request, env, cfg, slug, url, nowDate, limiter, c
     rate_limited_lines: rateLimitedLines,
     notes: [
       'IP 원문·UA 원문·경로·쿼리 문자열은 저장하지 않습니다. 저장되는 것은 일별 집계뿐입니다.',
+      'tiers는 저장 분류(summary)를 봇의 동작 방식으로 다시 묶은 조회용 보기입니다. 실시간 AI 읽기 가운데 공식 대역이 공개된 봇은 ChatGPT-User·Perplexity-User 둘입니다.',
+      'signals는 봇 합계·일 마감·확정 0과 분리된 곁장부입니다. enabled:false나 null은 0이 아니라 미측정입니다. 헤더 신호는 존재만 세며 서명을 검증하지 않습니다.',
       'verified_bot은 신고된 봇의 공식 IP 대역 안에 있다는 뜻이고, 그 대역이 신뢰기한(원격 24시간·대체 스냅샷 14일) 안일 때만 판정합니다.',
       'feed_status가 stale_not_checked이면 필요한 피드 중 하나 이상이 없거나 만료된 상태입니다. 그 피드를 쓰는 봇만 not_checked가 되며(verification_policy.bots), unverified와 다릅니다.',
       'unverified(대역 밖)와 spoofed_bot(다른 회사 대역)은 원격 정본을 받은 지 13시간 안이고 기록된 IP가 방문자의 것일 때만 말합니다. 그렇지 않으면 not_checked입니다.',
@@ -816,7 +902,7 @@ async function activityPayload(request, env, cfg, slug, url, nowDate, limiter, c
   return jsonText(text, 200, headers);
 }
 
-async function handleHealth(env, nowDate) {
+async function handleHealth(env, cfg, nowDate) {
   let dbState = 'ok';
   try {
     await store.ping(env.DB);
@@ -824,6 +910,12 @@ async function handleHealth(env, nowDate) {
     dbState = 'unavailable';
   }
   const ok = dbState === 'ok';
+  // 스키마 상태 — v0.7에서 더한 신호 장부 표가 이 DB에 있는가. 없어도 수집·조회는 정상이다(ok에 넣지 않는다).
+  let ledger = 'unknown';
+  if (ok) {
+    if (!cfg.signalLedger) ledger = 'off';
+    else ledger = (await store.signalLedgerOk(env.DB)) ? 'ok' : 'missing';
+  }
   return json(
     {
       ok,
@@ -831,6 +923,11 @@ async function handleHealth(env, nowDate) {
       version: VERSION,
       schema_version: SCHEMA_VERSION,
       db: dbState,
+      schema: {
+        signal_ledger: ledger,
+        ...(ledger === 'missing' ? { hint: 'schema.sql을 한 번 더 적용하면 signal_daily_counts 표가 생깁니다. 기존 표와 집계는 그대로입니다.' } : {}),
+      },
+      signals: { ledger, poppy_header_seen: cfg.poppySignals ? 'on' : 'off' },
       time: isoString(nowDate),
     },
     ok ? 200 : 503,
@@ -1099,6 +1196,18 @@ export function createApp({
     return d instanceof Date ? d : new Date(d);
   };
 
+  // 수집기 능력 표시를 '이미 적었다'는 기억 — DB마다 따로 둔다(아이솔레이트가 사는 동안만).
+  const capabilityMarksByDb = new WeakMap();
+  const marksFor = (db) => {
+    if (!db || typeof db !== 'object') return null;
+    let marks = capabilityMarksByDb.get(db);
+    if (!marks) {
+      marks = new Set();
+      capabilityMarksByDb.set(db, marks);
+    }
+    return marks;
+  };
+
   async function fetchHandler(request, env = {}) {
     const url = new URL(request.url);
     const path = url.pathname.replace(/\/+$/, '') || '/';
@@ -1106,8 +1215,8 @@ export function createApp({
     const nowDate = currentDate();
 
     try {
-      if (path === '/health') return handleHealth(env, nowDate);
-      if (path === '/api/ingest' || path === '/ingest') return handleIngest(request, env, cfg, nowDate);
+      if (path === '/health') return handleHealth(env, cfg, nowDate);
+      if (path === '/api/ingest' || path === '/ingest') return handleIngest(request, env, cfg, nowDate, marksFor(env.DB));
 
       const activity = /^\/v1\/sites\/([^/]+)\/bot-activity$/.exec(path);
       if (activity) {
