@@ -2,7 +2,7 @@
 
 [English changelog](CHANGELOG.md)
 
-## [v0.7.0](https://github.com/hungryangel/ai-bot-logger-setup/releases/tag/v0.7.0) · 미발행 (검증 2026-12-19)
+## [v0.7.0](https://github.com/hungryangel/ai-bot-logger-setup/releases/tag/v0.7.0) · 2026-12-19
 
 [Demo · 샘플 체험](https://hungryangel.github.io/ai-bot-logger-setup/demo/bot-monitor.html) · [v0.6.1 → v0.7.0](https://github.com/hungryangel/ai-bot-logger-setup/compare/v0.6.1...v0.7.0)
 
