@@ -74,7 +74,7 @@ curl "http://127.0.0.1:8787/__scheduled?cron=0+*/6+*+*+*"
   "ts": "2026-12-10T01:20:00.000Z",
   "source": "cloudflare-worker",
   "host": "www.example.com",
-  "path": "/pricing?utm=blog",
+  "path": "/pricing",
   "method": "GET",
   "status": 200,
   "ua": "OAI-SearchBot/1.0 (+https://openai.com/searchbot)",

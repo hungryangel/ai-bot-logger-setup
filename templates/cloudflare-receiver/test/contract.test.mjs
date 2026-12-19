@@ -197,3 +197,155 @@ test('contract: 문서의 수집 예제 몸통이 로컬 수신기에 202로 집
   assert.equal(out.counted, true);
   assert.equal(out.site, 'example-com', 'www.는 슬러그에서 빠진다');
 });
+
+// ─────────────────────────────────────────────────────────────
+// v0.7 계약 — 수집기 예제가 쿼리·헤더 값을 내보내지 않고, 신호가 수신기 장부에 들어간다
+// ─────────────────────────────────────────────────────────────
+import vm from 'node:vm';
+import { AI_MANIFESTS } from '../src/signals.mjs';
+
+/** guides.md §3-2의 worker.js 블록 */
+function workerExampleSource() {
+  const start = GUIDES.indexOf('// worker.js — 봇이거나 AI 신호가 있으면 기록하고');
+  assert.ok(start > 0, 'guides.md에 Worker 수집기 예제가 있어야 한다');
+  const end = GUIDES.indexOf('```', start);
+  assert.ok(end > start);
+  return GUIDES.slice(start, end);
+}
+
+/** 문서의 Worker 예제를 그대로 돌린다 — 수신기로 가는 본문을 붙잡아 돌려준다. */
+async function runWorkerExample({ url, headers, poppyObserve = false }) {
+  let source = workerExampleSource().replace('export default {', 'globalThis.__worker = {');
+  if (poppyObserve) source = source.replace('const POPPY_OBSERVE = false;', 'const POPPY_OBSERVE = true;');
+  const sent = [];
+  const sandbox = {
+    URL,
+    fetch: async (target, init) => {
+      if (init && init.method === 'POST') sent.push({ target, init });
+      return new Response('origin');
+    },
+  };
+  sandbox.globalThis = sandbox;
+  vm.runInNewContext(source, sandbox);
+  const pending = [];
+  await sandbox.__worker.fetch(
+    new Request(url, { headers }),
+    { LOG_URL: 'https://logger.example.com/api/ingest', BOT_LOGGER_SECRET: 'contract-secret' },
+    { waitUntil: (p) => pending.push(p) },
+  );
+  await Promise.all(pending);
+  return sent;
+}
+
+const CHROME = 'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36';
+
+test('contract: Worker 예제의 선언 파일 정규식은 수신기 AI_MANIFESTS와 같은 6개 경로만 잡는다', () => {
+  const blocks = markedBlocks(GUIDES, /\/\/ AI-MANIFESTS-START/, /\/\/ AI-MANIFESTS-END/);
+  assert.equal(blocks.length, 1, 'guides.md에 AI-MANIFESTS 마커 블록이 하나 있어야 한다');
+  const line = /const MANIFEST = \/([\s\S]+?)\/i;/.exec(blocks[0]);
+  assert.ok(line, 'Worker 블록에 `const MANIFEST = /…/i;` 가 있어야 한다');
+  const re = new RegExp(line[1], 'i');
+  assert.equal(AI_MANIFESTS.length, 6);
+  for (const m of AI_MANIFESTS) assert.equal(re.test(m.path), true, `수집기 정규식이 ${m.path} 를 놓친다`);
+  for (const path of ['/', '/robots.txt', '/docs/llms.txt', '/llms.txt.bak', '/.well-known/security.txt', '/llms.txt/']) {
+    assert.equal(re.test(path), false, `${path} 는 선언 파일이 아니다`);
+  }
+});
+
+test('contract: Worker 예제는 쿼리 문자열·헤더 값·토큰을 수신기로 보내지 않는다', async () => {
+  const jwt = 'eyJhbGciOiJFUzI1NiJ9.eyJzdWIiOiJ1c2VyIn0.c2lnbmF0dXJl';
+  const sent = await runWorkerExample({
+    url: 'https://www.example.com/llms.txt?email=kim%40example.com&token=s3cr3t',
+    headers: {
+      'user-agent': CHROME,
+      'cf-connecting-ip': '8.8.8.8',
+      'signature-agent': '"https://chatgpt.com/.well-known/keys?kid=abc"',
+      'signature-input': 'sig1=("@authority");keyid="zzz";tag="web-bot-auth"',
+      signature: 'sig1=:AAAA:',
+      'poppy-session': jwt,
+      'poppy-version': '1.0',
+      referer: 'https://search.example/?q=private-query',
+    },
+    poppyObserve: true,
+  });
+  assert.equal(sent.length, 1);
+  assert.equal(sent[0].init.headers['x-bot-logger-secret'], 'contract-secret');
+  const raw = sent[0].init.body;
+  for (const leak of ['email', 'kim', 's3cr3t', '?', 'eyJ', 'kid=abc', 'keyid', 'AAAA', 'private-query', '/.well-known/keys']) {
+    assert.equal(raw.includes(leak), false, `수집기가 '${leak}' 를 내보냈다`);
+  }
+  const body = JSON.parse(raw);
+  assert.equal(body.path, '/llms.txt');
+  assert.deepEqual(body.signals, {
+    v: 1,
+    web_bot_auth: true,
+    signature_agent: 'chatgpt.com',
+    poppy_observe: true,
+    poppy: { session: true, version: '1.0', extensions: false, channel: 'web' },
+  });
+  // 문서 어디에도 쿼리를 붙여 보내는 예제가 남아 있지 않다.
+  for (const [name, text] of [['guides.md', GUIDES], ['SKILL.md', SKILL]]) {
+    assert.equal(/pathname\s*\+\s*url\.search/.test(text), false, `${name}: path에 쿼리를 붙이는 예제`);
+  }
+});
+
+test('contract: Worker 예제는 사람의 일반 페이지뷰를 보내지 않고, Poppy 관측은 기본 꺼짐이다', async () => {
+  const plain = await runWorkerExample({ url: 'https://example.com/pricing?utm=x', headers: { 'user-agent': CHROME } });
+  assert.equal(plain.length, 0, '봇도 신호도 아닌 요청은 보내지 않는다');
+  const poppyOnly = await runWorkerExample({
+    url: 'https://example.com/', headers: { 'user-agent': CHROME, 'poppy-session': 'x.y.z', 'poppy-version': '1.0' },
+  });
+  assert.equal(poppyOnly.length, 0, 'POPPY_OBSERVE=false면 Poppy 헤더만으로는 보내지 않는다');
+  const bot = await runWorkerExample({ url: 'https://example.com/pricing?utm=x', headers: { 'user-agent': 'GPTBot/1.2' } });
+  assert.equal(bot.length, 1);
+  const body = JSON.parse(bot[0].init.body);
+  assert.equal(body.path, '/pricing');
+  assert.deepEqual(body.signals, { v: 1 }, '관측을 끄면 poppy_observe도 알리지 않는다');
+});
+
+test('contract: Worker 예제가 보낸 신호가 로컬 수신기 장부에 들어가고 봇 집계와 섞이지 않는다 (조합 증명)', async () => {
+  const now = new Date();
+  const env = { DB: createMemoryD1(), INGEST_SECRET: 'contract-secret', READ_API_TOKEN: 'contract-token', RATE_SALT: 'contract-salt' };
+  const app = createApp({ now: () => now, fetchImpl: async () => new Response('not found', { status: 404 }) });
+  const forward = async (sent) => {
+    const out = [];
+    for (const { target, init } of sent) out.push(await (await app.fetch(new Request(target, init), env)).json());
+    return out;
+  };
+  const [agent] = await forward(await runWorkerExample({
+    url: 'https://example.com/.well-known/poppy.json',
+    headers: { 'user-agent': CHROME, 'cf-connecting-ip': '8.8.8.8', 'signature-agent': '"https://chatgpt.com"', 'signature-input': 'sig1=()' },
+  }));
+  assert.equal(agent.signal_only, true);
+  assert.equal(agent.counted, false);
+  assert.deepEqual(agent.signals.recorded, ['ai_manifest_fetch', 'web_bot_auth_seen']);
+  const [bot] = await forward(await runWorkerExample({
+    url: 'https://example.com/llms.txt', headers: { 'user-agent': 'Mozilla/5.0 (compatible; ChatGPT-User/1.0; +https://openai.com/bot)', 'cf-connecting-ip': '8.8.8.8' },
+  }));
+  assert.equal(bot.counted, true);
+  assert.equal(bot.bot_id, 'chatgpt_user');
+
+  const read = await (await app.fetch(
+    new Request('https://logger.example.com/v1/sites/example-com/bot-activity', { headers: { authorization: 'Bearer contract-token' } }),
+    env,
+  )).json();
+  assert.equal(read.summary.ai_citation.total, 1);
+  assert.equal(read.summary.unknown.total, 0);
+  assert.equal(read.tiers.groups.ai_live.total, 1);
+  assert.equal(read.signals.collector_reports_signals, true);
+  assert.equal(read.signals.ai_manifest_fetch.total, 2);
+  assert.deepEqual(read.signals.ai_manifest_fetch.by_requester, { declared_bot: 1, undeclared_ua: 1 });
+  assert.equal(read.signals.web_bot_auth_seen.total, 1);
+  assert.equal(read.signals.web_bot_auth_seen.by_signature_agent.chatgpt, 1);
+});
+
+test('contract: nginx 예제는 쿼리 문자열과 referer를 로그에 남기지 않는다', () => {
+  const start = GUIDES.indexOf('log_format botlog');
+  assert.ok(start > 0);
+  const block = GUIDES.slice(GUIDES.lastIndexOf('```nginx', start), GUIDES.indexOf('```', start));
+  assert.match(block, /"path":"\$bot_path"/, '쿼리를 잘라 낸 변수를 써야 한다');
+  assert.match(block, /map \$request_uri \$bot_path/);
+  assert.equal(/"path":"\$request_uri"/.test(block), false, '$request_uri에는 쿼리 문자열이 들어 있다');
+  assert.equal(/http_referer/.test(block), false, 'referer를 남기지 않는다');
+  assert.equal(/\$args|\$query_string/.test(block), false);
+});

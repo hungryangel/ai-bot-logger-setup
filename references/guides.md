@@ -41,6 +41,30 @@
 2. `self_test: true`는 **사람이 넣은 시험 요청**이다. 대시보드·집계에서 실제 AI 방문과 절대 합치지 않는다.
 3. `verification`은 `ip_list_match` / `rdns_fcrdns` / `asn_match` / `signature` / `none`. `verified`는 이 중 하나 이상 통과를 뜻하며, **UA만 보고는 절대 true가 아니다**.
 4. `ip`는 개인정보일 수 있다. 기본 보관은 **원문 90일 후 앞 3옥텟 마스킹**(예: `20.171.206.0`)을 권한다. 사이트 개인정보처리방침에 수집 항목·목적·보관기간을 적는 것은 설치자의 몫이고, 스킬은 대신 써 넣지 않는다.
+5. **`path`에는 경로만 넣는다 — 쿼리 문자열을 보내지 않는다.** 쿼리에는 검색어·이메일·예약번호·토큰이 실린다. 수집기는 `url.pathname`만 보내고(§3-2), nginx는 쿼리를 잘라 낸 값만 로그에 남긴다(§4). `referer`도 같은 이유로 보내지 않는다. 이 패키지 수신기는 경로를 저장하지 않지만(§3-4), 다른 수신기는 저장할 수 있으므로 **보내는 쪽에서 끊는다.**
+
+### 0-1. 신호 (v0.7 · 선택) — 봇 UA가 아닌 AI 에이전트의 흔적
+
+브라우저처럼 보이는 AI 에이전트는 UA로 잡히지 않는다. 대신 두 가지 흔적을 남긴다: **AI 전용 선언 파일을 읽어 가고**(`/llms.txt`·`/.well-known/poppy.json` 등), **서명 헤더를 단다**(`Signature-Agent`·`Signature-Input`, RFC 9421). 수집기가 이 요청도 보내면 수신기는 **봇 집계와 분리된 신호 장부**에 건수만 적는다.
+
+```json
+"path": "/llms.txt",
+"signals": { "v": 1, "web_bot_auth": true, "signature_agent": "chatgpt.com" }
+```
+
+| 필드 | 뜻 | 수신기가 하는 일 |
+| --- | --- | --- |
+| `path` | 요청 경로(쿼리 없음) | 선언 파일 6종과 **정확히 같으면** `ai_manifest_fetch` +1. 경로는 저장하지 않는다 |
+| `signals.v` | `1` — 이 수집기는 봇 UA가 아닌 요청의 신호도 보낸다 | 이 표시가 있어야 "봇 UA 아닌 요청 0건"을 **0으로** 읽는다. 없으면 `null`(모름) |
+| `signals.web_bot_auth` | 서명 헤더가 있었다(`true`) | `web_bot_auth_seen` +1. **서명은 검증하지 않는다** |
+| `signals.signature_agent` | `Signature-Agent`의 호스트만(예: `chatgpt.com`) | 알려진 호스트는 이름표로, 나머지는 `other`. 값은 저장하지 않는다 |
+| `signals.poppy` | `{session, version, extensions, channel}` — Poppy 헤더가 있었다 | **기본 꺼짐.** 수집기 스위치와 수신기 `POPPY_SIGNALS=on`이 둘 다 켜져야 센다 |
+
+세 가지를 지킨다.
+
+- **신호만 실어 온 요청(봇 UA 아님)은 봇으로 세지 않는다.** 봇 합계·일 마감·확정 0에 들어가지 않는다.
+- **헤더 값·토큰 원문을 보내지 않는다.** `Poppy-Session`의 JWT, `Signature`·`Signature-Input`의 값은 수집기 밖으로 나가지 않는다. 있었다는 사실(`true`)과 운영사 호스트만 보낸다.
+- **신호는 '읽어 갔다'·'헤더가 있었다'까지다.** 인용했다·서명이 맞다·예약했다로 읽지 않는다.
 
 ---
 
@@ -213,17 +237,44 @@ const log = (req: Request) => fetch(process.env.LOG_URL!, { method: 'POST',
 ### 3-2. Worker 배포 🟢
 
 ```js
-// worker.js — 봇이면 기록하고, 무조건 오리진으로 그대로 넘긴다.
+// worker.js — 봇이거나 AI 신호가 있으면 기록하고, 무조건 오리진으로 그대로 넘긴다.
 // BOT-TOKENS-START  (판정 25종 전체 — 수신기 src/bots.mjs의 ua 토큰과 같아야 한다. 계약 시험이 대조한다.)
 const BOT = /(google-cloudvertexbot|meta-externalagent|claude-searchbot|perplexity-user|mistralai-user|oai-searchbot|perplexitybot|chatgpt-user|claude-user|deepseekbot|facebookbot|bytespider|ads-naver|claudebot|cohere-ai|googlebot|shap-user|applebot|deepseek|bingbot|grokbot|qwenbot|xai-bot|ai2bot|blueno|gptbot|youbot|grok|qwen|yeti)/i;
 // BOT-TOKENS-END
 // ↑ robots.txt 제어 토큰(Google-Extended·Applebot-Extended)은 UA에 나오지 않으므로 여기 넣지 않는다.
+// AI-MANIFESTS-START  (AI 에이전트용 선언 파일 6종 — 수신기 src/signals.mjs의 AI_MANIFESTS와 같아야 한다. 계약 시험이 대조한다.)
+const MANIFEST = /^\/(llms\.txt|llms-full\.txt|\.well-known\/(poppy|ai-plugin|agent|agent-card)\.json)$/i;
+// AI-MANIFESTS-END
+const POPPY_OBSERVE = false;   // Poppy 헤더 관측. 기본 꺼짐 — 켜려면 수신기의 POPPY_SIGNALS=on도 필요하다(두 열쇠).
+
+// Signature-Agent 값에서 운영사 호스트만 남긴다(경로·키 id·따옴표는 버린다). 못 읽으면 'unparsed'.
+function agentHost(value) {
+  const m = /https:\/\/([a-z0-9.-]+)/i.exec(String(value || ''));
+  return m ? m[1].toLowerCase() : 'unparsed';
+}
+
 export default {
   async fetch(request, env, ctx) {
-    const ua = request.headers.get('user-agent') || '';
+    const h = request.headers;
+    const ua = h.get('user-agent') || '';
     const url = new URL(request.url);
-    if (BOT.test(ua)) {
+    // 서명 헤더(RFC 9421 · Web Bot Auth)와 Poppy 헤더는 '있었다'는 사실만 본다. 값·토큰은 보내지 않는다.
+    const signed = h.has('signature-agent') || h.has('signature-input');
+    const poppy = POPPY_OBSERVE && (h.has('poppy-session') || h.has('poppy-version'));
+    if (BOT.test(ua) || MANIFEST.test(url.pathname) || signed || poppy) {
       const cf = request.cf || {};
+      const signals = { v: 1 };
+      if (signed) {
+        signals.web_bot_auth = true;
+        if (h.has('signature-agent')) signals.signature_agent = agentHost(h.get('signature-agent'));
+      }
+      if (POPPY_OBSERVE) signals.poppy_observe = true;
+      if (poppy) {
+        signals.poppy = {
+          session: h.has('poppy-session'), version: h.get('poppy-version') || '',
+          extensions: h.has('poppy-extensions'), channel: 'web',
+        };
+      }
       ctx.waitUntil(fetch(env.LOG_URL, {
         method: 'POST',
         headers: {
@@ -232,9 +283,9 @@ export default {
         },
         body: JSON.stringify({
           schema: 'velnoc.bot_event.v1', ts: new Date().toISOString(), source: 'cloudflare-worker',
-          host: url.host, path: url.pathname + url.search, method: request.method,
-          ua, ip: request.headers.get('cf-connecting-ip'), asn: cf.asn || null,
-          country: cf.country || null, self_test: /self-?test/i.test(ua),
+          host: url.host, path: url.pathname, method: request.method,   // 경로만 — 쿼리 문자열(url.search)은 보내지 않는다
+          ua, ip: h.get('cf-connecting-ip'), asn: cf.asn || null,
+          country: cf.country || null, self_test: /self-?test/i.test(ua), signals,
         }),
       }).catch(() => {}));          // 수집 실패(401 포함)가 사이트를 막지 않는다
     }
@@ -242,6 +293,10 @@ export default {
   },
 };
 ```
+
+- **보내는 요청이 늘지 않는다.** 봇 UA에 더해 선언 파일 6종과 서명 헤더가 달린 요청만 추가로 보낸다 — 사람의 일반 페이지뷰는 여전히 보내지 않는다.
+- **쿼리 문자열은 Worker 밖으로 나가지 않는다.** `?email=…`·`?token=…`이 붙은 요청도 수신기에는 경로만 간다.
+- 예전 판(v0.6)의 Worker를 그대로 두어도 수집은 계속된다. 다만 수신기는 "봇 UA가 아닌 요청의 신호"를 **0이 아니라 모름**으로 답한다(`signals.collector_reports_signals: false`).
 
 시크릿은 **코드에 적지 않는다.** Worker 비밀값으로 넣는다:
 
@@ -297,8 +352,9 @@ export default {
     if (body.length > 16 * 1024) return new Response('payload too large', { status: 413 });
     const ev = JSON.parse(body);
     if (ev.schema !== 'velnoc.bot_event.v1') return new Response('bad schema', { status: 400 });
+    const path = String(ev.path || '').split('?')[0].slice(0, 512);   // 쿼리가 붙어 와도 저장하지 않는다
     await env.DB.prepare('INSERT INTO bot_events (ts, host, path, status, ua, ip) VALUES (?,?,?,?,?,?)')
-      .bind(ev.ts, ev.host, ev.path, ev.status, ev.ua, ev.ip).run();
+      .bind(ev.ts, ev.host, path, ev.status, ev.ua, ev.ip).run();
     return new Response('ok');
   },
 };
@@ -390,12 +446,19 @@ npx wrangler deploy
 `nginx.conf`의 `http {}` 안:
 
 ```nginx
+# 쿼리 문자열은 로그 파일에도 남기지 않는다 — $request_uri에서 '?' 앞까지만 꺼낸다.
+# ($uri는 내부 rewrite 뒤의 값이라 try_files를 쓰면 원래 요청 경로와 달라진다.)
+map $request_uri $bot_path {
+  ~^(?<p>[^?]*) $p;
+}
 log_format botlog escape=json
-  '{"ts":"$time_iso8601","host":"$host","path":"$request_uri","method":"$request_method",'
-  '"status":$status,"ua":"$http_user_agent","ip":"$remote_addr","referer":"$http_referer",'
+  '{"ts":"$time_iso8601","host":"$host","path":"$bot_path","method":"$request_method",'
+  '"status":$status,"ua":"$http_user_agent","ip":"$remote_addr",'
   '"rt":$request_time}';
 access_log /var/log/nginx/bot.jsonl botlog;
 ```
+
+`referer`는 남기지 않는다 — 다른 사이트의 검색어·세션 값이 실려 오고, 수신기는 쓰지 않는다. 이 예시는 **봇 UA만** 보낸다(§0-1의 `signals`는 보내지 않는다). 그래서 수신기는 서명 헤더·봇 UA가 아닌 선언 파일 요청을 **0이 아니라 관측 불가**로 답한다. 그 신호가 필요하면 Worker 수집기(§3-2)를 쓴다.
 
 Cloudflare 뒤에 있다면 실제 IP를 되돌려야 한다(없으면 전부 CF IP로 찍힌다):
 
