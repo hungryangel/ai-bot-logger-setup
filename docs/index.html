@@ -992,7 +992,7 @@ Do not sum citation and training visits, and keep 0 visits apart from blocked.</
       <div class="result"><div class="n">138<small>/138</small></div><div class="l" data-i18n="tests.r3">Receiver (Worker · D1 · CORS)</div></div>
       <div class="result total"><div class="n">365<small>/365</small></div><div class="l" data-i18n="tests.r4">Total · Node 24.8.0 · 365 tests (Poppy check 65 and template 108 included)</div></div>
     </div>
-    <p class="mini-note" style="margin-top:12px" data-i18n-html="tests.runtime">Receiver runtime, checked 2026-12-19 on receiver 1.1.0 (wrangler 4.94.0/workerd, compatibility date lowered for the local run): <code>/health 200</code> · POST without secret <code>401</code> · 20KB <code>413</code> · cron loads 8 remote IP feeds · GPTBot from a Bing range <code>spoofed_bot</code> · read API <code>private, no-store</code>.</p>
+    <p class="mini-note" style="margin-top:12px" data-i18n-html="tests.runtime">Receiver runtime, checked 2026-12-19 on receiver 1.1.0 (wrangler 4.176.0/workerd, shipped compatibility date, local run): <code>/health 200</code> · POST without secret <code>401</code> · 20KB <code>413</code> · cron loads 8 remote IP feeds · GPTBot from a Bing range <code>spoofed_bot</code> · read API <code>private, no-store</code>.</p>
     <p class="mini-note" data-i18n-html="tests.field">Measured in the field — Morse 4-model test: <b>19 requests sent, 19 received by the logger (19/19)</b>. That is the reception rate of test requests we sent ourselves, not a detection rate. All 19 arrived through the <code>via Parallel</code> relay as <code>Shap-User/0.1.0</code>; the relay is now classified (citation, <code>relay: true</code>), but which of the four models asked is not visible in one user agent and is never guessed. velnoc.com dogfooding: <b>6 OpenAI bot hits on 2026-12-10</b>.</p>
   </div>
 </section>
@@ -1187,7 +1187,7 @@ Do not sum citation and training visits, and keep 0 visits apart from blocked.</
       'tests.lead': 'Offline fixture regression tests (0 external requests), real receiver-response compatibility tests, and SSRF blocking counterexamples all live in the repo.',
       'tests.r1': 'Stack judgement · SSRF blocking', 'tests.r2': 'robots, 25 types · coverage',
       'tests.r3': 'Receiver (Worker · D1 · CORS)', 'tests.r4': 'Total · Node 24.8.0 · 365 tests (Poppy check 65 and template 108 included)',
-      'tests.runtime': 'Receiver runtime, checked 2026-12-19 on receiver 1.1.0 (wrangler 4.94.0/workerd, compatibility date lowered for the local run): <code>/health 200</code> · POST without secret <code>401</code> · 20KB <code>413</code> · cron loads 8 remote IP feeds · GPTBot from a Bing range <code>spoofed_bot</code> · read API <code>private, no-store</code>.',
+      'tests.runtime': 'Receiver runtime, checked 2026-12-19 on receiver 1.1.0 (wrangler 4.176.0/workerd, shipped compatibility date, local run): <code>/health 200</code> · POST without secret <code>401</code> · 20KB <code>413</code> · cron loads 8 remote IP feeds · GPTBot from a Bing range <code>spoofed_bot</code> · read API <code>private, no-store</code>.',
       'tests.field': 'Measured in the field — Morse 4-model test: <b>19 requests sent, 19 received by the logger (19/19)</b>. That is the reception rate of test requests we sent ourselves, not a detection rate. All 19 arrived through the <code>via Parallel</code> relay as <code>Shap-User/0.1.0</code>; the relay is now classified (citation, <code>relay: true</code>), but which of the four models asked is not visible in one user agent and is never guessed. velnoc.com dogfooding: <b>6 OpenAI bot hits on 2026-12-10</b>.',
       'compare.eyebrow': 'At a glance',
       'compare.h2': 'Whichever you pick, <span class="thin">you get the same things.</span>',
@@ -1357,7 +1357,7 @@ Do not sum citation and training visits, and keep 0 visits apart from blocked.</
       'tests.lead': '오프라인 픽스처 회귀 시험(외부 요청 0), 실제 수신기 응답 호환 시험, 그리고 SSRF 차단 반례까지 저장소에 들어 있습니다.',
       'tests.r1': '스택 판정 · SSRF 차단', 'tests.r2': 'robots 25종 · 커버리지',
       'tests.r3': '수신기 (Worker·D1·CORS)·계약', 'tests.r4': '합계 · Node 24.8.0 · 365개 (Poppy 점검 65·템플릿 108 포함)',
-      'tests.runtime': '수신기 실런타임, 2026-12-19 수신기 1.1.0에서 확인(wrangler 4.94.0/workerd, 로컬 실행을 위해 호환 날짜를 낮춤): <code>/health 200</code> · 무시크릿 POST <code>401</code> · 20KB <code>413</code> · 크론이 원격 IP 피드 8종 적재 · Bing 대역의 GPTBot <code>spoofed_bot</code> · 읽기 API <code>private, no-store</code>.',
+      'tests.runtime': '수신기 실런타임, 2026-12-19 수신기 1.1.0에서 확인(wrangler 4.176.0/workerd, 배포본 호환 날짜 그대로, 로컬 실행): <code>/health 200</code> · 무시크릿 POST <code>401</code> · 20KB <code>413</code> · 크론이 원격 IP 피드 8종 적재 · Bing 대역의 GPTBot <code>spoofed_bot</code> · 읽기 API <code>private, no-store</code>.',
       'tests.field': '현장에서 잰 값 — 모세 4모델 시험: <b>요청 19건, 로거 수신 19건(19/19)</b>. 우리가 직접 보낸 시험 요청의 수신율이며 탐지율이 아닙니다. 19건 모두 <code>via Parallel</code> 중계로 <code>Shap-User/0.1.0</code> 이름표를 달고 들어왔습니다. 이제 중계형으로 분류되지만(<code>relay: true</code>), 네 모델 중 누가 시켰는지는 UA 하나로 보이지 않아 추측하지 않습니다. velnoc.com 도그푸딩: <b>2026-12-10 OpenAI 봇 6건 포착</b>.',
       'compare.eyebrow': '한눈에',
       'compare.h2': '어느 쪽을 골라도 <span class="thin">받는 것은 같습니다.</span>',
