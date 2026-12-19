@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="color-scheme" content="light dark">
 <meta name="robots" content="noindex, nofollow">
-<meta name="application-name" content="AI Bot Logger v0.6.1">
+<meta name="application-name" content="AI Bot Logger v0.7.0">
 <title>{{SITE_NAME}} · AI Bot Monitor</title>
 <!--
   AI Bot Monitor — a one-page view over the receiver (Cloudflare Worker + D1) read API.
@@ -195,6 +195,40 @@ h3{font-weight:680;font-size:18px;letter-spacing:-.035em;line-height:1.38}
 .breakdown .info b{color:var(--ink)}
 #verifyNote{margin-top:15px}
 
+/* v0.7 — 3단 보기 띠와 신호 구획. 강조색은 '공식 IP로 확인된 실시간 AI 읽기' 한 곳에만 쓴다. */
+#tierSection{display:grid;grid-template-columns:minmax(250px,.8fr) minmax(0,2.1fr);gap:14px clamp(18px,3vw,46px);align-items:end;padding:2px 0 24px;border-bottom:1px solid var(--line);margin-bottom:8px}
+#tierSection .heading{grid-column:1/-1;margin-bottom:0}
+#tierHelp{margin-left:auto;font-size:12px;color:var(--muted);width:23px;height:23px;border-radius:50%;border:1px solid var(--quiet);text-align:center}
+.tierLead .number{margin-top:0;align-items:baseline}
+#tierValue{font-size:clamp(38px,3.6vw,52px);font-weight:650;letter-spacing:-.055em;line-height:1.08;color:var(--accent)}
+#tierUnit{color:var(--secondary);font-size:14px;font-weight:560}
+#tierNote,#signalNote{font-size:13px;color:var(--muted);line-height:1.65;margin-top:5px}
+#tierList,#signalList{display:grid;gap:10px}
+#tierList{grid-template-columns:repeat(4,minmax(0,1fr))}
+#signalList{grid-template-columns:repeat(3,minmax(0,1fr))}
+.tile{display:grid;gap:2px;align-content:start;text-align:left;padding:12px 14px 13px;border:1px solid var(--line);border-radius:10px;min-height:86px}
+.tile span{font-size:12px;color:var(--muted);line-height:1.5}
+.tile span:first-child{font-size:13px;color:var(--secondary);font-weight:620}
+.tile b{font-size:22px;letter-spacing:-.04em;font-weight:650;line-height:1.3}
+.tile.live{border-color:color-mix(in srgb,var(--accent) 42%,var(--line))}
+.tile.live b{color:var(--accent)}
+.tile.unmeasured b{color:var(--quiet)}
+#signalSection{padding:28px 0;border-bottom:1px solid var(--line)}
+#signalHint{margin-left:auto;font-size:12px;color:var(--muted);text-align:right}
+.claimRow{display:grid;grid-template-columns:auto minmax(0,1fr) minmax(0,1.15fr);align-items:center;gap:12px;padding:12px 0;border-bottom:1px solid var(--line)}
+.claimRow span{display:block;font-size:12px;color:var(--muted);line-height:1.5}
+.claimRow>div:last-child{text-align:right}
+@media (max-width:1060px){
+  #tierSection{grid-template-columns:1fr}
+}
+@media (max-width:650px){
+  #tierList{grid-template-columns:repeat(2,minmax(0,1fr))}
+  #signalList{grid-template-columns:1fr}
+  .tile{min-height:0;padding:10px 12px 11px}
+  .tile b{font-size:19px}
+  #signalSection{padding:19px 0}
+  #signalHint{display:none}
+}
 dialog{position:fixed;inset:0 0 0 auto;margin:0;width:min(450px,100%);max-width:none;height:100dvh;max-height:100dvh;border:0;background:var(--paper);color:var(--ink);padding:26px 30px;box-shadow:-12px 0 60px #0001}
 dialog::backdrop{background:#0b12234d}
 dialog[open]{animation:arrive .22s ease-out}
@@ -442,6 +476,17 @@ textarea{width:100%;font:13px/1.65 var(--mono)}
         <div id="periods" role="group"></div>
       </div>
     </div>
+    <section id="tierSection" hidden>
+      <div class="heading">
+        <h3 id="tierTitle"></h3><span class="flag" id="tierFlag" data-i18n="flag.sample">Sample</span>
+        <button id="tierHelp" type="button" aria-label="Details">?</button>
+      </div>
+      <div class="tierLead">
+        <div class="number"><b id="tierValue"></b><span id="tierUnit"></span></div>
+        <p id="tierNote"></p>
+      </div>
+      <div id="tierList" role="group"></div>
+    </section>
     <section id="groupSection" hidden>
       <div id="groupTable" role="group"></div>
     </section>
@@ -482,6 +527,14 @@ textarea{width:100%;font:13px/1.65 var(--mono)}
         <p id="verifyNote"></p>
       </section>
     </div>
+    <section id="signalSection" hidden>
+      <div class="heading">
+        <h3 id="signalTitle"></h3><span class="flag" id="signalFlag" data-i18n="flag.sample">Sample</span>
+        <span id="signalHint"></span>
+      </div>
+      <div id="signalList" role="group"></div>
+      <p id="signalNote"></p>
+    </section>
     <dialog id="inspector" aria-labelledby="inspectTitle">
       <div class="drawerHead">
         <span id="inspectSource"></span>
@@ -530,10 +583,10 @@ textarea{width:100%;font:13px/1.65 var(--mono)}
   </section>
 
   <footer>
-    <p><b data-i18n="footer.storeT">What this receiver does not store</b><span data-i18n="footer.storeB"> — raw IP addresses, raw user agents, visit paths, or query strings. Only counts by site, date, bot, purpose, and verification state remain.</span></p>
+    <p><b data-i18n="footer.storeT">What this receiver does not store</b><span data-i18n="footer.storeB"> — raw IP addresses, raw user agents, visit paths, or query strings. Only counts by site, date, bot, purpose, and verification state remain, plus signal counts under fixed labels (no header values, no tokens). That is why this screen has no per-page ranking and no 403/429 block counts.</span></p>
     <p style="margin-top:6px"><b data-i18n="footer.readT">How to read it</b><span data-i18n="footer.readB"> — “Verified” means the visit came from the bot’s official IP range. “Identity unconfirmed” means the check could not be completed, so it is not called a different network.</span></p>
     <p style="margin-top:6px"><b data-i18n="footer.notShowT">What it does not show</b><span data-i18n="footer.notShowB"> — hostile probing and 403/429 blocks are not counted separately by this receiver.</span></p>
-    <p style="margin-top:12px">AI Bot Logger v0.6.1</p>
+    <p style="margin-top:12px">AI Bot Logger v0.7.0</p>
   </footer>
   </details>
 </div>
@@ -583,39 +636,61 @@ var BotMonitorModel = (function () {
     { id: 'mismatch', label: 'Different network', ko: '신원 다름', tone: 'off' }
   ];
 
+  // 조회 시점의 3단 보기(+전통 검색) — 수신기 tiers와 같은 id·순서다.
+  // 저장 분류(GROUPS · purpose)와 별개의 축이고, 단끼리도 더하지 않는다.
+  var TIERS = [
+    { id: 'ai_live', mode: 'live', label: 'Live AI reads', ko: '실시간 AI 읽기' },
+    { id: 'ai_index', mode: 'index', label: 'AI search indexing', ko: 'AI 검색 색인' },
+    { id: 'ai_training', mode: 'training', label: 'AI training', ko: 'AI 학습' },
+    { id: 'search_engine', mode: 'search', label: 'Traditional search', ko: '전통 검색' }
+  ];
+  var TIER_BY_MODE = {};
+  TIERS.forEach(function (tier) { TIER_BY_MODE[tier.mode] = tier; });
+
+  // AI 에이전트용 선언 파일 — 수신기 src/signals.mjs의 AI_MANIFESTS와 같은 id·경로.
+  var MANIFESTS = [
+    { id: 'llms_txt', path: '/llms.txt' },
+    { id: 'llms_full_txt', path: '/llms-full.txt' },
+    { id: 'poppy_json', path: '/.well-known/poppy.json' },
+    { id: 'ai_plugin_json', path: '/.well-known/ai-plugin.json' },
+    { id: 'agent_json', path: '/.well-known/agent.json' },
+    { id: 'agent_card_json', path: '/.well-known/agent-card.json' }
+  ];
+
   // Registry — the same 25 classified bots (+ CCBot for reference) as the receiver src/bots.mjs.
   // Every count this screen prints is computed from this list (registryStats). Never type a number.
   // feed: the receiver's ip_feeds.provider, or null when the vendor publishes no public IP list.
   var REGISTRY = [
-    { id: 'gptbot', name: 'GPTBot', vendor: 'OpenAI', group: 'training', feed: 'openai-gptbot' },
-    { id: 'oai_searchbot', name: 'OAI-SearchBot', vendor: 'OpenAI', group: 'ai_citation', feed: 'openai-searchbot' },
-    { id: 'chatgpt_user', name: 'ChatGPT-User', vendor: 'OpenAI', group: 'ai_citation', feed: 'openai-chatgpt-user' },
-    { id: 'claude_bot', name: 'ClaudeBot', vendor: 'Anthropic', group: 'training', feed: null },
-    { id: 'claude_searchbot', name: 'Claude-SearchBot', vendor: 'Anthropic', group: 'ai_citation', feed: null },
-    { id: 'claude_user', name: 'Claude-User', vendor: 'Anthropic', group: 'ai_citation', feed: null },
-    { id: 'perplexitybot', name: 'PerplexityBot', vendor: 'Perplexity', group: 'ai_citation', feed: 'perplexity-perplexitybot' },
-    { id: 'perplexity_user', name: 'Perplexity-User', vendor: 'Perplexity', group: 'ai_citation', feed: 'perplexity-perplexity-user' },
-    { id: 'mistralai_user', name: 'MistralAI-User', vendor: 'Mistral', group: 'ai_citation', feed: null },
-    { id: 'naver_yeti', name: 'Yeti', vendor: 'Naver', group: 'search_engine', feed: 'naver-yeti' },
-    { id: 'googlebot', name: 'Googlebot', vendor: 'Google', group: 'search_engine', feed: 'google-common-crawlers' },
-    { id: 'bingbot', name: 'bingbot', vendor: 'Microsoft', group: 'search_engine', feed: 'bing-bingbot' },
-    { id: 'applebot', name: 'Applebot', vendor: 'Apple', group: 'search_engine', feed: null },
-    { id: 'meta_external_agent', name: 'Meta-ExternalAgent', vendor: 'Meta', group: 'training', feed: null },
-    { id: 'cohere_ai', name: 'cohere-ai', vendor: 'Cohere', group: 'training', feed: null },
-    { id: 'ai2bot', name: 'AI2Bot', vendor: 'AI2', group: 'training', feed: null },
-    { id: 'ads_naver', name: 'Ads-Naver', vendor: 'Naver', group: 'excluded', feed: 'naver-yeti' },
-    { id: 'blueno', name: 'Blueno', vendor: 'Naver', group: 'excluded', feed: 'naver-yeti' },
-    { id: 'deepseek', name: 'DeepSeekBot', vendor: 'DeepSeek', group: 'training', feed: null },
-    { id: 'bytespider', name: 'Bytespider', vendor: 'ByteDance', group: 'training', feed: null },
-    { id: 'qwen', name: 'QwenBot', vendor: 'Alibaba', group: 'training', feed: null },
-    { id: 'grok', name: 'GrokBot', vendor: 'xAI', group: 'ai_citation', feed: null },
-    { id: 'youbot', name: 'YouBot', vendor: 'You.com', group: 'ai_citation', feed: null },
-    { id: 'google_cloudvertexbot', name: 'Google-CloudVertexBot', vendor: 'Google', group: 'ai_citation', feed: 'google-common-crawlers' },
-    { id: 'shap_user', name: 'Shap-User', vendor: 'Parallel · relay', group: 'ai_citation', feed: null },
-    { id: 'ccbot', name: 'CCBot', vendor: 'Common Crawl', group: 'training', feed: null, watchlist: true }
+    { id: 'gptbot', name: 'GPTBot', vendor: 'OpenAI', group: 'training', mode: 'training', feed: 'openai-gptbot' },
+    { id: 'oai_searchbot', name: 'OAI-SearchBot', vendor: 'OpenAI', group: 'ai_citation', mode: 'index', feed: 'openai-searchbot' },
+    { id: 'chatgpt_user', name: 'ChatGPT-User', vendor: 'OpenAI', group: 'ai_citation', mode: 'live', feed: 'openai-chatgpt-user' },
+    { id: 'claude_bot', name: 'ClaudeBot', vendor: 'Anthropic', group: 'training', mode: 'training', feed: null },
+    { id: 'claude_searchbot', name: 'Claude-SearchBot', vendor: 'Anthropic', group: 'ai_citation', mode: 'index', feed: null },
+    { id: 'claude_user', name: 'Claude-User', vendor: 'Anthropic', group: 'ai_citation', mode: 'live', feed: null },
+    { id: 'perplexitybot', name: 'PerplexityBot', vendor: 'Perplexity', group: 'ai_citation', mode: 'index', feed: 'perplexity-perplexitybot' },
+    { id: 'perplexity_user', name: 'Perplexity-User', vendor: 'Perplexity', group: 'ai_citation', mode: 'live', feed: 'perplexity-perplexity-user' },
+    { id: 'mistralai_user', name: 'MistralAI-User', vendor: 'Mistral', group: 'ai_citation', mode: 'live', feed: null },
+    { id: 'naver_yeti', name: 'Yeti', vendor: 'Naver', group: 'search_engine', mode: 'search', feed: 'naver-yeti' },
+    { id: 'googlebot', name: 'Googlebot', vendor: 'Google', group: 'search_engine', mode: 'search', feed: 'google-common-crawlers' },
+    { id: 'bingbot', name: 'bingbot', vendor: 'Microsoft', group: 'search_engine', mode: 'search', feed: 'bing-bingbot' },
+    { id: 'applebot', name: 'Applebot', vendor: 'Apple', group: 'search_engine', mode: 'search', feed: null },
+    { id: 'meta_external_agent', name: 'Meta-ExternalAgent', vendor: 'Meta', group: 'training', mode: 'training', feed: null },
+    { id: 'cohere_ai', name: 'cohere-ai', vendor: 'Cohere', group: 'training', mode: 'training', feed: null },
+    { id: 'ai2bot', name: 'AI2Bot', vendor: 'AI2', group: 'training', mode: 'training', feed: null },
+    { id: 'ads_naver', name: 'Ads-Naver', vendor: 'Naver', group: 'excluded', mode: 'excluded', feed: 'naver-yeti' },
+    { id: 'blueno', name: 'Blueno', vendor: 'Naver', group: 'excluded', mode: 'excluded', feed: 'naver-yeti' },
+    { id: 'deepseek', name: 'DeepSeekBot', vendor: 'DeepSeek', group: 'training', mode: 'training', feed: null },
+    { id: 'bytespider', name: 'Bytespider', vendor: 'ByteDance', group: 'training', mode: 'training', feed: null },
+    { id: 'qwen', name: 'QwenBot', vendor: 'Alibaba', group: 'training', mode: 'training', feed: null },
+    { id: 'grok', name: 'GrokBot', vendor: 'xAI', group: 'ai_citation', mode: 'index', feed: null },
+    { id: 'youbot', name: 'YouBot', vendor: 'You.com', group: 'ai_citation', mode: 'index', feed: null },
+    { id: 'google_cloudvertexbot', name: 'Google-CloudVertexBot', vendor: 'Google', group: 'ai_citation', mode: 'index', feed: 'google-common-crawlers' },
+    { id: 'shap_user', name: 'Shap-User', vendor: 'Parallel · relay', group: 'ai_citation', mode: 'live', feed: null },
+    { id: 'ccbot', name: 'CCBot', vendor: 'Common Crawl', group: 'training', mode: 'training', feed: null, watchlist: true }
   ];
   var BOTS = { unknown: { name: 'Unknown UA', vendor: 'Unidentified' } };
-  REGISTRY.forEach(function (b) { BOTS[b.id] = { name: b.name, vendor: b.vendor }; });
+  var REGISTRY_INDEX = {};
+  REGISTRY.forEach(function (b) { BOTS[b.id] = { name: b.name, vendor: b.vendor }; REGISTRY_INDEX[b.id] = b; });
 
   /** Registry-derived counts. The only place these numbers come from. */
   function registryStats() {
@@ -710,7 +785,7 @@ var BotMonitorModel = (function () {
       'bench.flagOff': 'Opt-in · off',
       'bench.flagOn': 'Opt-in · preview',
       'footer.storeT': 'What this receiver does not store',
-      'footer.storeB': ' — raw IP addresses, raw user agents, visit paths, or query strings. Only counts by site, date, bot, purpose, and verification state remain. That is why this screen has no per-page ranking and no 403/429 block counts.',
+      'footer.storeB': ' — raw IP addresses, raw user agents, visit paths, or query strings. Only counts by site, date, bot, purpose, and verification state remain, plus signal counts under fixed labels (no header values, no tokens). That is why this screen has no per-page ranking and no 403/429 block counts.',
       'footer.readT': 'How to read it',
       'footer.readB': ' — “Verified” means the visit came from the bot’s official IP range. “Not confirmed” means the address could not be compared with that list when the visit arrived, so it says nothing about the network. “Outside official range” means the list was compared and the address was not in it. “Different network” is used only when the receiver itself reports a spoofed bot (a different operator’s range). “Cannot verify” means the vendor publishes no IP list. Only bots that publish an IP list can be checked: {verifiable} of the {total} types do. A relay agent (Shap-User, via Parallel) says a relay came — never which model asked.',
       'footer.notShowT': 'What it does not show',
@@ -768,6 +843,14 @@ var BotMonitorModel = (function () {
       'group.search_engine': 'Traditional Search',
       'group.excluded': 'Non-AI visits',
       'group.unknown': 'Unregistered bots',
+      'tier.ai_live': 'Live AI reads',
+      'tier.ai_index': 'AI search indexing',
+      'tier.ai_training': 'AI training',
+      'tier.search_engine': 'Traditional search',
+      'tier.note.ai_live': 'A person asked an AI, and the AI opened this page to answer.',
+      'tier.note.ai_index': 'An AI search service is building or refreshing its own index.',
+      'tier.note.ai_training': 'Collection for model training. Not tied to an answer being written now.',
+      'tier.note.search_engine': 'Google, Bing, Apple, and Naver indexes. Not counted as AI.',
       'receipt.head': 'AI bot activity receipt',
       'receipt.byPurpose': 'By purpose',
       'receipt.topBots': 'Top bots',
@@ -888,7 +971,7 @@ var BotMonitorModel = (function () {
       'bench.flagOff': '선택 · 꺼짐',
       'bench.flagOn': '선택 · 미리보기',
       'footer.storeT': '이 수신기가 저장하지 않는 것',
-      'footer.storeB': ' — 원문 IP 주소, 원문 User-Agent, 방문 경로, 쿼리 문자열. 남는 것은 사이트·날짜·봇·목적·검증 상태별 건수뿐입니다. 그래서 이 화면에는 페이지별 순위도, 403/429 차단 수도 없습니다.',
+      'footer.storeB': ' — 원문 IP 주소, 원문 User-Agent, 방문 경로, 쿼리 문자열. 남는 것은 사이트·날짜·봇·목적·검증 상태별 건수와, 정해진 이름표로만 세는 신호 건수뿐입니다(헤더 값·토큰은 받지 않습니다). 그래서 이 화면에는 페이지별 순위도, 403/429 차단 수도 없습니다.',
       'footer.readT': '읽는 법',
       'footer.readB': ' — “확인됨”은 방문 IP가 그 봇의 공식 IP 범위 안이라는 뜻입니다. “신원 미확인”은 방문이 들어올 때 그 명단과 대조하지 못했다는 뜻으로, 신원에 대해 아무것도 단정하지 않습니다. “대역 밖”은 명단과 대조했더니 범위에 없었다는 뜻입니다. “신원 다름”은 수신기가 대역 위조(spoofed_bot)를 직접 보고했을 때만 씁니다. “확인 불가”는 그 회사가 IP 명단을 공개하지 않아 대조할 수 없다는 뜻입니다. IP 명단을 공개한 봇만 확인할 수 있습니다({verifiable}종/{total}종). 중계형(Shap-User·Parallel)은 “중계가 왔다”만 말합니다.',
       'footer.notShowT': '보여 주지 않는 것',
@@ -946,6 +1029,14 @@ var BotMonitorModel = (function () {
       'group.search_engine': '전통 검색',
       'group.excluded': 'AI 외 방문',
       'group.unknown': '미등록 봇',
+      'tier.ai_live': '실시간 AI 읽기',
+      'tier.ai_index': 'AI 검색 색인',
+      'tier.ai_training': 'AI 학습',
+      'tier.search_engine': '전통 검색',
+      'tier.note.ai_live': '사람이 AI에게 물었고, AI가 답하려고 이 페이지를 연 방문입니다.',
+      'tier.note.ai_index': 'AI 검색 서비스가 자기 색인을 만들거나 갱신하는 방문입니다.',
+      'tier.note.ai_training': '모델 학습용 수집입니다. 지금 쓰이는 답변과 직접 이어지지 않습니다.',
+      'tier.note.search_engine': '구글·빙·애플·네이버 색인입니다. AI로 세지 않습니다.',
       'receipt.head': 'AI 봇 활동 요약',
       'receipt.byPurpose': '목적별',
       'receipt.topBots': '상위 봇',
@@ -1108,6 +1199,7 @@ var BotMonitorModel = (function () {
   }
   function groupLabel(id, lang) { return t('group.' + id, null, lang); }
   function verLabel(id, lang) { return t('ver.' + id, null, lang); }
+  function tierLabel(id, lang) { return t('tier.' + id, null, lang); }
 
   var CODES = {
     offline: {
@@ -1448,6 +1540,118 @@ var BotMonitorModel = (function () {
     return out;
   }
 
+  function plain(v) { return v && typeof v === 'object' && !Array.isArray(v) ? v : {}; }
+
+  /**
+   * 수신기 tiers(조회 시점 3단 보기) → 화면용. 예전 수신기(tiers 없음)면 null — 0으로 꾸며 내지 않는다.
+   * 봇별 행은 '그 봇이라고 주장한 건수(claimed)'와 공식 대역 대조 결과를 나란히 둔다.
+   */
+  function tierView(body) {
+    var src = body && body.tiers;
+    if (!src || typeof src !== 'object' || Array.isArray(src) || !src.groups || typeof src.groups !== 'object') return null;
+    var tiers = TIERS.map(function (def) {
+      var raw = plain(src.groups[def.id]);
+      var byBot = plain(raw.by_bot);
+      var byStatus = plain(raw.by_bot_status);
+      var bots = Object.keys(byBot).map(function (id) {
+        var st = plain(byStatus[id]);
+        var entry = REGISTRY_INDEX[id];
+        return {
+          id: id,
+          claimed: num(st.claimed) || num(byBot[id]),
+          feed: str(st.feed) || (entry && entry.feed) || null,
+          counts: identityCounts(st)
+        };
+      }).filter(function (b) { return b.claimed > 0; })
+        .sort(function (a, b) { return b.claimed - a.claimed || botLabel(a.id).localeCompare(botLabel(b.id)); });
+      var counts = identityCounts(raw);
+      var counted = 0;
+      VERIFICATIONS.forEach(function (v) { counted += counts[v.id]; });
+      return {
+        id: def.id, mode: def.mode, label: def.label, ko: def.ko,
+        total: num(raw.total) || counted,
+        counts: counts,
+        bots: bots,
+        botCount: bots.length,
+        registered: num(raw.bots),
+        verifiable: Array.isArray(raw.verifiable_bots) ? raw.verifiable_bots.map(str).filter(Boolean) : []
+      };
+    });
+    var live = tiers[0];
+    var metric = plain(src.headline_metric);
+    return {
+      tiers: tiers,
+      // 킬러 시그널 ① — 실시간 AI 읽기 가운데 공식 IP 대역으로 확인된 건수와, 그렇게 주장한 건수.
+      headline: {
+        verified: src.headline_metric ? num(metric.value) : live.counts.verified_bot,
+        claimed: src.headline_metric ? num(metric.claimed) : live.total,
+        verifiable: live.verifiable
+      },
+      outside: num(plain(src.outside_tiers).total)
+    };
+  }
+
+  /**
+   * 신호 장부(봇 집계와 분리) → 화면용. 꺼짐·관측 불가는 0이 아니라 state로 말한다.
+   * state: measured 셌다 · partial 선언 봇의 요청만 셌다 · unobservable 수집기가 보내지 않는다 ·
+   *        off 꺼 둠 · unavailable 장부 없음 · hidden 공개 읽기에는 내보내지 않음 ·
+   *        no_session·unverified Poppy 헤더 관측 결과(검증하지 않는다)
+   */
+  function signalView(body) {
+    var src = body && body.signals;
+    if (!src || typeof src !== 'object' || Array.isArray(src)) return null;
+    var ledger = str(src.ledger) || 'unknown';
+    var down = ledger === 'ok' ? 'off' : (ledger === 'off' ? 'off' : 'unavailable');
+
+    var m = plain(src.ai_manifest_fetch);
+    var manifest = { state: down, total: null, declared: null, undeclared: null, files: [] };
+    if (m.enabled === true) {
+      var req = plain(m.by_requester);
+      var by = plain(m.by_manifest);
+      manifest = {
+        state: m.scope === 'all_requests' ? 'measured' : 'partial',
+        total: num(m.total),
+        declared: num(req.declared_bot),
+        undeclared: req.undeclared_ua == null ? null : num(req.undeclared_ua),
+        files: MANIFESTS.map(function (f) { return { id: f.id, path: f.path, count: num(by[f.id]) }; })
+          .filter(function (f) { return f.count > 0; })
+          .sort(function (a, b) { return b.count - a.count; })
+      };
+    }
+
+    var w = plain(src.web_bot_auth_seen);
+    var wba = { state: down, total: null, chatgpt: null, other: null };
+    if (w.enabled === true) {
+      if (w.observable !== true || w.total == null) {
+        wba = { state: 'unobservable', total: null, chatgpt: null, other: null };
+      } else {
+        var agents = plain(w.by_signature_agent);
+        wba = { state: 'measured', total: num(w.total), chatgpt: num(agents.chatgpt), other: num(agents.other) + num(agents.none) };
+      }
+    }
+
+    var p = plain(src.poppy_header_seen);
+    var poppy = { state: p.reason === 'poppy_signals_off' ? 'off' : down, sessions: null, versionOnly: null };
+    if (p.enabled === true) {
+      if (p.exposed === false) poppy = { state: 'hidden', sessions: null, versionOnly: null };
+      else if (p.collector_opted_in !== true) poppy = { state: 'unobservable', sessions: null, versionOnly: null };
+      else poppy = { state: num(p.session_seen) > 0 ? 'unverified' : 'no_session', sessions: num(p.session_seen), versionOnly: num(p.version_only) };
+    }
+    return { ledger: ledger, collector: src.collector_reports_signals === true, manifest: manifest, wba: wba, poppy: poppy };
+  }
+
+  /** 신원 미확인(not_checked)의 사유별 건수 — 사유를 적지 않는 수신기면 reasons는 null. */
+  function incompleteView(body) {
+    var src = body && body.verification_incomplete;
+    if (!src || typeof src !== 'object' || Array.isArray(src)) return null;
+    var by = src.by_reason && typeof src.by_reason === 'object' ? src.by_reason : null;
+    return {
+      total: num(src.total),
+      reasons: by ? Object.keys(by).map(function (id) { return { id: id, count: num(by[id]) }; })
+        .filter(function (r) { return r.count > 0; }) : null
+    };
+  }
+
   function lastDates(endYmd, n) {
     var out = [];
     var m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(str(endYmd));
@@ -1609,6 +1813,10 @@ var BotMonitorModel = (function () {
       others: groups.slice(1),
       identity: identity,
       bots: bots,
+      // v0.7 — 조회 시점 3단 보기와 신호 장부. 예전 수신기면 null(화면이 '제공 안 함'으로 말한다).
+      tiers: tierView(body),
+      signals: signalView(body),
+      incomplete: incompleteView(body),
       trend: trend,
       duplicateDates: duplicateDates,
       trendAvailable: !fixedWindow,
@@ -1795,6 +2003,27 @@ var BotMonitorModel = (function () {
         : (model.feed && model.feed.stale > 0 ? (l === 'ko' ? 'IP 명단 갱신 지연' : 'the IP list is stale')
           : (l === 'ko' ? '봇별 상태로 표시' : 'per-bot status'))));
     }
+    // v0.7 — 3단 보기와 신호(봇 집계와 따로 센다). 수신기가 주지 않으면 줄을 만들지 않는다.
+    if (model.tiers) {
+      var hl = model.tiers.headline;
+      lines.push(l === 'ko'
+        ? '실시간 AI 읽기 · 공식 IP 확인: ' + hl.verified + '건 (그 봇이라고 주장한 방문 ' + hl.claimed + '건 중)'
+        : 'Live AI reads confirmed by official IP: ' + hl.verified + ' of ' + hl.claimed + ' claimed');
+      lines.push('  ' + model.tiers.tiers.map(function (tier) {
+        return tierLabel(tier.id, l) + ' ' + tier.total;
+      }).join(' · ') + (l === 'ko' ? ' (서로 더하지 않음)' : ' (never summed)'));
+    }
+    if (model.signals) {
+      var sg = model.signals;
+      var asCount = function (n, unit) { return n + (l === 'ko' ? '건' : ' ' + unit); };
+      var notMeasured = l === 'ko' ? '미측정' : 'not measured';
+      lines.push((l === 'ko' ? 'AI 선언 파일 요청: ' : 'AI manifest fetches: ') +
+        (sg.manifest.total == null ? notMeasured : asCount(sg.manifest.total, 'requests') +
+          (sg.manifest.state === 'partial' ? (l === 'ko' ? ' (선언한 봇만 — 그 밖은 미측정)' : ' (declared bots only — others not measured)') : '')));
+      lines.push((l === 'ko' ? '서명 헤더 감지(미검증): ' : 'Signature headers seen (unverified): ') +
+        (sg.wba.total == null ? notMeasured : asCount(sg.wba.total, 'requests')));
+      lines.push(l === 'ko' ? '  신호는 봇 방문 수와 따로 셉니다.' : '  Signals are counted apart from bot visits.');
+    }
     var ids = model.identity || {};
     // 날짜 분모·분자는 dayLedger 한 곳에서 온다 — 화면 옆 칸·차트 주석·영수증 카드와 같은 수.
     var Lg = dayLedger(model);
@@ -1924,8 +2153,12 @@ var BotMonitorModel = (function () {
   }
 
   // Each sample visit contributes once to a bot, its purpose and one identity bucket.
-  function sampleDay(offset, scenario) {
+  function sampleDay(offset, scenario) { return sampleDayDetail(offset, scenario).summary; }
+
+  /** 샘플 하루 — 목적별 요약(summary)과 봇별 신원 분해(bots). 둘은 같은 방문을 센다. */
+  function sampleDayDetail(offset, scenario) {
     var result = emptySampleSummary();
+    var perBot = {};
     var counts = {};
     var weekday = (56 - offset) % 7;
     function distribute(total, weights) {
@@ -1947,7 +2180,7 @@ var BotMonitorModel = (function () {
         ads_naver: i === 2 ? 1 : 0, unknown: i % 3 === 0 ? 1 : 0
       };
     } else if (scenario === 'gap' && (offset >= 6 || offset === 4 || offset === 3)) {
-      return result;
+      return { summary: result, bots: perBot };
     } else if (scenario === 'quiet' || (scenario === 'gap' && offset === 1)) {
       // A complete AI zero needs independent collection evidence for the same site.
       counts.googlebot = 3 + weekday;
@@ -1976,16 +2209,95 @@ var BotMonitorModel = (function () {
       var row = result[purpose];
       row.by_bot[id] = count;
       row.total += count;
-      if (!feed) { row.not_verifiable += count; return; }
+      var st = { verified_bot: 0, unverified: 0, mismatch: 0, not_checked: 0, not_verifiable: 0 };
+      perBot[id] = st;
+      if (!feed) { row.not_verifiable += count; st.not_verifiable = count; return; }
       var outside = id === 'perplexitybot' && offset % 2 === 0 ? 1 : 0;
       var unchecked = scenario !== 'legacy' && count >= 8 ? 1 + offset % 2 : 0;
+      // 다른 운영사의 공식 대역에서 온 'ChatGPT-User' 한 건 — '신원 다름' 칸이 어떻게 보이는지 보여 준다.
+      var other = scenario !== 'legacy' && id === 'chatgpt_user' && offset % 3 === 1 && count - unchecked >= 3 ? 1 : 0;
       row.unverified += outside;
       row.not_checked += unchecked;
-      row.verified_bot += count - outside - unchecked;
+      row.mismatch += other;
+      row.verified_bot += count - outside - unchecked - other;
+      st.unverified = outside;
+      st.not_checked = unchecked;
+      st.mismatch = other;
+      st.verified_bot = count - outside - unchecked - other;
     }
     REGISTRY.forEach(function (bot) { add(bot.id, bot.group, bot.feed); });
     add('unknown', 'unknown', null);
-    return result;
+    return { summary: result, bots: perBot };
+  }
+
+  /** 샘플 기간의 tiers — 수신기 응답과 같은 모양(by_bot_status·spoofed_bot)으로 만든다. */
+  function sampleTiers(rows) {
+    var groups = {};
+    TIERS.forEach(function (tier) {
+      var members = REGISTRY.filter(function (b) { return !b.watchlist && b.mode === tier.mode; });
+      groups[tier.id] = {
+        label: tier.ko, bots: members.length,
+        verifiable_bots: members.filter(function (b) { return Boolean(b.feed); }).map(function (b) { return b.id; }),
+        total: 0, verified_bot: 0, unverified: 0, spoofed_bot: 0, not_checked: 0, not_verifiable: 0,
+        by_bot: {}, by_bot_status: {}
+      };
+    });
+    var outside = 0;
+    rows.forEach(function (day) {
+      Object.keys(day.bots || {}).forEach(function (id) {
+        var st = day.bots[id];
+        var count = st.verified_bot + st.unverified + st.mismatch + st.not_checked + st.not_verifiable;
+        var entry = REGISTRY_INDEX[id];
+        var tier = entry && !entry.watchlist ? TIER_BY_MODE[entry.mode] : null;
+        if (!tier) { outside += count; return; }
+        var g = groups[tier.id];
+        var row = g.by_bot_status[id] || (g.by_bot_status[id] = { feed: entry.feed, claimed: 0, verified_bot: 0, unverified: 0, spoofed_bot: 0, not_checked: 0, not_verifiable: 0 });
+        g.total += count;
+        g.by_bot[id] = (g.by_bot[id] || 0) + count;
+        row.claimed += count;
+        [['verified_bot', 'verified_bot'], ['unverified', 'unverified'], ['mismatch', 'spoofed_bot'],
+          ['not_checked', 'not_checked'], ['not_verifiable', 'not_verifiable']].forEach(function (pair) {
+          g[pair[1]] += st[pair[0]];
+          row[pair[1]] += st[pair[0]];
+        });
+      });
+    });
+    var live = groups.ai_live;
+    return {
+      basis: 'mode', stored_purpose_unchanged: true, sum_across_tiers: false, headline: 'ai_live',
+      order: TIERS.map(function (tier) { return tier.id; }),
+      groups: groups,
+      outside_tiers: { total: outside },
+      headline_metric: { id: 'verified_live_ai_reads', value: live.verified_bot, claimed: live.total, verifiable_bots: live.verifiable_bots }
+    };
+  }
+
+  /** 샘플 기간의 신호 — Poppy 관측은 기본값(꺼짐) 그대로 둔다. */
+  function sampleSignals(rows) {
+    var files = {};
+    MANIFESTS.forEach(function (f) { files[f.id] = 0; });
+    var declared = 0, undeclared = 0, signed = 0, chatgpt = 0;
+    rows.forEach(function (day) {
+      if (day.status === 'pre_install' || day.reason === 'no_receiver_evidence' || day.reason === 'no_site_collection_evidence') return;
+      var o = day.offset;
+      var bots = 1 + o % 3, agents = o % 2, poppyFile = (o + 1) % 4 === 0 ? 1 : 0;
+      files.llms_txt += bots;
+      files.llms_full_txt += agents;
+      files.poppy_json += poppyFile;
+      declared += bots;
+      undeclared += agents + poppyFile;
+      var s = 1 + (o * 2) % 3;
+      signed += s;
+      chatgpt += s - (o % 4 === 0 ? 1 : 0);
+    });
+    return {
+      ledger: 'ok', separate_from_bot_totals: true, collector_reports_signals: true,
+      ai_manifest_fetch: { enabled: true, total: declared + undeclared, scope: 'all_requests',
+        by_manifest: files, by_requester: { declared_bot: declared, undeclared_ua: undeclared } },
+      web_bot_auth_seen: { enabled: true, observable: true, total: signed,
+        by_signature_agent: { chatgpt: chatgpt, other: signed - chatgpt, none: 0 }, verified: false },
+      poppy_header_seen: { enabled: false, reason: 'poppy_signals_off' }
+    };
   }
 
   function samplePeriod(rows, site, now) {
@@ -2039,10 +2351,16 @@ var BotMonitorModel = (function () {
         if (offset === 2) { status = 'partial_missing'; reason = 'heartbeat_gap'; }
       }
       if (scenario === 'legacy' && offset === 3) { status = 'partial_missing'; reason = 'heartbeat_gap'; }
-      return { date: ymd, offset: offset, status: status, reason: reason, summary: sampleDay(offset, scenario) };
+      var detail = sampleDayDetail(offset, scenario);
+      return { date: ymd, offset: offset, status: status, reason: reason, summary: detail.summary, bots: detail.bots };
     });
     var rows = history.slice(-days);
     var response = samplePeriod(rows, site, date);
+    // 예전 수신기 모양(legacy)에는 tiers·signals가 없다 — 그 화면도 그대로 그려져야 한다.
+    if (scenario !== 'legacy') {
+      response.tiers = sampleTiers(rows);
+      response.signals = sampleSignals(rows);
+    }
     if (scenario === 'gap') response.install_start = rows[days - 6].date;
     var providers = {};
     REGISTRY.forEach(function (b) { if (b.feed) providers[b.feed] = true; });
@@ -2077,6 +2395,8 @@ var BotMonitorModel = (function () {
     SCHEMA_VERSION: SCHEMA_VERSION,
     WINDOW_OPTIONS: WINDOW_OPTIONS,
     GROUPS: GROUPS,
+    TIERS: TIERS,
+    MANIFESTS: MANIFESTS,
     VERIFICATIONS: VERIFICATIONS,
     REGISTRY: REGISTRY,
     REGISTRY_STATS: REGISTRY_STATS,
@@ -2095,6 +2415,10 @@ var BotMonitorModel = (function () {
     pluralDays: pluralDays,
     groupLabel: groupLabel,
     verLabel: verLabel,
+    tierLabel: tierLabel,
+    tierView: tierView,
+    signalView: signalView,
+    incompleteView: incompleteView,
     readConfig: readConfig,
     withLocal: withLocal,
     hostOf: hostOf,
@@ -2497,6 +2821,7 @@ if (typeof window !== 'undefined') { window.BotMonitorModel = BotMonitorModel; }
     ['groupSection', 'botSection', 'trendSection', 'receiptSection', 'auditSection'].forEach(function (k) {
       showSection(k, hasModel);
     });
+    byId('tierSection').hidden = byId('signalSection').hidden = !hasModel;
     el.refresh.disabled = view !== 'model' && view !== 'error';
   }
 
@@ -2728,14 +3053,21 @@ if (typeof window !== 'undefined') { window.BotMonitorModel = BotMonitorModel; }
   });
   byId('sceneSelect').addEventListener('change', function () { scene = this.value; showSample(); });
 
-  function renderHero(model) {
-    var sample = flagOf(model), g = activeGroup(model), L = M.dayLedger(model);
-    var delta = M.deltaFor(model, purpose);
+  /** 그 목적의 0을 '0건'이라 부를 수 있는가 — 히어로와 3단 띠가 같은 판정을 쓴다. */
+  function zeroState(model, g, ledger) {
+    var L = ledger || M.dayLedger(model);
     var closed = model.reconcile.confirmedZero && model.reconcile.windowClosed &&
       L.target > 0 && L.arrived === L.target && !L.miss.length && !L.partial.length && !L.open.length;
     var measuredZero = model.trend.some(function (d) { return !pending(d) && reading(d, g.id) === 0; });
     var zeroPending = !g.total && !closed && (!measuredZero || L.arrived !== L.target ||
       L.counts.partial || L.counts.unknown || L.counts.pending || L.legacy.length || (L.today && L.today.missing));
+    return { closed: closed, zeroPending: Boolean(zeroPending) };
+  }
+
+  function renderHero(model) {
+    var sample = flagOf(model), g = activeGroup(model), L = M.dayLedger(model);
+    var delta = M.deltaFor(model, purpose);
+    var zs = zeroState(model, g, L), closed = zs.closed, zeroPending = zs.zeroPending;
     el.hero.classList.toggle('citation', purpose === 'ai_citation');
     [el.heroFlag, el.botFlag, el.groupFlag, el.trendFlag].forEach(function (n) { n.hidden = !sample; });
     byId('overviewTitle').textContent = say('봇 방문 분석', 'Bot activity');
@@ -2839,12 +3171,194 @@ if (typeof window !== 'undefined') { window.BotMonitorModel = BotMonitorModel; }
         infoRow(nameFor(g.id), zeroPending ? t('day.notMeasured') : M.visitsText(g.total))
       ].concat(M.VERIFICATIONS.map(function (v) {
         return infoRow(M.verLabel(v.id), zeroPending ? '—' : comma(g.counts[v.id]));
-      }), [para(say('집계는 목적 단위예요. 개별 봇의 신원은 이 수치로 단정할 수 없어요.',
-        'Checks are grouped by purpose. These counts do not verify an individual bot.'))]));
+      }), [para(say('집계는 목적 단위예요. 봇별 대조 결과는 위의 3단 보기에서 볼 수 있어요.',
+        'Checks are grouped by purpose. Per-bot results are in the tier view above.'))], incompleteRows(model)));
     };
   }
+  /* ── v0.7: 3단 보기 · 봇별 '주장 vs 공식 대역' · 신호 ───────── */
+  function statusLine(counts) {
+    return M.VERIFICATIONS.filter(function (v) { return counts[v.id]; }).map(function (v) {
+      return M.verLabel(v.id) + ' ' + comma(counts[v.id]);
+    }).join(' · ');
+  }
+  /** 그 봇이 3단 보기에 있으면 봇별 대조 결과를 돌려준다(없으면 null). */
+  function claimOf(model, botId) {
+    var found = null;
+    if (!model.tiers) return null;
+    model.tiers.tiers.forEach(function (tier) {
+      tier.bots.forEach(function (b) { if (b.id === botId) found = b; });
+    });
+    return found;
+  }
+  function claimRows(b) {
+    return [infoRow(say('그 봇이라고 주장한 방문', 'Visits claiming this bot'), M.visitsText(b.claimed))]
+      .concat(M.VERIFICATIONS.filter(function (v) { return b.counts[v.id] || (v.id === 'verified_bot' && b.feed); }).map(function (v) {
+        return infoRow(M.verLabel(v.id), comma(b.counts[v.id]));
+      }));
+  }
+  function tierReport(model, tier) {
+    var rows = tier.bots.map(function (b) {
+      return node('div', { cls: 'claimRow', attrs: { 'data-claim': b.id } }, [botLogo(b.id),
+        node('div', null, [node('b', { text: M.botLabel(b.id) }), label(b.feed || say('공식 대역 비공개', 'No public IP list'))]),
+        node('div', null, [node('b', { text: say('주장 ' + comma(b.claimed) + '건', comma(b.claimed) + ' claimed') }), label(statusLine(b.counts) || '—')])]);
+    });
+    inspect(M.tierLabel(tier.id) + say(' · 주장 vs 공식 대역', ' · claimed vs official range'), [
+      para(t('tier.note.' + tier.id)),
+      infoRow(say('이 단의 봇이라고 주장한 방문', 'Visits claiming a bot in this tier'), M.visitsText(tier.total))
+    ].concat(
+      M.VERIFICATIONS.filter(function (v) { return tier.counts[v.id] || v.id === 'verified_bot'; }).map(function (v) {
+        return infoRow(M.verLabel(v.id), comma(tier.counts[v.id]));
+      }),
+      rows.length ? rows : [para(say('이 단에 해당하는 방문 기록이 없어요.', 'No visits recorded in this tier.'))],
+      [para(say('“주장”은 User-Agent가 그 봇이라고 밝힌 건수예요. 공식 IP 대역을 공개한 봇만 확인할 수 있고, 나머지는 ‘확인 불가’로 남습니다. ‘신원 다름’은 요청이 다른 운영사의 공식 대역에서 왔을 때만 씁니다.',
+        '“Claimed” counts requests whose user agent named the bot. Only bots with a published IP range can be confirmed; the rest stay “Cannot verify”. “Different network” is used only when the request came from another operator’s official range.'))]
+    ));
+  }
+  function renderTiers(model) {
+    var view = model.tiers, sample = flagOf(model);
+    byId('tierFlag').hidden = !sample;
+    byId('tierTitle').textContent = say('공식 IP로 확인된 실시간 AI 읽기', 'Live AI reads confirmed by official IP');
+    byId('tierHelp').setAttribute('aria-label', say('3단 보기 설명', 'About the tiers'));
+    if (!view) {
+      // 예전 수신기 — 0으로 꾸미지 않고 '제공 안 함'으로 말한다.
+      byId('tierValue').textContent = '—';
+      byId('tierUnit').textContent = t('day.notMeasured');
+      byId('tierNote').textContent = say('이 수신기는 3단 보기를 보내지 않아요. 수신기를 1.1.0 이상으로 올리면 표시됩니다.',
+        'This receiver does not send the tier view. It appears once the receiver is 1.1.0 or newer.');
+      fill(byId('tierList'), []);
+      byId('tierHelp').hidden = true;
+      return;
+    }
+    byId('tierHelp').hidden = false;
+    var head = view.headline;
+    // 인용 목적의 0이 아직 확정되지 않았으면(수집 공백·미마감) 실시간 읽기의 0도 확정하지 않는다.
+    var pendingZero = !head.claimed && zeroState(model, model.groups[0]).zeroPending;
+    byId('tierValue').textContent = pendingZero ? '—' : comma(head.verified);
+    byId('tierUnit').textContent = pendingZero ? t('day.notMeasured')
+      : say('건 · 주장 ' + comma(head.claimed) + '건 중', 'of ' + comma(head.claimed) + ' claimed');
+    var names = head.verifiable.map(function (id) { return M.botLabel(id); }).join(', ');
+    byId('tierNote').textContent = say(
+      '사람이 AI에게 물어 일어난 방문 가운데 요청 IP가 운영사의 공식 대역과 맞은 건수예요. 확인할 수 있는 봇: ' + (names || '없음') + '.',
+      'Visits triggered by a person asking an AI, where the request IP matched the operator’s official range. Bots that can be confirmed: ' + (names || 'none') + '.');
+    byId('tierList').setAttribute('aria-label', say('동작 방식별로 보기', 'Explore by how the bot works'));
+    fill(byId('tierList'), view.tiers.map(function (tier) {
+      var checkable = tier.verifiable.length > 0;
+      var sub = !tier.total ? say('기록 없음', 'No visits')
+        : checkable ? M.verLabel('verified_bot') + ' ' + comma(tier.counts.verified_bot)
+          : M.verLabel('not_verifiable') + ' ' + comma(tier.counts.not_verifiable);
+      return action('tile' + (tier.id === 'ai_live' ? ' live' : ''), { 'data-tier': tier.id }, [
+        label(M.tierLabel(tier.id)),
+        node('b', { text: pendingZero && !tier.total ? '—' : comma(tier.total) }),
+        label(sub)
+      ], function () { tierReport(model, tier); });
+    }));
+    byId('tierHelp').onclick = function () {
+      inspect(say('동작 방식으로 나눈 3단 보기', 'Three tiers by how a bot works'), view.tiers.map(function (tier) {
+        return infoRow(M.tierLabel(tier.id), M.visitsText(tier.total));
+      }).concat(view.tiers.map(function (tier) {
+        return para(M.tierLabel(tier.id) + ' — ' + t('tier.note.' + tier.id));
+      }), [
+        infoRow(say('어느 단에도 넣지 않은 방문', 'Visits outside the tiers'), M.visitsText(view.outside)),
+        para(say('저장된 분류(인용·학습·검색)는 그대로 두고, 읽을 때 봇의 동작 방식으로 다시 나눈 보기예요. 단끼리는 더하지 않습니다. 광고 수집·링크 미리보기·미등록 봇은 어느 단에도 넣지 않아요.',
+          'Stored categories stay as they are; this view regroups them at read time by how each bot works. Tiers are never summed. Ad collection, link previews, and unregistered bots belong to no tier.'))
+      ]));
+    };
+  }
+
+  var SIGNAL_STATE = {
+    off: ['꺼짐', 'Off'],
+    unavailable: ['장부 없음', 'Ledger missing'],
+    unobservable: ['수집기가 보내지 않음', 'Collector does not report it'],
+    hidden: ['공개 화면에는 표시하지 않음', 'Not shown on public reads'],
+    partial: ['선언한 봇의 요청만', 'Declared bots only'],
+    no_session: ['Session 헤더 없음', 'No Session header'],
+    unverified: ['헤더 감지 · 미검증', 'Header seen · unverified']
+  };
+  function signalState(key) {
+    var pair = SIGNAL_STATE[key];
+    return pair ? say(pair[0], pair[1]) : '';
+  }
+  function renderSignals(model) {
+    var view = model.signals, sample = flagOf(model);
+    byId('signalFlag').hidden = !sample;
+    byId('signalTitle').textContent = say('AI 에이전트 신호', 'AI agent signals');
+    byId('signalHint').textContent = say('봇 방문 수와 따로 셉니다', 'Counted apart from bot visits');
+    if (!view) {
+      fill(byId('signalList'), []);
+      byId('signalNote').textContent = say('이 수신기는 신호 장부를 보내지 않아요. 수신기를 1.1.0 이상으로 올리면 표시됩니다.',
+        'This receiver does not send the signal ledger. It appears once the receiver is 1.1.0 or newer.');
+      return;
+    }
+    var mf = view.manifest, wba = view.wba, poppy = view.poppy;
+    function tile(id, title, value, sub, open) {
+      return action('tile' + (value == null ? ' unmeasured' : ''), { 'data-signal': id }, [
+        label(title), node('b', { text: value == null ? '—' : comma(value) }), label(sub)
+      ], open);
+    }
+    var mfSub = mf.total == null ? signalState(mf.state)
+      : mf.state === 'partial' ? signalState('partial') + say(' · 그 밖은 미측정', ' · others not measured')
+        : say('선언한 봇 ' + comma(mf.declared) + ' · 그 밖 ' + comma(mf.undeclared), comma(mf.declared) + ' declared bots · ' + comma(mf.undeclared) + ' other');
+    var wbaSub = wba.total == null ? signalState(wba.state) + (wba.state === 'unobservable' ? say(' · 0이 아니라 미측정', ' · unknown, not zero') : '')
+      : say('ChatGPT ' + comma(wba.chatgpt) + ' · 그 밖 ' + comma(wba.other) + ' · 서명 미검증', 'ChatGPT ' + comma(wba.chatgpt) + ' · other ' + comma(wba.other) + ' · unverified');
+    var poppySub = poppy.state === 'off' ? say('꺼짐 (기본값)', 'Off (default)') : signalState(poppy.state);
+    fill(byId('signalList'), [
+      tile('ai_manifest_fetch', say('AI 선언 파일 요청', 'AI manifest fetches'), mf.total, mfSub, function () {
+        inspect(say('AI 선언 파일 요청', 'AI manifest fetches'), [
+          para(say('사이트 루트의 AI 에이전트용 선언 파일을 읽어 간 요청 수예요. 읽어 갔다는 사실이지, 인용했다는 뜻이 아닙니다.',
+            'Requests that fetched an AI-agent manifest at the site root. It shows the file was fetched, not that you were cited.'))
+        ].concat(mf.total == null ? [infoRow(say('상태', 'State'), signalState(mf.state))] : [
+          infoRow(say('선언한 봇의 요청', 'From declared bots'), comma(mf.declared)),
+          infoRow(say('봇 UA가 아닌 요청', 'From other user agents'), mf.undeclared == null ? t('day.notMeasured') : comma(mf.undeclared))
+        ], mf.files.map(function (f) { return infoRow(f.path, comma(f.count)); }),
+          [para(say('살펴보는 파일: ', 'Files watched: ') + M.MANIFESTS.map(function (f) { return f.path; }).join(' · '))]));
+      }),
+      tile('web_bot_auth_seen', say('서명 헤더 감지', 'Signature headers seen'), wba.total, wbaSub, function () {
+        inspect(say('서명 헤더 감지 (Web Bot Auth)', 'Signature headers seen (Web Bot Auth)'), [
+          para(say('Signature-Agent 또는 Signature-Input 헤더(RFC 9421)가 달린 요청 수예요. 헤더가 있었다는 사실만 세고, 서명이 맞는지는 검증하지 않습니다.',
+            'Requests carrying a Signature-Agent or Signature-Input header (RFC 9421). Only presence is counted; the signature itself is not verified.'))
+        ].concat(wba.total == null ? [infoRow(say('상태', 'State'), signalState(wba.state)),
+          para(say('수집기가 v0.7 신호를 보내야 셀 수 있어요. 그 전의 빈칸은 0이 아니라 모름입니다.',
+            'The collector must send v0.7 signals for this to be counted. Until then the blank means unknown, not zero.'))] : [
+          infoRow('ChatGPT (chatgpt.com)', comma(wba.chatgpt)),
+          infoRow(say('그 밖의 서명 주체', 'Other signers'), comma(wba.other))
+        ]));
+      }),
+      tile('poppy_header_seen', say('Poppy 헤더', 'Poppy headers'), poppy.sessions, poppySub, function () {
+        inspect(say('Poppy 헤더 관측', 'Poppy header observation'), [
+          para(say('개인 에이전트가 보내는 Poppy-Session 헤더가 있었는지만 봅니다. 서명·위임·세션은 검증하지 않고, 토큰 값은 받지 않아요. 적용 증거로 쓰지 마세요.',
+            'Only whether a personal agent sent a Poppy-Session header. Signatures, delegation, and sessions are not verified, and token values are never received. Do not use it as proof of adoption.')),
+          infoRow(say('상태', 'State'), poppySub)
+        ].concat(poppy.sessions == null ? [para(say('수집기의 관측 스위치와 수신기의 POPPY_SIGNALS가 둘 다 켜져야 셉니다. 기본은 꺼짐입니다.',
+          'It is counted only when both the collector switch and the receiver’s POPPY_SIGNALS are on. The default is off.'))] : [
+          infoRow(say('Session 헤더가 있던 요청', 'Requests with a Session header'), comma(poppy.sessions)),
+          infoRow(say('버전 헤더만 있던 요청', 'Requests with a version header only'), comma(poppy.versionOnly))
+        ]));
+      })
+    ]);
+    byId('signalNote').textContent = say(
+      '봇 UA가 아닌 에이전트의 흔적이에요. 봇 방문 합계·일 마감·확정 0에는 넣지 않습니다.',
+      'Traces of agents that do not announce a bot user agent. Never part of bot totals, day closing, or confirmed zero.');
+  }
+
+  var INCOMPLETE_REASON = {
+    ip_missing: ['요청 IP가 오지 않음', 'No request IP was sent'],
+    ip_not_client: ['프록시·사설 주소라 대조 불가', 'Proxy or private address'],
+    feed_unavailable: ['공식 명단이 없거나 만료됨', 'Official list missing or expired'],
+    negative_not_safe: ['명단이 낡아 반증하지 않음', 'List too old to rule out']
+  };
+  /** 신원 미확인의 사유(전 목적 합) — 사유를 적는 수신기일 때만. */
+  function incompleteRows(model) {
+    var inc = model.incomplete;
+    if (!inc || !inc.reasons || !inc.reasons.length) return [];
+    return [para(say('신원 미확인 사유 (모든 목적 합)', 'Why visits were not confirmed (all purposes)'))].concat(inc.reasons.map(function (r) {
+      var pair = INCOMPLETE_REASON[r.id];
+      return infoRow(pair ? say(pair[0], pair[1]) : r.id, comma(r.count));
+    }));
+  }
+
   function botReport(model, b) {
     var entry = M.REGISTRY.find(function (r) { return r.id === b.id; });
+    var claim = claimOf(model, b.id);
     var daily = model.trend.map(function (d) {
       var v = reading(d, b.group, b.id);
       var r = M.trendDayReading(d);
@@ -2852,10 +3366,11 @@ if (typeof window !== 'undefined') { window.BotMonitorModel = BotMonitorModel; }
     });
     inspect(M.botLabel(b.id), [
       infoRow(nameFor(b.group), M.visitsText(b.visits)),
-      infoRow(say('공식 IP 피드', 'IP feed'), entry && entry.feed || say('연결 없음', 'No list')),
+      infoRow(say('공식 IP 피드', 'IP feed'), entry && entry.feed || say('연결 없음', 'No list'))
+    ].concat(claim ? claimRows(claim) : [
       para(say('피드 연결은 검증 가능 범위를 뜻합니다. 개별 봇의 검증 결과는 제공되지 않아요.',
         'An IP feed enables verification. Individual identity results are unavailable.'))
-    ].concat(model.trendAvailable ? daily.reverse() : [para(t('trend.publicFixed'))]));
+    ], model.trendAvailable ? daily.reverse() : [para(t('trend.publicFixed'))]));
   }
   function renderBots(model) {
     var g = activeGroup(model);
@@ -3100,6 +3615,8 @@ if (typeof window !== 'undefined') { window.BotMonitorModel = BotMonitorModel; }
 
   function renderAnalysis(model) {
     renderHero(model);
+    renderTiers(model);
+    renderSignals(model);
     renderGroups(model);
     renderBots(model);
     renderTrend(model);
