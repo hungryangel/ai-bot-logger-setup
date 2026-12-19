@@ -95,7 +95,7 @@ main.citation{--series:var(--accent)}
 .heading{gap:9px;margin-bottom:15px}
 h3{font-weight:680;font-size:18px;letter-spacing:-.035em;line-height:1.38}
 #botHint,#calendarRange,#verifyHelp{margin-left:auto;font-size:12px;color:var(--muted);text-align:right}
-.flag{line-height:1.2;display:inline-flex;padding:3px 5px;border:1px solid var(--line);border-radius:5px;background:var(--paper);font-size:11px;color:var(--muted);font-weight:550}
+.flag{line-height:1.2;display:inline-flex;flex:none;white-space:nowrap;padding:3px 5px;border:1px solid var(--line);border-radius:5px;background:var(--paper);font-size:11px;color:var(--muted);font-weight:550}
 .reading{gap:10px;justify-content:space-between;flex-wrap:wrap}
 .caption{gap:9px;font-size:15px;font-weight:620}
 .number{gap:6px;flex-wrap:wrap;margin-top:6px}
@@ -214,9 +214,10 @@ h3{font-weight:680;font-size:18px;letter-spacing:-.035em;line-height:1.38}
 .tile.unmeasured b{color:var(--quiet)}
 #signalSection{padding:28px 0;border-bottom:1px solid var(--line)}
 #signalHint{margin-left:auto;font-size:12px;color:var(--muted);text-align:right}
-.claimRow{display:grid;grid-template-columns:auto minmax(0,1fr) minmax(0,1.15fr);align-items:center;gap:12px;padding:12px 0;border-bottom:1px solid var(--line)}
+.claimRow{display:grid;grid-template-columns:auto minmax(0,1fr) auto;align-items:center;gap:2px 12px;padding:12px 0;border-bottom:1px solid var(--line)}
 .claimRow span{display:block;font-size:12px;color:var(--muted);line-height:1.5}
-.claimRow>div:last-child{text-align:right}
+.claimRow>b{white-space:nowrap}
+.claimRow>span{grid-column:2/-1}
 @media (max-width:1060px){
   #tierSection{grid-template-columns:1fr}
 }
@@ -2009,6 +2010,11 @@ var BotMonitorModel = (function () {
       lines.push(l === 'ko'
         ? '실시간 AI 읽기 · 공식 IP 확인: ' + hl.verified + '건 (그 봇이라고 주장한 방문 ' + hl.claimed + '건 중)'
         : 'Live AI reads confirmed by official IP: ' + hl.verified + ' of ' + hl.claimed + ' claimed');
+      if (!hl.claimed && rec.windowClosed !== true) {
+        lines.push(l === 'ko'
+          ? '  마감되지 않은 날이 있어 이 0은 확정 0이 아닙니다.'
+          : '  Some days are not closed, so this 0 is not a confirmed zero.');
+      }
       lines.push('  ' + model.tiers.tiers.map(function (tier) {
         return tierLabel(tier.id, l) + ' ' + tier.total;
       }).join(' · ') + (l === 'ko' ? ' (서로 더하지 않음)' : ' (never summed)'));
@@ -3200,7 +3206,8 @@ if (typeof window !== 'undefined') { window.BotMonitorModel = BotMonitorModel; }
     var rows = tier.bots.map(function (b) {
       return node('div', { cls: 'claimRow', attrs: { 'data-claim': b.id } }, [botLogo(b.id),
         node('div', null, [node('b', { text: M.botLabel(b.id) }), label(b.feed || say('공식 대역 비공개', 'No public IP list'))]),
-        node('div', null, [node('b', { text: say('주장 ' + comma(b.claimed) + '건', comma(b.claimed) + ' claimed') }), label(statusLine(b.counts) || '—')])]);
+        node('b', { text: say('주장 ' + comma(b.claimed) + '건', comma(b.claimed) + ' claimed') }),
+        label(statusLine(b.counts) || '—')]);
     });
     inspect(M.tierLabel(tier.id) + say(' · 주장 vs 공식 대역', ' · claimed vs official range'), [
       para(t('tier.note.' + tier.id)),
@@ -3667,6 +3674,29 @@ if (typeof window !== 'undefined') { window.BotMonitorModel = BotMonitorModel; }
     var top = model.bots.slice(0, 5).map(function (b) {
       return node('div', { cls: 'rline' }, [node('span', { text: b.name }), node('b', { text: M.visitsText(b.visits) })]);
     });
+    // v0.7 — 복사 영수증과 같은 줄을 카드에도 적는다. 수신기가 주지 않으면 줄을 만들지 않는다.
+    var extra = [];
+    function extraRow(key, name, value) {
+      extra.push(node('div', { cls: 'rline', attrs: { 'data-receipt': key } }, [node('span', { text: name }), node('b', { text: value })]));
+    }
+    if (model.tiers) {
+      var hl = model.tiers.headline;
+      // 화면의 띠와 같은 규칙 — 확정되지 않은 0은 0이 아니라 미측정으로 적는다.
+      var hlPending = !hl.claimed && zeroState(model, model.groups[0], L).zeroPending;
+      extraRow('live_reads', say('공식 IP로 확인된 실시간 AI 읽기', 'Live AI reads confirmed by official IP'),
+        hlPending ? t('day.notMeasured')
+          : say(comma(hl.verified) + '건 · 주장 ' + comma(hl.claimed) + '건 중', comma(hl.verified) + ' of ' + comma(hl.claimed) + ' claimed'));
+    }
+    if (model.signals) {
+      var sg = model.signals;
+      var reqs = function (n) { return say(comma(n) + '건', comma(n) + ' requests'); };
+      extraRow('ai_manifest_fetch', say('AI 선언 파일 요청', 'AI manifest fetches'),
+        sg.manifest.total == null ? t('day.notMeasured')
+          : reqs(sg.manifest.total) + (sg.manifest.state === 'partial' ? say(' (선언한 봇만)', ' (declared bots only)') : ''));
+      extraRow('web_bot_auth_seen', say('서명 헤더 감지(미검증)', 'Signature headers seen (unverified)'),
+        sg.wba.total == null ? t('day.notMeasured') : reqs(sg.wba.total));
+      extra.push(node('div', { cls: 'fine', text: say('신호는 봇 방문 수와 따로 셉니다.', 'Signals are counted apart from bot visits.') }));
+    }
     var days = (model.reconcile && model.reconcile.days) || {};
     var meta = [
       node('div', { cls: 'rline' }, [node('span', { text: t('hero.feed') }), node('b', {
@@ -3731,7 +3761,10 @@ if (typeof window !== 'undefined') { window.BotMonitorModel = BotMonitorModel; }
     ].concat(lines, [
       node('hr'),
       node('div', { cls: 'rhead', text: t('receipt.topBots') })
-    ], top.length ? top : [node('div', { cls: 'fine', text: t('receipt.noBots') })], [
+    ], top.length ? top : [node('div', { cls: 'fine', text: t('receipt.noBots') })], extra.length ? [
+      node('hr'),
+      node('div', { cls: 'rhead', text: say('실시간 AI 읽기와 신호', 'Live AI reads and signals') })
+    ].concat(extra) : [], [
       node('hr')
     ], meta, dayNote ? [dayNote] : [], todayNote ? [todayNote] : [], [fine]));
 

@@ -454,6 +454,13 @@ test('v0.7 화면: 신호 구획은 봇 방문과 따로 보이고, 꺼진 관�
   assert.equal(parts(tile('poppy_header_seen')), 'Poppy 헤더 | — | 꺼짐 (기본값)');
   assert.match(tile('poppy_header_seen').getAttribute('class'), /unmeasured/);
 
+  // 영수증 카드도 복사 영수증과 같은 줄을 적는다
+  const card = (key) => parts(screen.el('receiptCard').querySelector(`[data-receipt="${key}"]`));
+  assert.equal(card('live_reads'), '공식 IP로 확인된 실시간 AI 읽기 | 3건 · 주장 6건 중');
+  assert.equal(card('ai_manifest_fetch'), 'AI 선언 파일 요청 | 2건');
+  assert.equal(card('web_bot_auth_seen'), '서명 헤더 감지(미검증) | 2건');
+  assert.match(textOf(screen.el('receiptCard')), /신호는 봇 방문 수와 따로 셉니다\./);
+
   fire(tile('ai_manifest_fetch'));
   const drawer = parts(screen.el('inspector'));
   assert.match(drawer, /읽어 갔다는 사실이지, 인용했다는 뜻이 아닙니다/);
@@ -470,6 +477,9 @@ test('v0.7 화면: 신호 구획은 봇 방문과 따로 보이고, 꺼진 관�
   const oldTile = (id) => oldScreen.el('signalList').querySelector(`[data-signal="${id}"]`);
   assert.equal(parts(oldTile('web_bot_auth_seen')), '서명 헤더 감지 | — | 수집기가 보내지 않음 · 0이 아니라 미측정');
   assert.equal(parts(oldTile('ai_manifest_fetch')), 'AI 선언 파일 요청 | 1 | 선언한 봇의 요청만 · 그 밖은 미측정');
+  const oldCard = (key) => parts(oldScreen.el('receiptCard').querySelector(`[data-receipt="${key}"]`));
+  assert.equal(oldCard('web_bot_auth_seen'), '서명 헤더 감지(미검증) | 미측정', '카드에서도 관측 불가는 0건이 아니다');
+  assert.equal(oldCard('ai_manifest_fetch'), 'AI 선언 파일 요청 | 1건 (선언한 봇만)');
 });
 
 test('v0.7 화면: 예전 수신기에서는 3단·신호를 “제공 안 함”으로 말하고 나머지 화면은 그대로 그린다', async () => {
@@ -487,6 +497,7 @@ test('v0.7 화면: 예전 수신기에서는 3단·신호를 “제공 안 함�
   assert.equal(screen.el('signalList').querySelectorAll('[data-signal]').length, 0);
   assert.match(screen.text('signalNote'), /1\.1\.0 이상/);
   assert.equal(screen.text('heroVisits'), '8', '인용 목적 합계는 예전처럼 그린다');
+  assert.equal(screen.el('receiptCard').querySelectorAll('[data-receipt]').length, 0, '받지 않은 값으로 영수증 카드 줄을 만들지 않는다');
   // 봇 상세는 예전 문장으로 돌아간다
   fire(screen.el('botList').querySelector('[data-bot="chatgpt_user"]'));
   assert.match(textOf(screen.el('inspector')), /개별 봇의 검증 결과는 제공되지 않아요/);
@@ -506,6 +517,11 @@ test('v0.7 화면: 기록이 없고 마감도 안 된 날뿐이면 실시간 AI 
   const tiles = screen.el('tierList').querySelectorAll('[data-tier]');
   assert.equal(tiles.length, 4);
   assert.ok(tiles.every((n) => parts(n).split(' | ')[1] === '—'), '단별 칸도 0이 아니라 —');
+  // 영수증 카드와 복사 영수증도 그 0을 확정 0으로 적지 않는다
+  assert.equal(parts(screen.el('receiptCard').querySelector('[data-receipt="live_reads"]')),
+    '공식 IP로 확인된 실시간 AI 읽기 | 미측정');
+  const text = M.receiptText(modelOf((await read('?days=7', { Authorization: `Bearer ${TOKEN}` })).body), 'en');
+  assert.match(text, /Live AI reads confirmed by official IP: 0 of 0 claimed\n  Some days are not closed, so this 0 is not a confirmed zero\./);
 });
 
 test('v0.7 화면: 데모(샘플)도 3단·신호를 그리고 샘플 표시를 떼지 않는다', async () => {
