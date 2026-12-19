@@ -13,7 +13,7 @@ description: >-
   template (templates/cloudflare-receiver/) that runs without any server of the user's own.
   Finishes by generating the user's own one-file AI bot monitoring mini-app/dashboard
   (templates/mini-app/bot-monitor.html) from that receiver's read API.
-version: 0.6.1
+version: 0.7.0
 license: MIT
 ---
 
@@ -191,7 +191,7 @@ Say it once, before installing, in the user's language. It is decision material,
 
 ### 2) Check the destination before the request (SSRF)
 
-`detect_stack.sh` and `check_access.sh` check every destination with `scripts/lib/ssrf_guard.sh` before requesting. A rejected target ends with **`exit 2` and no request sent.**
+`detect_stack.sh`, `check_access.sh` and `check_poppy.sh` check every destination with `scripts/lib/ssrf_guard.sh` before requesting. A rejected target ends with **`exit 2` and no request sent.**
 
 | Rejected | Examples |
 | --- | --- |
@@ -228,7 +228,7 @@ The same holds for the monitoring screen's read token (`READ_API_TOKEN`). **Neve
 
 #### 2) 요청 전에 목적지를 검사한다 (SSRF)
 
-`detect_stack.sh`·`check_access.sh`는 모든 요청 전에 `scripts/lib/ssrf_guard.sh`로 목적지를 검사한다. 거부되면 **요청을 보내지 않고 `exit 2`**로 끝난다.
+`detect_stack.sh`·`check_access.sh`·`check_poppy.sh`는 모든 요청 전에 `scripts/lib/ssrf_guard.sh`로 목적지를 검사한다. 거부되면 **요청을 보내지 않고 `exit 2`**로 끝난다.
 
 | 거부 대상 | 예 |
 | --- | --- |
@@ -272,9 +272,11 @@ Do not ask for code, platform or accounts. After the diagnosis, ask only for wha
 ```sh
 ./scripts/detect_stack.sh <URL>          # what is it built with
 ./scripts/check_access.sh <URL>          # can bots get in (robots, sitemap)
+./scripts/check_poppy.sh <host>          # optional: is /.well-known/poppy.json ready for personal agents (Poppy 1.0)
 ```
 
-Both send harmless GETs only. The output stays on screen and nothing is stored.
+All three send harmless GETs only. The output stays on screen and nothing is stored (`check_poppy.sh --save DIR` keeps the fetched responses only when asked).
+`check_poppy.sh` is not the official validator. Report its verdict as it stands: `ready` or `document_valid` (exit 0), `not_ready` with the failed check named (exit 1), or undetermined (exit 3). Never turn an undetermined check into a pass or a fail. Run it only when the site publishes, or plans to publish, a Poppy discovery document.
 Internal addresses and non-HTTP(S) schemes are rejected before the request and end with `exit 2` (local builds included — security §2). When rejected, say in one line why, and do not diagnose that address.
 
 ### 0-2-b. Collector × receiver support matrix — match them before attaching
@@ -385,9 +387,11 @@ When the install is done (Step 2), write the following to a file **with a timest
 ```sh
 ./scripts/detect_stack.sh <URL>          # 무엇으로 만들었나
 ./scripts/check_access.sh <URL>          # 봇이 들어올 수 있나 (robots·sitemap)
+./scripts/check_poppy.sh <호스트>         # 선택: /.well-known/poppy.json 이 개인 에이전트를 받을 준비가 됐나 (Poppy 1.0)
 ```
 
-둘 다 무해한 GET만 한다. 결과는 화면에만 나오고 아무것도 저장하지 않는다.
+셋 다 무해한 GET만 한다. 결과는 화면에만 나오고 아무것도 저장하지 않는다(`check_poppy.sh --save DIR`은 요청했을 때만 받은 응답을 남긴다).
+`check_poppy.sh`는 공식 검증기가 아니다. 판정을 그대로 전한다: `ready`·`document_valid`(종료 0), 걸린 검사 이름과 함께 `not_ready`(종료 1), 판정 불가(종료 3). 판정 불가를 통과나 실패로 바꿔 말하지 않는다. 사이트가 Poppy 디스커버리 문서를 공개했거나 공개할 계획일 때만 돌린다.
 내부 주소·비-HTTP(S) 스킴은 요청 전에 거부되고 `exit 2`로 끝난다(로컬 빌드 포함 — 위 보안 §2). 거부되면 그 주소는 진단하지 않고, 왜 거부되었는지 한 줄로 말한다.
 
 #### 0-2-b. 수집기 × 수신기 지원 조합 — 붙이기 전에 맞춰 본다
@@ -819,10 +823,13 @@ The screen reads exactly **one** receiver response shape. Below is the contract 
 | `window` | `{days, start, end, timezone}` | the selected date range ending on `end` |
 | `summary` | the 5 purpose groups `{ai_citation, training, search_engine, excluded, unknown}` | purpose tabs and headline |
 | `summary.<group>.total` | integer | group total |
-| `summary.<group>.{verified_bot, unverified, not_checked, not_verifiable}` | integers | the four verification states |
+| `summary.<group>.{verified_bot, unverified, spoofed_bot, not_checked, not_verifiable}` | integers | the five verification states. `spoofed_bot` (receiver 1.1.0+) means the IP sat inside another operator's official range. The screen shows it as `Different network` |
 | `summary.<group>.by_bot` | `{bot id: count}` | bot ranking and daily detail |
+| `tiers` (receiver 1.1.0+, optional) | `{groups: {ai_live, ai_index, ai_training, search_engine}, headline_metric, outside_tiers}` | the read-time three-tier view. `headline_metric.value` is live AI reads confirmed by official IP, `claimed` is the visits that claimed those bots. `groups.<tier>.by_bot_status` holds each bot's claimed count against the five states. Tiers are never summed. Absent on older receivers → the screen says the tier view is not provided |
+| `signals` (receiver 1.1.0+, optional) | `{ledger, ai_manifest_fetch, web_bot_auth_seen, poppy_header_seen}` | the side ledger, kept apart from bot totals, day closing and confirmed zero. `enabled: false` or `observable: false` is **unknown, not 0** → the screen shows a dash |
+| `verification_incomplete` · `verification_policy` (receiver 1.1.0+, optional) | `{total, by_reason}` · `{statuses, negative_fresh_hours, bots}` | why visits stayed `not_checked` (`ip_missing`, `ip_not_client`, `feed_unavailable`, `negative_not_safe`) / what each bot can confirm or rule out right now |
 | `feed_status` | `fresh` / `stale_not_checked` | the `live · check delayed` badge |
-| `feeds[]` | `{provider, state, source, as_of, fetched_at, expires_at, prefixes}` | a static snapshot shows `source: static` and `as_of` (the day it was fetched). `as_of` + 14 days → `expired` (not verifiable) |
+| `feeds[]` | `{provider, state, source, as_of, fetched_at, expires_at, prefixes}` | all eight feeds, Naver Yeti included, are fetched remotely (`source: remote`, 24-hour trust). The in-code Yeti snapshot is a fallback only: it shows `source: static` and `as_of`, and `as_of` + 14 days → `expired` (not verifiable) |
 | `reconcile_status` | `complete` / `receiver_alive` / `partial_missing` / `not_closed` | the day-close mark. **Only a 0 on a `complete` day is a confirmed 0.** `receiver_alive` means the receiver was alive but that day has no collection evidence for this site → unknown, not 0 |
 | `window_closed` · `confirmed_zero` · `confirmed_zero_reason` | boolean · string | were all past days of the window **complete** (partial and receiver_alive are not closed) / is the window total 0 / why not (`counts_present`, `day_not_closed`, `partial_missing`, `no_site_collection_evidence`, `no_closed_day`, `verified`) |
 | `reconcile_days` | `{complete, receiver_alive, partial_missing, not_closed, target}` | how many days closed / hold no collection evidence / arrived in part / are unknown |
@@ -878,8 +885,8 @@ All the user needs is **two public facts and one decision**: the receiver base a
 3. Keep the collector route **fail open** (over the limit, skip the Worker and go to the origin) — collection may stop, the site stays up. That day stays `partial_missing`, `receiver_alive` or `not_closed` in the close verdict.
 4. Put **site traffic + receiver ingest + public reads** into the same budget. Workers requests and D1 rows are counted separately (never added as one total):
    - Workers requests/day ≈ 2,000 pageviews × 20 requests = 40,000 (collector route) + 1,000 public reads = 41,000 / cap 100,000
-   - D1 rows/day ≈ 1,000 bot events × (2 writes, 9 reads) = 11,000 + 1,000 public reads × (4 queries each, tens to hundreds of rows over a 7-day window) ≈ 30,000–80,000 / cap 5,000,000 reads, 100,000 writes
-   - Never write query count (4) and row count as the same number — the D1 free limit counts **rows**. The values above are a worked example, not a measurement.
+   - D1 rows/day ≈ 1,000 bot events × (2 writes, 9 reads) = 11,000 + 1,000 public reads × (5 queries each, tens to hundreds of rows over a 7-day window) ≈ 30,000–80,000 / cap 5,000,000 reads, 100,000 writes
+   - Never write query count (5, or 4 with the signal ledger off) and row count as the same number — the D1 free limit counts **rows**. The values above are a worked example, not a measurement.
 5. Before measuring, do not state "D1 will run out" as fact. Speak of the possibility and the budget.
 - When the response format differs (another receiver, another `schema_version`) the screen stops at `response format differs`. It never fills in numbers that are not there.
 - Connection diagnosis order: `offline` (address, CORS) → `unauthorized` (no token, not public) → `forbidden` (wrong token) → `not_found` (no receiver or path, or another service's address) → `schema` (a different receiver).
@@ -991,12 +998,15 @@ def board():
 - The definition of done is the same: the badge reads **`Live · connected`** or **`Live`** on mobile. With the proxy in place and `Sample` still showing, it is one of ① no token ② an address outside the allowlist ③ a schema mismatch — the screen must say which.
 - On this path the token lives in `sessionStorage` (`localStorage` is shared with everyone using the mini-app — 3-5).
 
-### 3-3. Reading the dashboard (v0.6.1)
+### 3-3. Reading the dashboard (v0.7.0)
 
 On connected screens up to 650px wide, the live badge reads `Live`. Use **Tools** for connection settings, samples, language and receipts. Expand the identity notice for the count across all purposes except excluded traffic. Distinguish the period total from the selected day’s observed count.
 
+- **Start with live AI reads.** The strip under the title shows live AI reads confirmed by official IP, beside the visits that claimed those bots. Report both numbers together and call the first one a floor: only ChatGPT-User and Perplexity-User publish a range in that tier. The four tiles (live AI reads, AI search indexing, AI training, traditional search) are a read-time view of the same visits. Never add tiers together, and never add a tier to a purpose.
+- **Read claimed against official range.** Open a tile for each bot's claimed count split into verified, outside official range, different network, not confirmed and cannot verify. `Different network` means the request came from another operator's official range. It is not proof of an attack and it is not a block.
+- **Keep signals apart.** AI manifest fetches, signature headers seen and Poppy headers are counted in a side ledger. They are never part of bot visits. A manifest fetch does not show a citation, and a signature header is presence only, not a verified signature. A dash means off or not reported by the collector. Never read it as 0.
 - **Choose a purpose.** AI citation uses blue. Training, search, non-AI and unknown use neutral tones. Never add purposes together. A crawler visit alone cannot prove a citation.
-- **Explore the evidence.** The curve, bot ranking, calendar and identity ring follow the selected purpose. Focus a date to highlight its bot counts, open a date for collection status or select a bot for daily visits. Identity counts describe the purpose group. The API provides no individual bot verification ratio.
+- **Explore the evidence.** The curve, bot ranking, calendar and identity ring follow the selected purpose. Focus a date to highlight its bot counts, open a date for collection status or select a bot for daily visits. Identity counts in the ring describe the purpose group. Per-bot results come from the tier view when the receiver is 1.1.0 or newer; an older receiver provides none.
 - **Choose a range.** The sample and authenticated views offer 7, 14 and 28 days. For N days the template requests one period and N daily responses, at most three daily reads at once. It may fetch one previous period for a closed-day comparison. Only compare adjacent sets of equal length with complete, unique dates. Hide percentage changes when the prior count is below 10 or the change rounds to 0%. The sample runs offline. Public read makes one fixed-window request and shows no daily curve or calendar.
 - **Open Receipt** to copy the activity summary, view its text or save a `.txt` file. It is unsigned and omits tokens, raw IPs, user agents and visit paths. The dashboard cannot report page rankings, coverage gaps, 403/429 blocks or hostile probes.
 
@@ -1068,10 +1078,13 @@ Default to **`sessionStorage` keyed by exact HTTPS origin**. Remembering a token
 | `window` | `{days, start, end, timezone}` | `end`까지의 선택 기간 |
 | `summary` | 목적 5그룹 `{ai_citation, training, search_engine, excluded, unknown}` | 목적 탭과 헤드라인 |
 | `summary.<그룹>.total` | 정수 | 그룹 합계 |
-| `summary.<그룹>.{verified_bot, unverified, not_checked, not_verifiable}` | 정수 | 검증 4상태 분해 |
+| `summary.<그룹>.{verified_bot, unverified, spoofed_bot, not_checked, not_verifiable}` | 정수 | 검증 5상태 분해. `spoofed_bot`(수신기 1.1.0 이상)은 IP가 다른 운영사의 공식 대역 안에 있었다는 뜻이다. 화면은 `신원 다름`으로 표시한다 |
 | `summary.<그룹>.by_bot` | `{봇id: 건수}` | 봇 순위와 일별 상세 |
+| `tiers` (수신기 1.1.0 이상, 선택) | `{groups: {ai_live, ai_index, ai_training, search_engine}, headline_metric, outside_tiers}` | 조회할 때 나누는 3단 보기. `headline_metric.value`는 공식 IP로 확인된 실시간 AI 읽기, `claimed`는 그 봇이라고 주장한 방문이다. `groups.<단>.by_bot_status`에 봇별 주장 건수와 5상태가 있다. 단끼리는 더하지 않는다. 예전 수신기에는 없다 → 화면은 3단 보기를 제공하지 않는다고 말한다 |
+| `signals` (수신기 1.1.0 이상, 선택) | `{ledger, ai_manifest_fetch, web_bot_auth_seen, poppy_header_seen}` | 곁장부. 봇 합계·일 마감·확정 0과 분리돼 있다. `enabled: false`나 `observable: false`는 **0이 아니라 모름**이다 → 화면은 대시(—)로 표시한다 |
+| `verification_incomplete` · `verification_policy` (수신기 1.1.0 이상, 선택) | `{total, by_reason}` · `{statuses, negative_fresh_hours, bots}` | `not_checked`로 남은 사유(`ip_missing`·`ip_not_client`·`feed_unavailable`·`negative_not_safe`) / 봇마다 지금 확인·반증할 수 있는 범위 |
 | `feed_status` | `fresh` / `stale_not_checked` | `실측 · 검증 지연` 표시 |
-| `feeds[]` | `{provider, state, source, as_of, fetched_at, expires_at, prefixes}` | 정적 스냅샷은 `source: static`·`as_of`(받은 날)를 보여 준다. `as_of`+14일이 지나면 `expired`(검증 불가) |
+| `feeds[]` | `{provider, state, source, as_of, fetched_at, expires_at, prefixes}` | 네이버 Yeti를 포함한 8개 피드를 모두 원격으로 받는다(`source: remote`, 신뢰기한 24시간). 코드 안의 Yeti 스냅샷은 대체본일 뿐이다: `source: static`·`as_of`를 보여 주고, `as_of`+14일이 지나면 `expired`(검증 불가) |
 | `reconcile_status` | `complete` / `receiver_alive` / `partial_missing` / `not_closed` | 마감 표시. **`complete`인 날의 0만 확정 0**이다. `receiver_alive`는 수신기 생존만 확인되고 이 사이트의 수집 증거가 없는 날 → 0이 아니라 모름 |
 | `window_closed` · `confirmed_zero` · `confirmed_zero_reason` | 불리언·문자열 | 창의 지난 날이 **전부 complete**인가(partial·receiver_alive는 닫힘이 아니다) / 그 기간 총계가 0인가 / 왜 아닌가(`counts_present`·`day_not_closed`·`partial_missing`·`no_site_collection_evidence`·`no_closed_day`·`verified`) |
 | `reconcile_days` | `{complete, receiver_alive, partial_missing, not_closed, target}` | 며칠이 닫혔고/수집 증거가 없고/부분 누락이고/모름인가 |
@@ -1127,8 +1140,8 @@ npx wrangler deploy
 3. 수집기 라우트는 **fail open**(한도를 넘으면 Worker를 건너뛰고 오리진으로)으로 둔다 — 수집은 멈춰도 사이트는 뜬다. 그날은 마감이 `partial_missing`·`receiver_alive`·`not_closed`로 남는다.
 4. 한도 계산에 **사이트 트래픽 + 수신기 수집 + 공개 읽기**를 함께 넣는다. Workers 요청과 D1 행은 따로 센다(같은 합계로 더하지 않는다):
    - Workers 요청/일 ≈ 페이지뷰 2,000 × 요청 20 = 40,000(수집기 라우트) + 공개 조회 1,000회 = 41,000 / 상한 100,000
-   - D1 행/일 ≈ 봇 1,000건 × (쓰기 2·읽기 9) = 11,000 + 공개 조회 1,000회 × (조회당 4질의, 7일 창이면 수십~수백 행) ≈ 30,000~80,000 / 상한 읽기 5,000,000·쓰기 100,000
-   - 질의 수(4회)와 행 수를 같은 숫자로 적지 않는다 — D1 무료 한도는 **행**으로 센다. 위 값은 계산 예시이고 실측이 아니다.
+   - D1 행/일 ≈ 봇 1,000건 × (쓰기 2·읽기 9) = 11,000 + 공개 조회 1,000회 × (조회당 5질의, 7일 창이면 수십~수백 행) ≈ 30,000~80,000 / 상한 읽기 5,000,000·쓰기 100,000
+   - 질의 수(5회, 신호 장부를 끄면 4회)와 행 수를 같은 숫자로 적지 않는다 — D1 무료 한도는 **행**으로 센다. 위 값은 계산 예시이고 실측이 아니다.
 5. 실측 전에는 "D1이 고갈된다"를 사실로 말하지 않는다. 가능성과 예산으로 말한다.
 - 응답 형식이 다르면(다른 수신기·다른 `schema_version`) 화면은 `응답 형식이 다름`으로 멈춘다. 없는 숫자를 채워 넣지 않는다.
 - 연결 진단 순서: `offline`(주소·CORS) → `unauthorized`(토큰 없음·공개 아님) → `forbidden`(토큰 틀림) → `not_found`(수신기·경로가 없거나 다른 서비스 주소) → `schema`(다른 수신기).
@@ -1240,12 +1253,15 @@ def board():
 - 완료의 정의는 같다: 배지가 **`실측 연결됨`** 또는 모바일의 **`실측`**으로 표시된다. 프록시를 붙였는데도 `샘플`이면 ① 토큰 없음 ② 허용목록 밖 주소 ③ 스키마 불일치다 — 이 셋을 화면이 이유로 말해야 한다.
 - 이 경로에서는 토큰을 `sessionStorage`에 둔다(`localStorage`는 함께 쓰는 사람과 공유된다 — 3-5).
 
-#### 3-3. 대시보드 읽기 (v0.6.1)
+#### 3-3. 대시보드 읽기 (v0.7.0)
 
 650px 이하 실측 화면에서 배지는 `실측`으로 줄여 표시한다. **도구**에서 연결 변경, 샘플·언어 전환, 영수증 열기를 할 수 있다. 신원 안내를 펼치면 집계 제외 그룹을 뺀 전체 건수의 범위를 확인할 수 있다. 조회 기간 합계와 해당 날짜 관측값을 구분한다.
 
+- **실시간 AI 읽기부터** — 제목 아래 띠는 공식 IP로 확인된 실시간 AI 읽기 건수를, 그 봇이라고 주장한 방문 수와 함께 보여 준다. 두 수를 같이 전하고 앞의 수는 하한이라고 말한다. 이 단에서 대역을 공개한 봇은 ChatGPT-User와 Perplexity-User뿐이다. 네 칸(실시간 AI 읽기·AI 검색 색인·AI 학습·전통 검색)은 같은 방문을 조회할 때 다시 나눈 보기다. 단끼리 더하지 않고, 단과 목적을 더하지도 않는다.
+- **주장 vs 공식 대역** — 칸을 열면 봇마다 주장 건수가 확인됨·대역 밖·신원 다름·신원 미확인·확인 불가로 나뉜다. `신원 다름`은 요청이 다른 운영사의 공식 대역에서 왔다는 뜻이다. 공격의 증거도 아니고 차단도 아니다.
+- **신호는 따로** — AI 선언 파일 요청, 서명 헤더 감지, Poppy 헤더는 곁장부에서 센다. 봇 방문에 넣지 않는다. 선언 파일을 읽어 갔다고 인용한 것이 아니고, 서명 헤더는 있었다는 사실일 뿐 검증된 서명이 아니다. 대시(—)는 꺼져 있거나 수집기가 보내지 않는다는 뜻이다. 0으로 읽지 않는다.
 - **목적 선택** — AI 인용만 파랑으로 강조한다. 학습용·전통 검색·AI 외·미등록은 중립색으로 구분한다. 목적끼리 방문 수를 더하지 않는다. 방문만으로 실제 답변 인용 여부를 알 수 없다.
-- **근거 확인** — 선택한 목적에 따라 곡선 차트, 봇 순위, 달력, 신원 검증 도넛이 바뀐다. 날짜에 포커스를 두면 봇별 건수가 강조된다. 날짜를 누르면 수집 상태를, 봇을 누르면 일별 방문을 볼 수 있다. 신원 검증 결과는 목적별 집계다. 개별 봇의 검증 비율은 제공하지 않는다.
+- **근거 확인** — 선택한 목적에 따라 곡선 차트, 봇 순위, 달력, 신원 검증 도넛이 바뀐다. 날짜에 포커스를 두면 봇별 건수가 강조된다. 날짜를 누르면 수집 상태를, 봇을 누르면 일별 방문을 볼 수 있다. 도넛의 신원 검증 결과는 목적별 집계다. 봇별 결과는 수신기가 1.1.0 이상일 때 3단 보기에서 볼 수 있고, 예전 수신기는 제공하지 않는다.
 - **기간 선택** — 샘플과 토큰 조회는 7·14·28일을 지원한다. N일을 선택하면 기간 1회와 날짜별 N회를 조회한다. 일별 요청은 최대 3개씩 처리하고 마감 조건을 충족하면 직전 기간을 1회 추가 조회한다. 날짜 누락·중복 없이 같은 길이로 연이어 마감된 기간끼리 비교한다. 직전 방문 수가 10건 미만이거나 반올림한 변화율이 0%면 증감률을 숨긴다. 샘플은 오프라인으로 동작한다. 공개 읽기는 고정 창을 1회만 조회하며 일별 곡선과 달력을 그리지 않는다.
 - **영수증** — 상단 영수증 버튼이나 모바일의 **도구 → 영수증**으로 작업 기록 요약을 열어 복사하거나 본문을 보고 `.txt`로 저장한다. 서명 없는 참고용이며 토큰·원 IP·UA·방문 경로를 담지 않는다. 페이지별 순위·커버리지 갭·403/429 차단·적대적 접근은 이 화면에서 판정하지 않는다.
 
@@ -1466,11 +1482,12 @@ Without these six it is not "install complete" but "install in progress".
 | --- | --- |
 | `scripts/detect_stack.sh` | URL → platform, edge, www and track verdict (1–2 GETs) |
 | `scripts/check_access.sh` | robots verdict for 25 bot types + sitemap coverage gap + 403/429 counting |
+| `scripts/check_poppy.sh` · `scripts/lib/poppy_check.mjs` | Poppy 1.0 discovery readiness for a site's own `/.well-known/poppy.json` — HTTPS-only redirect chain, final path, `organization.domain`, required fields, issuer discovery. Offline `--file` and `--replay` modes. Not the official validator |
 | `scripts/lib/ssrf_guard.sh` | destination check before a request — refuses private, loopback, metadata and non-HTTP(S) (`exit 2`) |
-| `templates/cloudflare-receiver/` | free receiver, database and 6-hour cron (Worker + D1). Deploy into the user's account when none exists — 1 minute, `npm test` 95 (receiver 76 + SQLite 9 + contract 10) |
+| `templates/cloudflare-receiver/` | free receiver, database and 6-hour cron (Worker + D1). Deploy into the user's account when none exists — 1 minute, `npm test` 138 (receiver 112 + SQLite 11 + contract 15) |
 | `templates/mini-app/bot-monitor.html` | the monitoring mini-app — single HTML, 0 external dependencies, three config values, EN/KO switch. Used at `[5/5]` |
-| `templates/mini-app/test/` | 90 mini-app tests, including 10 redesign regressions — static (external requests, XSS sinks) · model (real receiver response compatibility) · edges (sample, schema, HTTP) · registry values · EN/KO · token binding · `not_closed`/`receiver_alive` · ingest racing a read (no confirmed zero) · daily curve and calendar verdicts (unconfirmed / partial) · older receivers (no day verdict) · legacy localStorage purge |
-| `scripts/test_detect_stack.sh`, `scripts/test_check_access.sh` | regression tests (offline fixtures) |
+| `templates/mini-app/test/` | 108 mini-app tests, including 12 v0.7 tests that feed the real receiver's response to the model and the screen script (tiers, per-bot results, signals) and 10 redesign regressions — static (external requests, XSS sinks) · model (real receiver response compatibility) · edges (sample, schema, HTTP) · registry values · EN/KO · token binding · `not_closed`/`receiver_alive` · ingest racing a read (no confirmed zero) · daily curve and calendar verdicts (unconfirmed / partial) · older receivers (no day verdict) · legacy localStorage purge |
+| `scripts/test_detect_stack.sh`, `scripts/test_check_access.sh`, `scripts/test_check_poppy.sh` | regression tests (offline fixtures) — 37 + 17 + 65 |
 | `references/guides.md` | Drain, middleware, Worker and nginx snippets, with rollback |
 | `references/bot-purposes.json` | purpose classification and collection rules for the 25 bot types |
 | `references/bot-tokens.tsv` | machine list (UA tokens, groups) |
@@ -1484,11 +1501,12 @@ Without these six it is not "install complete" but "install in progress".
 | --- | --- |
 | `scripts/detect_stack.sh` | URL → 플랫폼·엣지·www·트랙 판정 (GET 1~2회) |
 | `scripts/check_access.sh` | robots 25종 판정 + sitemap 커버리지 갭 + 403/429 계수 |
+| `scripts/check_poppy.sh` · `scripts/lib/poppy_check.mjs` | 내 사이트 `/.well-known/poppy.json`의 Poppy 1.0 디스커버리 준비 상태 — HTTPS만 거치는 리다이렉트, 최종 경로, `organization.domain`, 필수 필드, 발급자 탐색. 오프라인 `--file`·`--replay` 지원. 공식 검증기가 아니다 |
 | `scripts/lib/ssrf_guard.sh` | 요청 전 목적지 검사 — 사설·루프백·메타데이터·비-HTTP(S) 거부(`exit 2`) |
-| `templates/cloudflare-receiver/` | 무료 수신기·DB·6시간 크론 (Worker + D1). 없을 때 사용자 계정에 배포 — 1분, `npm test` 95 (수신기 76 + SQLite 9 + 계약 10) |
+| `templates/cloudflare-receiver/` | 무료 수신기·DB·6시간 크론 (Worker + D1). 없을 때 사용자 계정에 배포 — 1분, `npm test` 138 (수신기 112 + SQLite 11 + 계약 15) |
 | `templates/mini-app/bot-monitor.html` | 모니터링 미니앱 — 단일 HTML, 외부 의존 0, 설정 3값 치환, EN/KO 전환. `[5/5]`에서 사용 |
-| `templates/mini-app/test/` | 미니앱 시험 96개(재설계 10개와 모바일·일별 판정 회귀 6개 포함) — 정적(외부 요청·XSS 싱크)·모델(실제 수신기 응답 호환)·경계(샘플·스키마·HTTP)·레지스트리 산출값·EN/KO·토큰 결박·`not_closed`/`receiver_alive`·조회 중 수집 경합(확정 0 금지)·일별 곡선과 달력 판정(미확인/일부 누락)·예전 수신기(판정 미수신)·레거시 localStorage 정리 |
-| `scripts/test_detect_stack.sh`, `scripts/test_check_access.sh` | 회귀 시험 (오프라인 픽스처) |
+| `templates/mini-app/test/` | 미니앱 시험 108개(실제 수신기 응답을 모델과 화면 스크립트에 넣는 v0.7 시험 12개, 재설계 10개, 모바일·일별 판정 회귀 6개 포함) — 정적(외부 요청·XSS 싱크)·모델(실제 수신기 응답 호환)·경계(샘플·스키마·HTTP)·레지스트리 산출값·EN/KO·토큰 결박·`not_closed`/`receiver_alive`·조회 중 수집 경합(확정 0 금지)·일별 곡선과 달력 판정(미확인/일부 누락)·예전 수신기(판정 미수신)·레거시 localStorage 정리 |
+| `scripts/test_detect_stack.sh`, `scripts/test_check_access.sh`, `scripts/test_check_poppy.sh` | 회귀 시험 (오프라인 픽스처) — 37 + 17 + 65 |
 | `references/guides.md` | Drain·middleware·Worker·nginx 스니펫과 원복 |
 | `references/bot-purposes.json` | 25종 봇 목적 분류·수집 규칙 |
 | `references/bot-tokens.tsv` | 기계용 봇 목록(UA 토큰·그룹) |

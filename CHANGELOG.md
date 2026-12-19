@@ -2,6 +2,34 @@
 
 [한국어 변경 이력](CHANGELOG.ko.md)
 
+## [v0.7.0](https://github.com/hungryangel/ai-bot-logger-setup/releases/tag/v0.7.0) · unreleased (verified 2026-12-19)
+
+[Demo · 샘플 체험](https://hungryangel.github.io/ai-bot-logger-setup/demo/bot-monitor.html) · [v0.6.1 → v0.7.0](https://github.com/hungryangel/ai-bot-logger-setup/compare/v0.6.1...v0.7.0)
+
+### Live AI reads, confirmed by official IP
+
+- The screen now leads with **live AI reads confirmed by official IP**, shown beside the number of visits that claimed those bots. In this tier only ChatGPT-User and Perplexity-User publish an IP range, so the confirmed figure is a floor.
+- Visits are regrouped at read time into four tiers by how each bot works: live AI reads (5 bots), AI search indexing (6), AI training (8) and traditional search (4). Stored purposes are unchanged, so 92 days of history stay comparable. Tiers are never summed.
+- Open a tier to see each bot's claimed count against verified, outside official range, different network, not confirmed and cannot verify.
+- The receiver adds a fifth verification state, `spoofed_bot`, used only when the user agent clearly claims a bot and the IP sits inside a different operator's official range. `unverified` is now reported only when the remote feed was fetched within 13 hours and the recorded IP belongs to the visitor. Visits that cannot be judged stay `not_checked`, with the reason counted.
+- Naver Yeti verification now uses Naver's published list, fetched every 6 hours. The in-code snapshot remains as a fallback with its own 14-day limit. Before this change Yeti verification would have stopped on 2026-12-24, when the old snapshot expired.
+
+### AI agent signals, counted apart from bot visits
+
+- `ai_manifest_fetch` counts requests for `/llms.txt`, `/llms-full.txt` and four `/.well-known/` manifests, including `poppy.json`. A fetch does not show a citation.
+- `web_bot_auth_seen` counts requests carrying a `Signature-Agent` or `Signature-Input` header (RFC 9421). Only presence is counted. Signature verification is not part of this release.
+- `poppy_header_seen` counts requests carrying a `Poppy-Session` header. It is off by default on both the collector and the receiver, is never shown on public reads, and validates nothing.
+- Signals live in a side ledger. They never enter bot totals, day closing or confirmed zero. A signal that is off or not reported by the collector shows a dash, never 0.
+- Collectors now send the pathname only. Query strings, referrers, header values and tokens stay on the site. The documented Worker example forwards signals as booleans and a signer host.
+
+### Poppy 1.0 readiness check
+
+- `scripts/check_poppy.sh example.com` reads your own `/.well-known/poppy.json` and reports `ready`, `not_ready` with the failed check named, or undetermined. It follows HTTPS-only redirects hop by hop through the SSRF guard, and `--file` and `--replay` run offline. It is not the official validator.
+
+**Upgrade** — Back up D1, apply `schema.sql` again (it adds one table, `signal_daily_counts`, and leaves existing tables and rows untouched), then deploy the receiver. `/health` reports `schema.signal_ledger: "ok"` when the table is in place. Regenerate your monitor from `templates/mini-app/bot-monitor.html` with the existing site name, slug and receiver URL. The response keeps `schema_version: "1.0"` and every existing key; the new keys are additions. To count signature headers and manifest fetches from non-bot user agents, replace the collector with the v0.7 Worker example in `references/guides.md` §3-2. An older collector keeps working, and the screen marks those signals as unknown.
+
+**Verification** — 365/365 tests passed on Node.js 24.8.0: scripts 37 + 17 + 65, receiver 138, monitoring template 108. `sync-demo.mjs --check` reports the public demo in sync. `check_poppy.sh` returned `ready` for velnoc.com on 2026-12-19. The receiver was not run under wrangler for this version.
+
 ## [v0.6.1](https://github.com/hungryangel/ai-bot-logger-setup/releases/tag/v0.6.1) · 2026-12-13
 
 [Demo · 샘플 체험](https://hungryangel.github.io/ai-bot-logger-setup/demo/bot-monitor.html) · [v0.6.0 → v0.6.1](https://github.com/hungryangel/ai-bot-logger-setup/compare/v0.6.0...v0.6.1)

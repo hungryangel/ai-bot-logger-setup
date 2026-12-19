@@ -2,6 +2,34 @@
 
 [English changelog](CHANGELOG.md)
 
+## [v0.7.0](https://github.com/hungryangel/ai-bot-logger-setup/releases/tag/v0.7.0) · 미발행 (검증 2026-12-19)
+
+[Demo · 샘플 체험](https://hungryangel.github.io/ai-bot-logger-setup/demo/bot-monitor.html) · [v0.6.1 → v0.7.0](https://github.com/hungryangel/ai-bot-logger-setup/compare/v0.6.1...v0.7.0)
+
+### 공식 IP로 확인된 실시간 AI 읽기
+
+- 화면 맨 앞에 **공식 IP로 확인된 실시간 AI 읽기** 건수를, 그 봇이라고 주장한 방문 수와 함께 보여 줍니다. 이 단에서 IP 대역을 공개한 봇은 ChatGPT-User와 Perplexity-User뿐이라 확인 건수는 하한입니다.
+- 방문을 조회할 때 봇의 동작 방식에 따라 네 단으로 다시 나눕니다: 실시간 AI 읽기(5종), AI 검색 색인(6종), AI 학습(8종), 전통 검색(4종). 저장된 목적은 바꾸지 않아 92일 이력을 계속 비교할 수 있습니다. 단끼리는 더하지 않습니다.
+- 단을 열면 봇마다 주장 건수와 확인됨·대역 밖·신원 다름·신원 미확인·확인 불가를 볼 수 있습니다.
+- 수신기에 다섯 번째 검증 상태 `spoofed_bot`을 더했습니다. UA가 그 봇을 분명히 주장하는데 IP가 다른 운영사의 공식 대역 안에 있을 때만 씁니다. `unverified`는 원격 피드를 받은 지 13시간 안이고 기록된 IP가 방문자의 것일 때만 보고합니다. 판정하지 못한 방문은 `not_checked`로 남기고 사유를 셉니다.
+- 네이버 Yeti 검증은 네이버가 공개한 목록을 6시간마다 받아 씁니다. 코드 안의 스냅샷은 14일 기한이 있는 대체본으로 남겼습니다. 이 변경이 없었다면 기존 스냅샷이 만료되는 2026-12-24에 Yeti 검증이 멈췄습니다.
+
+### 봇 방문과 따로 세는 AI 에이전트 신호
+
+- `ai_manifest_fetch`는 `/llms.txt`, `/llms-full.txt`와 `poppy.json`을 포함한 `/.well-known/` 선언 파일 4종의 요청 수를 셉니다. 읽어 갔다는 사실이지 인용했다는 뜻이 아닙니다.
+- `web_bot_auth_seen`은 `Signature-Agent` 또는 `Signature-Input` 헤더(RFC 9421)가 달린 요청 수를 셉니다. 헤더가 있었다는 사실만 셉니다. 서명 검증은 이번 버전에 들어 있지 않습니다.
+- `poppy_header_seen`은 `Poppy-Session` 헤더가 달린 요청 수를 셉니다. 수집기와 수신기 모두 기본으로 꺼져 있고, 공개 읽기에는 내보내지 않으며, 아무것도 검증하지 않습니다.
+- 신호는 곁장부에 따로 쌓습니다. 봇 합계·일 마감·확정 0에는 넣지 않습니다. 꺼져 있거나 수집기가 보내지 않는 신호는 0이 아니라 대시(—)로 표시합니다.
+- 수집기는 이제 경로만 보냅니다. 쿼리 문자열·리퍼러·헤더 값·토큰은 사이트 밖으로 나가지 않습니다. 문서의 Worker 예시는 신호를 참·거짓 값과 서명 주체 호스트로만 전달합니다.
+
+### Poppy 1.0 준비 상태 점검
+
+- `scripts/check_poppy.sh example.com`은 내 사이트의 `/.well-known/poppy.json`을 읽고 `ready`, 걸린 검사 이름이 붙은 `not_ready`, 판정 불가 중 하나를 알려 줍니다. HTTPS 리다이렉트를 한 단계씩 따라가며 매번 SSRF 검사를 거치고, `--file`과 `--replay`는 오프라인으로 동작합니다. 공식 검증기가 아닙니다.
+
+**업데이트 방법** — D1을 백업하고 `schema.sql`을 한 번 더 적용한 뒤(표 `signal_daily_counts` 하나만 더하고 기존 표와 행은 그대로 둡니다) 수신기를 배포하세요. 표가 생기면 `/health`가 `schema.signal_ledger: "ok"`를 돌려줍니다. 기존 사이트명·식별자·수신기 주소를 새 `templates/mini-app/bot-monitor.html`에 적용해 화면을 다시 만드세요. 응답의 `schema_version`은 `"1.0"` 그대로이고 기존 키도 모두 유지됩니다. 새 키는 추가분입니다. 서명 헤더와 봇 UA가 아닌 선언 파일 요청까지 세려면 수집기를 `references/guides.md` §3-2의 v0.7 Worker 예시로 바꾸세요. 예전 수집기도 그대로 동작하며, 그때 화면은 해당 신호를 미측정으로 표시합니다.
+
+**검증** — Node.js 24.8.0에서 365/365건이 통과했습니다: 스크립트 37 + 17 + 65, 수신기 138, 모니터링 템플릿 108. `sync-demo.mjs --check`로 공개 데모가 템플릿과 같은지 확인했습니다. 2026-12-19에 `check_poppy.sh`가 velnoc.com을 `ready`로 판정했습니다. 이번 버전의 수신기는 wrangler로 실행해 보지 않았습니다.
+
 ## [v0.6.1](https://github.com/hungryangel/ai-bot-logger-setup/releases/tag/v0.6.1) · 2026-12-13
 
 [Demo · 샘플 체험](https://hungryangel.github.io/ai-bot-logger-setup/demo/bot-monitor.html) · [v0.6.0 → v0.6.1](https://github.com/hungryangel/ai-bot-logger-setup/compare/v0.6.0...v0.6.1)

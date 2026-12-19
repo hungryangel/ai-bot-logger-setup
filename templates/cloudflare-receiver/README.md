@@ -63,8 +63,8 @@ curl "http://127.0.0.1:8787/__scheduled?cron=0+*/6+*+*+*"
 | `POST /api/ingest` (`/ingest` 별칭) | `x-bot-logger-secret` | 이벤트 1건 수집. 틀리면 **401**, 16KB 초과 **413**, 스키마 불일치 **400**, 오래된 타임스탬프 **202 + stale 기록** |
 | `GET /v1/sites/:slug/bot-activity?days=7&date=YYYY-MM-DD` | `Authorization: Bearer` (또는 `PUBLIC_READ_SITES`에 적은 slug) | 목적별 집계. 토큰 없으면 **401**, 틀리면 **403**. 공개 목록에 적힌 slug만 토큰 없이 200 이고, 그 문은 **최근 7일 고정 창**만 돌려주고(쿼리 무시), IP당 분당 `PUBLIC_READ_RATE_LIMIT`(기본 20, IPv6는 /64)를 넘으면 **429 + `Retry-After`** |
 | `OPTIONS /v1/sites/:slug/bot-activity` | 없음(CORS preflight) | `READ_CORS_ORIGINS`에 있는 출처만 **204**. 허용 밖은 403 |
-| `GET /health` | 없음 | `{ok, version, db}` — 시크릿·데이터 없음 |
-| 크론 `0 */6 * * *` | — | 피드 갱신 → 어제 마감 대사 → 92일 정리 |
+| `GET /health` | 없음 | `{ok, version, db, schema, signals}` — 시크릿·데이터 없음. `schema.signal_ledger`가 `missing`이면 `schema.sql`을 한 번 더 적용하라는 뜻이다 |
+| 크론 `0 */6 * * *` | — | 피드 갱신 → 어제 마감 대사 → 92일 정리(집계·대사·행위자·하트비트·신호) |
 
 ### 수집 요청 (수집기가 보내는 것)
 
@@ -83,7 +83,16 @@ curl "http://127.0.0.1:8787/__scheduled?cron=0+*/6+*+*+*"
 }
 ```
 
-보내는 쪽 스니펫은 `../../references/guides.md` §3-2(Worker)·§3-3(인증). `path`는 **보내도 저장되지 않는다**(아래 개인정보).
+보내는 쪽 스니펫은 `../../references/guides.md` §3-2(Worker)·§3-3(인증). `path`는 **보내도 저장되지 않는다**(아래 개인정보). 수집기는 `path`에 경로만 넣고 쿼리 문자열을 보내지 않는다.
+
+v0.7 수집기는 선택 필드 `signals`를 더 보낼 수 있다(`../../references/guides.md` §0-1). 값은 참·거짓과 서명 주체 호스트뿐이고, 헤더 값·토큰은 받지 않는다.
+
+```json
+"signals": { "v": 1, "web_bot_auth": true, "signature_agent": "chatgpt.com" }
+```
+
+- `signals.v`가 있으면 "이 수집기는 신호를 본다"는 뜻이다. 없으면 수신기는 서명 헤더를 0이 아니라 **관측 불가**로 답한다.
+- 봇 UA가 아닌 요청이 신호만 실어 오면 `202 {signal_only: true}`로 받고, **봇으로 세지 않는다**.
 
 ### 조회 응답 (요지)
 
@@ -94,8 +103,8 @@ curl "http://127.0.0.1:8787/__scheduled?cron=0+*/6+*+*+*"
   "window": { "days": 7, "start": "2026-12-04", "end": "2026-12-10", "timezone": "Asia/Seoul", "fixed": false, "closed_until": "2026-12-09", "closed_days": 6, "includes_open_day": true },
   "purpose_separation": { "sum_across_purposes": false, "headline": "ai_citation" },
   "summary": {
-    "ai_citation":  { "total": 4, "verified_bot": 3, "unverified": 1, "not_checked": 0, "not_verifiable": 0, "by_bot": { "oai_searchbot": 3, "perplexitybot": 1 } },
-    "training":     { "total": 9, "verified_bot": 7, "unverified": 2, "not_checked": 0, "not_verifiable": 0, "by_bot": { "gptbot": 9 } },
+    "ai_citation":  { "total": 4, "verified_bot": 3, "unverified": 1, "spoofed_bot": 0, "not_checked": 0, "not_verifiable": 0, "by_bot": { "oai_searchbot": 3, "perplexitybot": 1 } },
+    "training":     { "total": 9, "verified_bot": 7, "unverified": 2, "spoofed_bot": 0, "not_checked": 0, "not_verifiable": 0, "by_bot": { "gptbot": 9 } },
     "search_engine": { "total": 2, "...": "..." },
     "excluded":     { "total": 0, "...": "..." },
     "unknown":      { "total": 0, "...": "..." }
@@ -120,16 +129,62 @@ curl "http://127.0.0.1:8787/__scheduled?cron=0+*/6+*+*+*"
 - `window_closed`는 **창의 지난 날이 전부 `complete`**인지다(partial·receiver_alive는 닫힘이 아니다). `confirmed_zero`는 그 기간 총계가 0인지, `confirmed_zero_reason`은 왜 아닌지(`counts_present`·`day_not_closed`·`partial_missing`·`no_site_collection_evidence`·`no_closed_day`·`verified`)다. 오늘은 아직 끝나지 않은 날이라 창 판정에서 빼고 `reconcile[]`에만 `day_open`으로 남긴다(`window.closed_until`이 판정이 본 마지막 날). **`window.closed_days`는 판정 대상 지난 날 수**이고 `reconcile_days.target`과 같은 값이다 — 창 `days`와 다르다(위 예: `days` 7, 오늘 제외 `closed_days` 6, `reconcile_days.not_closed` 1).
 - `rate_limited_lines`는 행위자 하루 한도(429)로 받지 못한 줄 수다. `rate_actors`에 사이트 열이 없어 **사이트별로 가르지 못한다**(계정 단위 손실).
 
-## 검증 상태 네 가지
+### v0.7에서 더한 응답 키 (수신기 1.1.0 · `schema_version`은 `1.0` 그대로)
+
+기존 키는 이름도 뜻도 바꾸지 않았다. 아래 네 키와 `summary.<그룹>.spoofed_bot`이 **추가**됐고, 예전 화면은 모르는 키를 무시하면 된다.
+
+```json
+{
+  "tiers": {
+    "basis": "mode", "stored_purpose_unchanged": true, "sum_across_tiers": false, "headline": "ai_live",
+    "order": ["ai_live", "ai_index", "ai_training", "search_engine"],
+    "groups": {
+      "ai_live": {
+        "label": "실시간 AI 읽기", "purpose": "ai_citation", "bots": 5, "verifiable_bots": ["chatgpt_user", "perplexity_user"],
+        "total": 6, "verified_bot": 3, "unverified": 1, "spoofed_bot": 1, "not_checked": 0, "not_verifiable": 1,
+        "by_bot": { "chatgpt_user": 5, "claude_user": 1 },
+        "by_bot_status": {
+          "chatgpt_user": { "feed": "openai-chatgpt-user", "claimed": 5, "verified_bot": 3, "unverified": 1, "spoofed_bot": 1, "not_checked": 0, "not_verifiable": 0 },
+          "claude_user":  { "feed": null, "claimed": 1, "verified_bot": 0, "unverified": 0, "spoofed_bot": 0, "not_checked": 0, "not_verifiable": 1 }
+        }
+      },
+      "ai_index": { "...": "..." }, "ai_training": { "...": "..." }, "search_engine": { "...": "..." }
+    },
+    "outside_tiers": { "total": 1 },
+    "headline_metric": { "id": "verified_live_ai_reads", "value": 3, "claimed": 6, "verifiable_bots": ["chatgpt_user", "perplexity_user"] }
+  },
+  "signals": {
+    "ledger": "ok", "separate_from_bot_totals": true, "collector_reports_signals": true,
+    "ai_manifest_fetch": { "enabled": true, "total": 2, "scope": "all_requests", "by_manifest": { "llms_txt": 1, "poppy_json": 1, "...": 0 }, "by_requester": { "declared_bot": 1, "undeclared_ua": 1 } },
+    "web_bot_auth_seen": { "enabled": true, "observable": true, "total": 2, "by_signature_agent": { "chatgpt": 1, "other": 1, "none": 0 }, "verified": false },
+    "poppy_header_seen": { "enabled": false, "reason": "poppy_signals_off" }
+  },
+  "verification_incomplete": { "total": 0, "by_reason": { "ip_missing": 0, "ip_not_client": 0, "feed_unavailable": 0, "negative_not_safe": 0 }, "ledger": "ok" },
+  "verification_policy": { "statuses": ["verified_bot", "unverified", "spoofed_bot", "not_checked", "not_verifiable"], "negative_fresh_hours": 13, "bots": { "chatgpt_user": { "feed": "openai-chatgpt-user", "feed_state": "fresh", "can_confirm": true, "can_rule_out": true, "can_flag_other_network": true } } }
+}
+```
+
+- **`tiers`는 조회할 때 만드는 보기다.** 저장된 `purpose`는 그대로이고(92일 이력 보존), 봇의 동작 방식(`mode`)으로 다시 나눈다: 실시간 AI 읽기 5종 · AI 검색 색인 6종 · AI 학습 8종 · 전통 검색 4종. 단끼리는 더하지 않는다. 집계 제외·미등록 봇은 `outside_tiers`에 건수만 남는다. `summary`와 같은 행에서 만들므로 읽기 질의는 늘지 않는다.
+- **`headline_metric`은 공식 IP로 확인된 실시간 AI 읽기**다. 이 단에서 대역을 공개한 봇만 확인할 수 있어 하한이다. `claimed`(그 봇이라고 주장한 방문)와 함께 읽는다.
+- **`by_bot_status`가 봇별 '주장 vs 공식 대역'이다.** `claimed`는 UA가 그 봇이라고 밝힌 건수이고, 다섯 상태의 합과 같다.
+- **`signals`는 곁장부(`signal_daily_counts`)에서 온다.** 봇 합계·일 마감·확정 0에는 들어가지 않는다. `ledger`가 `unavailable`(표 없음)·`off`(스위치 끔)이면 각 신호는 `enabled: false`이고, 화면은 0이 아니라 미측정으로 보여야 한다.
+- `web_bot_auth_seen.observable`이 `false`이면 수집기가 신호를 보내지 않는다는 뜻이고 `total`은 `null`이다. `verified`는 항상 `false`다(v0.7은 서명을 검증하지 않는다).
+- `poppy_header_seen`은 **기본 꺼짐**이다. 수신기 `POPPY_SIGNALS`와 수집기 관측 스위치가 둘 다 켜져야 세고, 공개 읽기에는 내보내지 않는다(`{enabled: true, exposed: false}`). 켜져 있어도 `denominator`·`rate`는 `null`이다. 분모가 없어 채택률을 말할 수 없다.
+- `verification_incomplete.by_reason`은 `not_checked`로 남은 사유다. 사유는 v0.7부터 세므로 그 전에 쌓인 `not_checked`와 합이 다를 수 있다.
+
+## 검증 상태 다섯 가지
 
 | 상태 | 뜻 | 이렇게 판정한다 |
 | --- | --- | --- |
-| `verified_bot` | 신고한 봇의 공식 대역 안에 있다 | 24시간 안에 갱신된 피드에 IP가 포함 |
-| `unverified` | 대역 밖이다 | 피드는 있는데 IP가 없다 |
-| `not_checked` | 검증하지 못했다 | 피드가 없거나 신뢰기한(원격 24시간·정적 14일)을 넘겼거나 IP가 없다 |
+| `verified_bot` | 신고한 봇의 공식 대역 안에 있다 | 신뢰기한(원격 24시간·대체 스냅샷 14일) 안의 피드에 IP가 포함 |
+| `unverified` | 공식 대역 밖이다 | 원격 정본을 받은 지 **13시간 안**이고, 기록된 IP가 프록시·사설 주소가 아닌 방문자의 것일 때만 말한다 |
+| `spoofed_bot` | 다른 운영사의 공식 대역에서 왔다 | UA 원문이 그 봇을 분명히 주장하고, IP가 **다른 회사**의 반증 가능한 피드 안에 있을 때만. 같은 회사의 다른 봇 대역이나, 대역을 얹혀 쓰는 봇(Ads-Naver·Blueno·Google-CloudVertexBot)에는 쓰지 않는다 |
+| `not_checked` | 판정하지 못했다 | IP 없음(`ip_missing`) · 프록시나 사설 주소(`ip_not_client`) · 피드 없음이나 만료(`feed_unavailable`) · 대역 밖이라고 말하기엔 피드가 낡음(`negative_not_safe`) |
 | `not_verifiable` | 공개 정본이 없어 검증할 수 없다 | ClaudeBot·Meta·cohere·AI2Bot·Mistral 등 |
 
-`not_checked`·`not_verifiable`을 `unverified`로 뭉개지 않는다. 셋은 다른 사실이고, 뭉개면 "막혔다"는 잘못된 결론이 나온다.
+**확인은 너그럽게, 반증은 엄격하게.** 낡은 피드로도 "대역 안"은 말할 수 있지만 "대역 밖"은 말할 수 없다. 운영사가 대역을 늘린 직후의 정상 방문을 사칭으로 몰지 않기 위해서다. 대체 스냅샷(정적)으로는 `verified_bot`만 말한다.
+
+`not_checked`·`not_verifiable`을 `unverified`로 뭉개지 않는다. 셋은 다른 사실이고, 뭉개면 "막혔다"는 잘못된 결론이 나온다. `spoofed_bot`도 "차단됐다"는 뜻이 아니다. 요청이 온 네트워크가 주장과 달랐다는 사실만 말한다.
 
 ## 피드 (6시간마다 갱신, 24시간 유효)
 
@@ -154,8 +209,9 @@ curl "http://127.0.0.1:8787/__scheduled?cron=0+*/6+*+*+*"
 | 수신기 생존 기록(날짜별 크론 하트비트 **칸** — 같은 시각의 중복 호출은 1칸) | 원문 IP와 연결되는 값 |
 | IP 피드 CIDR 목록 | 경로·쿼리 문자열 |
 | `일별 솔트 + IP`의 HMAC(레이트 리밋용, 32자) | 리퍼러·쿠키·본문 |
+| 신호 건수(`signal_daily_counts` — 코드에 박힌 이름표별 하루 건수) | 헤더 값·서명·Poppy 토큰·선언 파일의 쿼리 |
 
-- 92일이 지나면 집계·대사·행위자 HMAC을 지운다. HMAC은 날짜가 키에 들어가므로 그날이 지나면 같은 IP와 다시 연결되지 않는다.
+- 92일이 지나면 집계·대사·행위자 HMAC·신호 건수를 지운다. HMAC은 날짜가 키에 들어가므로 그날이 지나면 같은 IP와 다시 연결되지 않는다.
 - 원문 IP를 안 남기면 **역DNS(rDNS)·ASN 검증은 못 한다.** 남은 검증 수단은 IP 대역 대조 하나이고, 그게 이 템플릿이 하는 일이다.
 - 경로를 저장하지 않으므로 **페이지별 커버리지 갭(`check_access.sh --seen`)** 은 이 수신기만으로는 못 낸다. 필요한 사람은 `bot_daily_counts` 옆에 경로 해시 표를 따로 두고 같은 원칙(원문 대신 해시)으로 확장한다.
 
@@ -181,6 +237,8 @@ curl "http://127.0.0.1:8787/__scheduled?cron=0+*/6+*+*+*"
 | `PUBLIC_READ_SITES` | 없음(꺼짐) | `velnoc-com` 처럼 **토큰 없이 집계를 공개할 slug** 목록(콤마). 여기 적힌 사이트의 `/bot-activity`만 토큰 없이 200이고, 다른 slug는 그대로 401, 틀린 토큰은 403. 저장되는 것이 집계뿐이라 원문 IP·UA·경로는 이 문이 열려도 나가지 않는다. 수집(POST) 문과는 무관하다 — 이 설정을 켜도 시크릿 없는 POST는 401이다. `velnoc-com`을 적었을 때 `velnoc`·`com`은 열리지 않는다(정확히 같은 slug만). |
 | `PUBLIC_READ_RATE_LIMIT` | `20` | 토큰 없이 열린 공개 읽기의 **분당** 허용 요청 수(클라이언트 IP 기준, IPv6는 /64 단위로 묶는다). 넘으면 **429 + `Retry-After`**. 토큰을 실은 조회는 세지 않는다. `0`·`off`면 끈다 |
 | `PUBLIC_READ_CACHE_SECONDS` | `60` | 허용된 무인증 **200만** Cloudflare `caches.default`에 담는 시간. Bearer·오류는 캐시하지 않는다. `0`·`off`면 끈다. **이 캐시는 데이터센터별**이라 전역 상한이 아니다 |
+| `SIGNAL_LEDGER` | `on` | 신호 장부(AI 선언 파일 요청·서명 헤더 감지·`not_checked` 사유). `off`면 쓰지도 읽지도 않는다(조회 4질의). 봇 집계·마감과는 무관하다 |
+| `POPPY_SIGNALS` | `off` | `Poppy-Session` 헤더 감지 집계. 수집기 쪽 스위치와 **둘 다** 켜야 센다. 헤더가 있었다는 사실만 세고 서명·위임·세션은 검증하지 않는다. 공개 읽기에는 내보내지 않는다 |
 | `EXPECTED_CRON_BEATS_PER_DAY` | `4` | 6시간 크론이 하루에 채우는 **칸** 수(UTC 0·6·12·18시). 그날 칸이 이 수에 못 미치면 `partial_missing(heartbeat_gap)`. 같은 칸에 몰아 찍은 호출은 1칸으로 센다 |
 
 - 공개 읽기는 `days`·`date`를 받지 않고 **최근 7일 고정 창**만 돌려준다(`window.fixed: true`). 요청마다 D1 읽기 양이 달라지면 한 IP가 무료 읽기 한도를 태울 수 있다. 잘못된 값(소수 `days`·미래 `date`·잘못된 달력 날짜)은 무시하지 않고 **400**이다.
@@ -197,7 +255,24 @@ curl "http://127.0.0.1:8787/__scheduled?cron=0+*/6+*+*+*"
    - 하트비트 칸이 4개 미만 → `partial_missing(heartbeat_gap)`
    - 칸은 다 찼는데 그 사이트의 수집 건수가 0 → `receiver_alive(no_site_collection_evidence)` — 수신기 생존은 사이트 수집의 증거가 아니다
    - 그 외(수집 증거 있고 손실 0) → `complete`
-4. **92일 정리** — 집계·대사·행위자·하트비트에서 경계일 이전 행 삭제, 만료된 지 7일 넘은 피드 삭제.
+4. **92일 정리** — 집계·대사·행위자·하트비트·신호에서 경계일 이전 행 삭제, 만료된 지 7일 넘은 피드 삭제.
+
+## v0.6.x 수신기를 v0.7(수신기 1.1.0)로 올리기
+
+기존 표는 고치지 않는다. 새 표 하나(`signal_daily_counts`)만 더한다.
+
+```sh
+npx wrangler d1 export velnoc-bot-logger --output=backup.sql --remote    # 백업
+npx wrangler d1 execute velnoc-bot-logger --file=./schema.sql --remote   # IF NOT EXISTS — 기존 표·행은 그대로
+npx wrangler deploy
+curl -s https://<수신기 주소>/health                                       # schema.signal_ledger 가 "ok" 인지
+```
+
+- **순서가 바뀌어도 수집은 멈추지 않는다.** 표를 만들기 전에 새 Worker가 먼저 배포되면 수집은 202, 조회는 200으로 그대로 돌고, 신호만 `ledger: "unavailable"`(미측정)로 답한다.
+- `bot_daily_counts`에는 상태 CHECK 제약이 없어 `spoofed_bot` 행이 그대로 들어간다. 이전 행은 다시 분류하지 않는다. `tiers`는 저장된 행을 읽을 때 `bot_id`로 나눈다.
+- 수집기를 바꾸지 않아도 3단 보기와 선언한 봇의 선언 파일 요청은 나온다. 서명 헤더 감지와 봇 UA가 아닌 선언 파일 요청은 수집기를 `guides.md` §3-2의 v0.7 예시로 바꿔야 센다. 그 전의 빈칸은 0이 아니라 관측 불가다.
+- 네이버 Yeti는 다음 크론부터 원격 피드로 갱신된다. 따로 할 일은 없다.
+- 원복은 이전 버전(v0.6.1) 코드를 다시 `npx wrangler deploy` 하면 된다. 새 표는 남겨 둬도 예전 코드가 읽지 않는다. 그 사이 `spoofed_bot`으로 저장된 행은 예전 코드에서 합계(`total`·`by_bot`)에는 남고 상태 칸에서만 빠진다.
 
 ## 기존에 배포한 D1을 올리기 (v0.5.2)
 
@@ -246,13 +321,13 @@ CREATE TABLE IF NOT EXISTS receiver_heartbeat_slots (
 | 항목 | 무료 한도 | 이 템플릿의 사용량 |
 | --- | --- | --- |
 | Workers 요청 | 100,000/일 | 수집 1건 = 1요청 (+봇이 아닌 요청은 Worker 라우트에 걸리면 계산됨) |
-| D1 rows written | 100,000/일 | 수집 1건 ≈ 2행(행위자 + 집계) → **약 5만 건/일** |
+| D1 rows written | 100,000/일 | 수집 1건 ≈ 2행(행위자 + 집계) → **약 5만 건/일**. 신호가 있는 요청은 신호 이름표마다 1행이 더 붙는다(`SIGNAL_LEDGER=off`로 끌 수 있다) |
 | D1 rows read | 5,000,000/일 | 수집 1건 ≈ 9행(피드 8 + 행위자 1) → 5만 건에서 45만 |
 | D1 저장 | 5 GB | 하루 18봇 × 5상태 × 사이트 수 행 수준 — 수년치도 MB 단위 |
 
 봇 방문은 하루 수백~수천 건 규모라 한도에 닿지 않는다. 넘기면 Workers Paid($5/월)로 올리거나 `RATE_LIMIT_PER_DAY`를 낮춘다.
 
-**공개 읽기를 켜면 위 표에 항목이 하나 더 붙는다.** 공개 조회 1회는 D1 읽기 4질의(집계·대사·하트비트·피드)를 쓰고, Workers 요청도 1건 센다. 60초 데이터센터 캐시가 같은 곳의 반복 조회를 줄이지만 **전역 상한은 아니다** — 다른 데이터센터에서 들어오면 다시 읽는다. 예산은 `캐시 미스 수 × 조회당 4질의의 실측 rows_read 합 (Workers 요청 수는 별도)`으로 계산하고, 계정 분리·끄기·정적 스냅샷을 먼저 검토한다. 이 항목은 실측 전에는 '가능성'으로만 말한다.
+**공개 읽기를 켜면 위 표에 항목이 하나 더 붙는다.** 공개 조회 1회는 D1 읽기 5질의(집계·대사·하트비트·피드·신호 — 신호 장부를 끄면 4질의)를 쓰고, Workers 요청도 1건 센다. 60초 데이터센터 캐시가 같은 곳의 반복 조회를 줄이지만 **전역 상한은 아니다** — 다른 데이터센터에서 들어오면 다시 읽는다. 예산은 `캐시 미스 수 × 조회당 4질의의 실측 rows_read 합 (Workers 요청 수는 별도)`으로 계산하고, 계정 분리·끄기·정적 스냅샷을 먼저 검토한다. 이 항목은 실측 전에는 '가능성'으로만 말한다.
 
 ## 시험
 
@@ -260,17 +335,17 @@ CREATE TABLE IF NOT EXISTS receiver_heartbeat_slots (
 npm test        # node --test (외부 의존 0, 네트워크 0)
 ```
 
-- 도구 요건: **Node 22.5 이상** (검증: **Node 24.24.0 LTS**). `test/sqlite.parity.test.mjs`는 `node:sqlite`를 쓰므로 22.5 미만에서는 그 파일만 skip된다(95 → 86). `package.json`의 `engines`와 같은 값이다.
+- 도구 요건: **Node 22.5 이상** (검증: **Node 24.8.0**). `test/sqlite.parity.test.mjs`는 `node:sqlite`를 쓰므로 22.5 미만에서는 그 파일만 skip된다(138 → 127). `package.json`의 `engines`와 같은 값이다.
 
-| 파일 | 무엇을 보나 | 결과 (2026-12-11, Node 24.24.0) |
+| 파일 | 무엇을 보나 | 결과 (2026-12-19, Node 24.8.0) |
 | --- | --- | --- |
-| `test/receiver.test.mjs` | 인증·413·스키마·개인정보 미저장·self_test 격리·검증 4상태·정적 피드 신뢰기한·stale·한도 손실 계수·`not_closed`/`receiver_alive`/`confirmed_zero` 규칙표·조회 중 수집 경합(확정 0 금지)·읽기 질의 4회 고정·창 파라미터 400·`%E0` 400·공개 읽기 고정 창·캐시·IPv6 /64·CORS·크론 마감/정리·CIDR/슬러그/봇 분류·레지스트리 산출값 | **76/76** |
-| `test/sqlite.parity.test.mjs` | **진짜 SQLite**(`node:sqlite`)에 `schema.sql`과 `src/sql.mjs`를 그대로 먹여 같은 시나리오를 재확인 (CHECK 제약·UNION·ON CONFLICT·하트비트 **칸**·사이트 수집 증거·정리) | **9/9** (Node < 22.5에서는 skip) |
-| `test/contract.test.mjs` | 문서↔코드 계약 — 수집기 정규식이 판정 25종 UA 토큰을 전부 잡는지, TSV·bot-purposes.json 목적이 레지스트리와 같은지, 최소 구현 예제가 `x-bot-logger-secret`을 보내는지, Vector 예제가 계약 형식인지, 문서의 예제 몸통이 실제로 202로 집계되는지, www_only 표기 | **10/10** |
+| `test/receiver.test.mjs` | 인증·413·스키마·개인정보 미저장·self_test 격리·검증 5상태·`spoofed_bot`(다른 회사 대역일 때만, 얹혀 쓰는 봇 제외)·반증 13시간 비대칭·정적 피드 신뢰기한과 시간 이동 만료·Yeti 원격 피드와 스냅샷 대체·급감한 피드 거부·조회 시 3단 보기(`tiers`)·신호 장부(`ai_manifest_fetch`·`web_bot_auth_seen`·`poppy_header_seen` 기본 꺼짐)와 봇 합계·일 마감의 분리·장부 표가 없는 DB·stale·한도 손실 계수·`not_closed`/`receiver_alive`/`confirmed_zero` 규칙표·조회 중 수집 경합(확정 0 금지)·읽기 질의 5회 고정·창 파라미터 400·`%E0` 400·공개 읽기 고정 창·캐시·IPv6 /64·CORS·크론 마감/정리·CIDR/슬러그/봇 분류·레지스트리 산출값 | **112/112** |
+| `test/sqlite.parity.test.mjs` | **진짜 SQLite**(`node:sqlite`)에 `schema.sql`과 `src/sql.mjs`를 그대로 먹여 같은 시나리오를 재확인 (일곱 표 생성·CHECK 제약·UNION·ON CONFLICT·하트비트 **칸**·사이트 수집 증거·정리·신호 장부의 누적과 정리·장부 표가 없는 DB) | **11/11** (Node < 22.5에서는 skip) |
+| `test/contract.test.mjs` | 문서↔코드 계약 — 수집기 정규식이 판정 25종 UA 토큰을 전부 잡는지, TSV·bot-purposes.json 목적이 레지스트리와 같은지, 최소 구현 예제가 `x-bot-logger-secret`을 보내는지, Vector 예제가 계약 형식인지, 문서의 예제 몸통이 실제로 202로 집계되는지, www_only 표기, 문서의 Worker 예시를 실제로 실행해 쿼리 문자열·헤더 값·토큰이 나가지 않는지와 그 출력이 수신기 장부에 봇 합계와 섞이지 않고 들어가는지, 선언 파일 정규식이 수신기 목록 6종과 같은지, nginx 예시에 `$request_uri`·리퍼러가 없는지 | **15/15** |
 
 - `test/helpers/memory-d1.mjs`는 D1 API를 흉내 내는 메모리 DB다. `src/sql.mjs`에 없는 문장이 들어오면 **던진다** — 문장이 바뀌면 시험이 먼저 깨진다.
 - 픽스처(`test/fixtures/`)는 2026-12-10에 내려받은 실제 응답을 잘라 둔 것이다. 네트워크 없이 돈다.
-- 실제 런타임 확인(2026-12-10, wrangler 4.172.1 / workerd 로컬): `/health` 200 · 시크릿 없는 POST 401 · `self_test` 200 `qa_test` · 20KB 본문 413 · 크론이 8개 피드 적재(Google 317·ChatGPT-User 366·Yeti 36) · 읽기 200 `Cache-Control: private, no-store` · 크론 뒤 같은 IP가 `verified_bot`.
+- 실제 런타임 확인(2026-12-10, wrangler 4.172.1 / workerd 로컬 — **v0.6 계열에서 확인한 기록이다. v0.7(수신기 1.1.0)은 wrangler 런타임으로 아직 돌려 보지 않았다**): `/health` 200 · 시크릿 없는 POST 401 · `self_test` 200 `qa_test` · 20KB 본문 413 · 크론이 8개 피드 적재(Google 317·ChatGPT-User 366·Yeti 36) · 읽기 200 `Cache-Control: private, no-store` · 크론 뒤 같은 IP가 `verified_bot`.
 
 ## 모니터링 미니앱이 이 수신기를 읽을 때
 
@@ -328,15 +403,17 @@ npx wrangler d1 delete velnoc-bot-logger   # DB 삭제 — 되돌릴 수 없다
 | 경로 | 무엇 |
 | --- | --- |
 | `wrangler.toml` | Worker·D1 바인딩·크론(`0 */6 * * *`)·시크릿 안내 |
-| `schema.sql` | D1 표 6개(`bot_daily_counts`·`reconcile_daily`·`receiver_heartbeats`·`receiver_heartbeat_slots`·`ip_feeds`·`rate_actors`) |
+| `schema.sql` | D1 표 7개(`bot_daily_counts`·`reconcile_daily`·`receiver_heartbeats`·`receiver_heartbeat_slots`·`ip_feeds`·`rate_actors`·`signal_daily_counts`) |
 | `src/index.js` | Worker 엔트리(껍데기) — `fetch`·`scheduled` |
 | `src/app.mjs` | 핸들러 본체(순수 모듈). `now`·`fetchImpl` 주입으로 시험 가능 |
 | `src/ip.mjs` | IPv4·IPv6 파싱, CIDR 매칭 |
 | `src/crypto.mjs` | SHA-256 상수시간 비교, HMAC, 일별 솔트 행위자 ID |
-| `src/bots.mjs` | 봇 판정 25종(정본 18 + 확장 7) + 참고 1종, 목적 분류 |
+| `src/bots.mjs` | 봇 판정 25종(정본 18 + 확장 7) + 참고 1종, 목적 분류, 동작 방식(`mode`)과 3단 정의 |
+| `src/verify.mjs` | 검증 5상태 판정 — 확인은 너그럽게·반증은 엄격하게, `spoofed_bot` 조건, `verification_policy` |
+| `src/signals.mjs` | 신호 장부 — 선언 파일 6종, 서명 헤더·Poppy 헤더 감지의 이름표와 응답 모양 |
 | `src/feeds.mjs` | 피드 정의·파서·Yeti 36개 대체 스냅샷 |
 | `src/sql.mjs` · `src/store.mjs` | 이름 붙은 SQL 문장과 D1 저장 함수 |
 | `src/ratelimit.mjs` | 공개 읽기 속도 제한 — 아이솔레이트 메모리 고정 윈도 카운터, 클라이언트 키 추출 |
-| `test/` | 회귀 시험 76 + SQLite 파리티 9 + 문서↔코드 계약 10, 픽스처, 메모리 D1 |
+| `test/` | 회귀 시험 112 + SQLite 파리티 11 + 문서↔코드 계약 15, 픽스처, 메모리 D1 |
 
 MIT.
