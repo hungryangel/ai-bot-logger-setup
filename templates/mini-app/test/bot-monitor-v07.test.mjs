@@ -160,7 +160,7 @@ test('v0.7 계약: 미니앱의 3단(TIERS)·봇별 mode·선언 파일 목록�
   assert.deepEqual(plain(M.GROUPS).map((g) => g.id), ['ai_citation', 'training', 'search_engine', 'excluded', 'unknown']);
   assert.deepEqual(plain(M.VERIFICATIONS).map((v) => v.id), ['verified_bot', 'not_checked', 'not_verifiable', 'unverified', 'mismatch']);
   assert.equal(M.SCHEMA_VERSION, '1.0');
-  assert.match(HTML, /AI Bot Logger v0\.7\.0/);
+  assert.match(HTML, /AI Bot Logger v1\.0\.0/); // v1.0.0: 버전 표기만 올렸다(화면 동작은 v0.7과 같다)
 });
 
 // ─────────────────────────────────────────────────────────────

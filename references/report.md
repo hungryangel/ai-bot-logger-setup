@@ -1,176 +1,33 @@
-# 리포트·대시보드 — 목적별 분리와 커버리지 갭
+# Reporting observations · 관측 보고 방법
 
-설치가 끝난 뒤 사용자가 매주 보는 화면의 양식과 문장 규칙. 숫자는 **수신기 로그에서만** 가져온다. 추정으로 채우지 않는다.
+Begin with the source and its blind spots. Label the example, the site and the window on every exported view. Separate an observation from the proposed next step.
 
----
+## Worked example · 합성 예시
 
-## 1. 네 가지 원칙
+**Orbit Studio · orbit.example · 20–26 Dec 2026 · Asia/Seoul · synthetic.** Run the [offline Studio](../docs/demo/studio.html#visits) to reproduce the numbers. No public site supplied these requests.
 
-1. **인용용과 학습용을 합치지 않는다.** "AI 방문 12건"은 뜻이 없는 숫자다.
-2. **방문 0건 ≠ 차단.** 차단은 403·429로 따로 센다.
-3. **검증 없는 "왔다"가 없다.** UA만 일치한 요청은 `미검증`으로 표시하고 비율 분모에서 뺀다.
-4. **기준선 없는 "개선"이 없다.** 모든 비교에는 같은 길이의 두 창과 표본 수가 붙는다.
-
----
-
-## 2. 주간 리포트 템플릿 (그대로 채워 쓴다)
-
-```markdown
-# AI 봇 출입 리포트 — {{host}} · {{window_start}}~{{window_end}} ({{days}}일)
-
-## 한 줄
-{{인용용 봇 N종이 M개 페이지를 읽어갔다. 차단 K건, 사이트맵 대비 미방문 G개.}}
-
-## 1. 봇이 왔는가 (목적별)
-| 그룹 | 방문(요청) | 봇 종수 | 검증됨 | 미검증 |
-| --- | --- | --- | --- | --- |
-| **AI 인용용** | {{n}} | {{k}}/8 | {{v}} | {{u}} |
-| 학습용 | {{n}} | {{k}}/5 | {{v}} | {{u}} |
-| 전통 검색 | {{n}} | {{k}}/3 | {{v}} | {{u}} |
-| 집계 제외 | {{n}} | {{k}}/2 | — | — |
-
-인용용 상세:
-| 봇 | 운영사 | 방문 | 마지막 방문 | 읽어간 경로 |
-| --- | --- | --- | --- | --- |
-| OAI-SearchBot | OpenAI | {{n}} | {{ts}} | /, /about |
-| ChatGPT-User | OpenAI | … | … | … |
-| Yeti | Naver | … | … | … |
-
-## 2. 막혔는가
-| 상태 | 건수 | 봇 | 경로 | 원인 후보 |
-| --- | --- | --- | --- | --- |
-| 403 | {{n}} | Yeti | /intelligence | WAF·CDN 규칙·로그인 장벽 |
-| 429 | {{n}} | PerplexityBot | /research | 속도 제한(페이지 수 많음) |
-
-## 3. 안 읽힌 페이지 (Coverage Gap)
-사이트맵 {{s}}개 중 방문 확인 {{c}}개 · **미방문 {{g}}개**
-- {{/page-1}} — 내부링크 {{0}}개, 제목 없음
-- {{/page-2}} — sitemap lastmod {{날짜}}
-
-## 4. 기준선 대비
-| 지표 | 기준선({{기간}}) | 이번({{기간}}) | 판정 |
-| --- | --- | --- | --- |
-| 인용용 방문 | {{0}} | {{4}} | 표본 부족 — 보류 |
-| 403 | {{7}} | {{0}} | 해소 |
-| 커버리지 갭 | {{6}} | {{2}} | 감소 |
-
-## 다음 한 수
-1. {{미방문 2개 페이지 내부링크 연결}}
-2. {{7일 뒤 같은 창으로 재측정}}
-```
-
----
-
-## 3. 대시보드 — 카드 네 개, 숫자 두 개
-
-상단 카드는 **네 개만** 둔다. 순서가 곧 우선순위다.
-
-| 카드 | 보여줄 값 | 절대 하지 말 것 |
+| Question | Observation | What is still unknown |
 | --- | --- | --- |
-| **AI 인용용 방문** | 인용용 8종 합계 + 종수(`3종 · 12건`) | 학습용과 합산 |
-| 차단 | 403 + 429, 봇별 | 0건 방문과 섞기 |
-| 커버리지 | `방문 확인 6 / 8` (분모는 사이트맵) | 분모 없이 "6" |
-| 학습용 | 학습용 5종 합계, 회색 카드 | 인용용과 같은 색·같은 크기 |
+| Can a reader find actionable information? | Static checks found 4/8 clues in the first example and 8/8 in the second. | How a particular agent ranks, interprets or quotes it. |
+| Which requests matched an official range? | Live reads, 14 of 18 claims. The other four have no supported verification method. | A range match does not establish that a person saw the answer. |
+| What else visited? | AI index 7, training 14, traditional search 7. | These are separate purposes. Keep each series separate. |
+| Is the window complete? | 3/6 past days complete, three partial, today open. | Missing evidence is not a closed zero. |
+| What evidence arrived at the public landing page? | Two ChatGPT referrers, one Claude referrer, one Gemini referrer. Separately, one Perplexity campaign label, one shared link offered and one arrival. | Labels can be forged. A link may be replayed. No unique people, sales, or unmarked Direct attribution. |
 
-- **색**: 인용용만 강조색. 학습용·전통검색은 회색, 집계 제외는 숨김(상세에서만).
-- **추이 그래프**: 인용용과 학습용을 **다른 선**으로. 같은 축에 겹쳐도 합산 값은 표시하지 않는다.
-- **툴팁**: 각 봇 이름 옆에 `학습용` / `검색 인덱스` / `실시간 조회` / `집계 제외` 배지를 붙인다. 사용자가 "GPTBot이 왔는데 왜 인용은 0이냐"고 물을 때 화면이 바로 답해야 한다.
-- **빈 상태**: 데이터가 없으면 `0`이 아니라 `아직 측정 전`이라고 쓴다. 수집기가 꺼져 있는 것과 봇이 안 온 것은 다르다.
+In a real report, replace every value with an authenticated aggregate. If a source is unavailable, say **unmeasured**. Where the older activity API groups live and index under a single purpose, prefer `tiers` when present. Never reverse-engineer the split from a combined number.
 
----
+## Reusable weekly brief · 주간 보고 양식
 
-## 4. 목적별 분류 (25종)
+1. **Scope / 범위** — public origin, collector, covered paths, dates, time zone, closed-day denominator, missing days, QA and known exclusions. Identify sample vs observed. Use a site label, never credentials or raw request details.
+2. **Page readability / 초기 문서** — which public facts were readable without running scripts? State the check time, URL without query parameters, missing facts and page owner. Treat possible identity conflicts as questions for a human.
+3. **Requests / 봇 요청** — one line each for live, AI indexing, training and traditional search. Report verified / claims and the reasons the remainder could not be verified. A missing feed, a nonmatch and a bot without a feed have distinct meanings.
+4. **Arrivals / 유입 근거** — list referrer, campaign claim, shared-link issuance and shared-link arrival separately. A disabled ledger, lack of evidence and a failed query require different captions. Do not join a later visit to a prior crawl by time or address.
+5. **Action / 다음 조치** — name one owner, one reversible change and a matched window to recheck. Show both denominators. Skip relative growth when the baseline is zero or the two windows differ in coverage.
 
-| 그룹 | 봇 | 판독 |
-| --- | --- | --- |
-| **AI 인용용** | OAI-SearchBot, ChatGPT-User, Claude-SearchBot, Claude-User, PerplexityBot, Perplexity-User, MistralAI-User, GrokBot, YouBot, Google-CloudVertexBot, Shap-User(중계) | 이 방문이 있어야 "AI 답변이 우리를 읽을 수 있는 상태"다 |
-| 학습용 | GPTBot, ClaudeBot, Meta-ExternalAgent, cohere-ai, AI2Bot, DeepSeekBot, Bytespider, QwenBot | 학습 수집. 오늘의 인용과 직접 연결되지 않는다 |
-| 전통 검색 | Googlebot, bingbot, Applebot, Yeti | AI 개요의 재료지만 AI 봇으로 세지 않는다. Yeti(네이버 검색 수집)는 2026-12-11 인용용에서 이 칸으로 옮겼다 |
-| 집계 제외 | Ads-Naver, Blueno | 광고 수집·링크 미리보기 |
-| robots 토큰 | Google-Extended | 크롤러 UA가 아니다. 방문 집계에 넣지 않고 robots 판정에서만 다룬다 |
+**한국어 예시** — 위 합성 자료에서 지난 6일 중 3일만 마감됐습니다. 실시간 읽기 요청 18건 중 14건은 공식 대역과 일치했고 4건은 검증 수단이 없었습니다. ChatGPT 출처 표식은 2건입니다. 추천을 본 사람 수와 실제 예약 여부는 알 수 없습니다. 다음 작업은 부분 누락된 날의 수신 경로와 검증 피드를 점검하는 것입니다.
 
-확장 7종(2026-12): DeepSeekBot · Bytespider · QwenBot · GrokBot · YouBot · Google-CloudVertexBot · Shap-User. 벤더가 목적을 문서로 밝히지 않은 봇은 `assumed: true`(추정 배치)로 표시하고, 리포트에도 "추정"이라고 적는다. Bytespider는 UA 위조가 잦아 rDNS·IP 대조 없이는 "왔다"고 말하지 않는다.
+## Evidence that requires another source · 별도 근거가 필요한 항목
 
-**중계형(Shap-User/0.1.0, via Parallel)**: 사용자를 대신해 여러 모델을 부르는 공용 에이전트다. 인용용 버킷에 `relay: true`로 넣되 **개별 모델로 쪼개지 않는다** — UA 하나로는 어느 모델(DeepSeek·GPT 등)이 시켰는지 알 수 없다. "DeepSeek이 왔다"처럼 쓰지 말고 "중계 에이전트가 1건"으로 쓴다.
-
-참고(정본 밖): CCBot은 로그에 보이면 **따로** 세고 학습용 소계에 슬쩍 넣지 않는다.
-
----
-
-## 5. 커버리지 갭 — "안 온 것"과 "못 읽은 것"
-
-```sh
-./scripts/check_access.sh example.com --seen events.ndjson --follow
-```
-
-| 출력 | 해석 | 다음 행동 |
-| --- | --- | --- |
-| `gap 2` (사이트맵 8) | 8개 중 2개는 한 번도 요청 없음 | 내부링크·제목·`lastmod` 확인 |
-| `gap 0` | 전부 읽힘 | 정상. 새 페이지만 감시 |
-| `bots blocked 2` | robots가 막고 있다 | 인용용이면 즉시 알린다 |
-| `blocked_in_log Yeti@403=1` | 왔는데 막혔다 | WAF·CDN·로그인 장벽 확인 |
-| `unlisted 3` | 사이트맵에 없는 페이지가 방문됨 | 사이트맵 누락 후보 |
-
-**주의**: 갭은 "AI가 우리를 싫어한다"가 아니다. ① 링크가 없어서 못 찾음 ② robots가 막음 ③ 왔는데 403 ④ 그냥 아직 안 옴 — 네 가지가 섞여 있다. 갭을 말할 때는 **어느 것인지 함께** 말한다.
-
----
-
-## 6. 문장 사전
-
-| 쓰면 안 되는 말 | 왜 | 대신 |
-| --- | --- | --- |
-| "AI 방문 12건" | 학습·인용·검색·제외를 합친 무의미한 수 | "인용용 3종 5건, 학습용 2종 7건" |
-| "AI가 우리를 인용했다" | 방문은 읽어갔다는 뜻일 뿐, 답변에 나왔다는 증거가 아니다 | "AI 인용용 봇이 5건 읽어갔다" |
-| "0건 — 차단됨" | 방문 0과 차단은 다른 사건 | "방문 0건, 차단 0건" |
-| "이제 AI 노출이 좋아졌다" | 기준선·재측정 없이는 알 수 없다 | "403 7→0 해소, 인용용 방문은 표본 부족" |
-| "ChatGPT가 왔다" | UA만 본 경우 위조 가능 | "ChatGPT-User UA 1건(미검증)" |
-| "전 페이지 수집 중" | www·정적·리다이렉트 누락이 있다 | "apex 수집 중, www 308은 미수집" |
-| "실시간 AI 읽기 6건" (주장 건수만) | UA 주장만으로는 위조할 수 있다 | "공식 IP로 확인된 실시간 AI 읽기 3건 (그 봇이라고 주장한 방문 6건 중)" |
-| "실시간 6 + 색인 2 = AI 8건" | 3단은 서로 다른 사건이다. 단끼리도, 단과 목적도 더하지 않는다 | 단별로 따로 적는다 |
-| "사칭 공격 1건" | `spoofed_bot`은 요청이 다른 운영사의 공식 대역에서 왔다는 사실뿐이다 | "신원 다름 1건 (다른 운영사의 공식 대역)" |
-| "AI가 llms.txt를 2번 인용했다" | 선언 파일을 읽어 갔다는 사실일 뿐이다 | "AI 선언 파일 요청 2건" |
-| "서명된 에이전트 2건" | 헤더가 있었다는 사실만 세고 서명은 검증하지 않는다 | "서명 헤더 감지 2건(미검증)" |
-| "서명 헤더 0건" (수집기가 신호를 보내지 않을 때) | 관측 불가는 0이 아니다 | "서명 헤더: 미측정" |
-| "Poppy 적용 확인" | 헤더 감지는 검증이 아니고, 기본은 꺼짐이다 | "Poppy 헤더 감지 n건(미검증)" 또는 "꺼짐" |
-
-v0.7의 3단 보기(실시간 AI 읽기·AI 검색 색인·AI 학습·전통 검색)와 신호(AI 선언 파일 요청·서명 헤더 감지·Poppy 헤더)는 봇 방문 합계와 따로 적는다. 신호는 어떤 합계에도 넣지 않는다.
-
----
-
-## 7. 채워진 예시 (숫자는 형식 설명용 예시다)
-
-```markdown
-# AI 봇 출입 리포트 — velnoc.com · 2026-12-10~12-16 (7일)
-
-## 한 줄
-인용용 봇 2종이 3개 페이지를 읽어갔다. 차단 0건, 사이트맵 8개 중 미방문 4개.
-
-## 1. 봇이 왔는가
-| 그룹 | 방문 | 봇 종수 | 검증됨 | 미검증 |
-| --- | --- | --- | --- | --- |
-| **AI 인용용** | 4 | 2/8 | 4 | 0 |
-| 학습용 | 6 | 2/5 | 5 | 1 |
-| 전통 검색 | 9 | 2/3 | 9 | 0 |
-| 집계 제외 | 1 | 1/2 | — | — |
-
-인용용 상세:
-| 봇 | 방문 | 마지막 | 경로 |
-| --- | --- | --- | --- |
-| OAI-SearchBot | 3 | 12-14 03:10 | /, /about, /intelligence |
-| Yeti | 1 | 12-12 21:44 | / |
-
-## 2. 막혔는가
-403 0건 · 429 0건.
-
-## 3. 안 읽힌 페이지 (사이트맵 8 · 확인 4 · 미방문 4)
-/intelligence의 하위(/en/intelligence) 2개는 내부링크 0개, /research는 lastmod 없음.
-
-## 4. 기준선 대비
-| 지표 | 기준선(12/03~12/09) | 이번(12/10~12/16) | 판정 |
-| --- | --- | --- | --- |
-| 인용용 방문 | 0 | 4 | 표본 부족 — 보류 |
-| 403 | 0 | 0 | 불변 |
-| 커버리지 갭 | 8 | 4 | 감소 |
-```
-
-이 예시의 `4건`을 "AI 노출이 늘었다"로 쓰면 안 된다. 7일 4건은 판정하기에 너무 적다.
+- The default aggregate has no page inventory, visitor history, search rank, or full denial log. Do not infer an unvisited URL, a 403, a lost booking or a blocked crawler from an absent row. A policy preview describes a rule for a test path. A response check describes one request.
+- When a site owner supplies a separate, approved aggregate for those questions, name its source and method. Keep [GA4 and Search Console](../docs/ga4-search-console.md) in their own sections.
+- 기본 집계만으로 페이지별 미방문, 차단, 인용, 매출 효과를 알 수 없습니다. 차단 판단은 해당 응답이나 정책 검사 근거를, 전환은 별도 승인된 사업 지표를 붙입니다. 원본 IP, 전체 UA, 쿼리, 개별 이용자 기록은 보고서에서 제외합니다.

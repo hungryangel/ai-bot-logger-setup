@@ -39,8 +39,8 @@ function regexFromWorkerBlock(block) {
 }
 
 function regexFromVectorBlock(block) {
-  const line = /r"\(\?i\)\(([\s\S]+?)\)"/.exec(block);
-  assert.ok(line, 'vector 블록에 r"(?i)(…)" 가 있어야 한다');
+  const line = /r'\(\?i\)\(([\s\S]+?)\)'/.exec(block);
+  assert.ok(line, 'vector 블록에 r’(?i)(…)’ 가 있어야 한다');
   return line[1];
 }
 
@@ -348,4 +348,28 @@ test('contract: nginx 예제는 쿼리 문자열과 referer를 로그에 남기�
   assert.equal(/"path":"\$request_uri"/.test(block), false, '$request_uri에는 쿼리 문자열이 들어 있다');
   assert.equal(/http_referer/.test(block), false, 'referer를 남기지 않는다');
   assert.equal(/\$args|\$query_string/.test(block), false);
+});
+
+test('contract: the public Worker example drops our probes and strips IP and UA on signal-only events',async()=>{
+  const url='https://example.com/llms.txt?private=x';
+  const run=ua=>runWorkerExample({url,headers:{'user-agent':ua,'cf-connecting-ip':'192.0.2.2'}});
+  for (const probe of ['AI-Bot-Logger-Diagnose/1.0','velnoc-access-check/0.1','GPTBot/1.0 self-test']) {
+    assert.deepEqual(await run(probe),[]);
+  }
+  const sent=await run(CHROME);
+  assert.equal(sent.length,1);
+  const body=JSON.parse(sent[0].init.body);
+  assert.equal(body.ip,'');assert.equal(body.ua,'');assert.equal(body.path,'/llms.txt');
+  assert.doesNotMatch(sent[0].init.body,/192\.0\.2\.2|private=x|Mozilla/);
+  const claimed=JSON.parse((await run('GPTBot/1.0 my-private-label'))[0].init.body);
+  assert.equal(claimed.ua,'GPTBot');
+});
+
+test('contract: nginx disk format excludes raw values and Vector posts one authenticated JSON object',()=>{
+  const format=GUIDES.slice(GUIDES.indexOf('log_format botlog')).split(';',1)[0];
+  assert.match(format,/\$bot_label/);
+  assert.doesNotMatch(format,/\$(?:remote_addr|http_user_agent|request_uri|args|http_cookie|http_referer)/);
+  for (const line of ['batch.max_events = 1','framing.method = "newline_delimited"',
+    'request.headers."Content-Type" = "application/json"',
+    'request.headers."x-bot-logger-secret" = "SECRET[writer.ingest]"']) assert(GUIDES.includes(line),line);
 });

@@ -1,0 +1,270 @@
+{
+  "schema": "velnoc.ai_search_compare.v1",
+  "generated_at": "2026-12-23T00:00:00.000Z",
+  "sum_across_sources": false,
+  "derived_metrics": false,
+  "site": "alpha-example",
+  "sources": {
+    "bot_logger": {
+      "what": "Server-side AI crawler visits recorded by your receiver (leading indicator). ai_live = user-triggered reads, ai_index = AI search indexing.",
+      "timezone": "Asia/Seoul",
+      "final_only_when": "status == complete"
+    },
+    "google_ai_search_console": {
+      "what": "Google generative AI search impressions, clicks and CTR from a Search Console searchAnalytics.query export whose request body set type:\"web\", scope:\"generativeAi\", dimensions:[\"date\"] (lagging outcome). Position is not provided for this scope.",
+      "timezone": "America/Los_Angeles (Search Console reporting days)",
+      "kind": "search_console_api",
+      "property": "sc-domain:alpha.example",
+      "type": "web",
+      "scope": "generativeAi",
+      "dimensions": [
+        "date"
+      ],
+      "fetched_at": "2026-12-23T00:00:00Z",
+      "note": "SYNTHETIC SAMPLE — invented numbers for tests and screenshots. Not measured from any real property.",
+      "available_since": "2026-05-18",
+      "delay_hours": 48,
+      "delay_note": "conservative assumption, not a Google guarantee",
+      "pending_from": "2026-12-21"
+    },
+    "google_ai_ga4": {
+      "what": "Daily CSV of the GA4 Generative AI report, which shows data from the linked Search Console property.",
+      "timezone": "as exported (GA4 property / Search Console)",
+      "kind": "ga4_csv",
+      "report": "GA4 › Search Console (linked property) › Generative AI",
+      "available_since": "2026-05-18",
+      "delay_hours": 48,
+      "delay_note": "conservative assumption, not a Google guarantee",
+      "pending_from": "2026-12-21"
+    }
+  },
+  "rows": [
+    {
+      "date": "2026-12-14",
+      "bot_logger": {
+        "status": "complete",
+        "final": true,
+        "ai_live_reads": 4,
+        "ai_live_verified": 0,
+        "ai_index_visits": 30
+      },
+      "google_ai_search_console": {
+        "state": "measured",
+        "impressions": 410,
+        "clicks": 3,
+        "ctr": 0.0073
+      },
+      "google_ai_ga4": {
+        "state": "measured",
+        "impressions": 410,
+        "clicks": 3,
+        "ctr": 0.0073
+      }
+    },
+    {
+      "date": "2026-12-15",
+      "bot_logger": {
+        "status": "complete",
+        "final": true,
+        "ai_live_reads": 5,
+        "ai_live_verified": 0,
+        "ai_index_visits": 30
+      },
+      "google_ai_search_console": {
+        "state": "measured",
+        "impressions": 452,
+        "clicks": 5,
+        "ctr": 0.0111
+      },
+      "google_ai_ga4": {
+        "state": "measured",
+        "impressions": 452,
+        "clicks": 5,
+        "ctr": 0.0111
+      }
+    },
+    {
+      "date": "2026-12-16",
+      "bot_logger": {
+        "status": "complete",
+        "final": true,
+        "ai_live_reads": 6,
+        "ai_live_verified": 0,
+        "ai_index_visits": 30
+      },
+      "google_ai_search_console": {
+        "state": "measured",
+        "impressions": 398,
+        "clicks": 4,
+        "ctr": 0.0101
+      },
+      "google_ai_ga4": {
+        "state": "measured",
+        "impressions": 398,
+        "clicks": 4,
+        "ctr": 0.0101
+      }
+    },
+    {
+      "date": "2026-12-17",
+      "bot_logger": {
+        "status": "complete",
+        "final": true,
+        "ai_live_reads": 4,
+        "ai_live_verified": 0,
+        "ai_index_visits": 30
+      },
+      "google_ai_search_console": {
+        "state": "measured",
+        "impressions": 470,
+        "clicks": 6,
+        "ctr": 0.0128
+      },
+      "google_ai_ga4": {
+        "state": "measured",
+        "impressions": 470,
+        "clicks": 6,
+        "ctr": 0.0128
+      }
+    },
+    {
+      "date": "2026-12-18",
+      "bot_logger": {
+        "status": "complete",
+        "final": true,
+        "ai_live_reads": 5,
+        "ai_live_verified": 0,
+        "ai_index_visits": 30
+      },
+      "google_ai_search_console": {
+        "state": "measured",
+        "impressions": 365,
+        "clicks": 2,
+        "ctr": 0.0055
+      },
+      "google_ai_ga4": {
+        "state": "measured",
+        "impressions": 365,
+        "clicks": 2,
+        "ctr": 0.0055000000000000005
+      }
+    },
+    {
+      "date": "2026-12-19",
+      "bot_logger": {
+        "status": "complete",
+        "final": true,
+        "ai_live_reads": 6,
+        "ai_live_verified": 0,
+        "ai_index_visits": 30
+      },
+      "google_ai_search_console": {
+        "state": "not_provided",
+        "impressions": null,
+        "clicks": null,
+        "ctr": null
+      },
+      "google_ai_ga4": {
+        "state": "not_provided",
+        "impressions": null,
+        "clicks": null,
+        "ctr": null
+      }
+    },
+    {
+      "date": "2026-12-20",
+      "bot_logger": {
+        "status": "complete",
+        "final": true,
+        "ai_live_reads": 4,
+        "ai_live_verified": 0,
+        "ai_index_visits": 30
+      },
+      "google_ai_search_console": {
+        "state": "measured",
+        "impressions": 512,
+        "clicks": 7,
+        "ctr": 0.0137
+      },
+      "google_ai_ga4": {
+        "state": "measured",
+        "impressions": 512,
+        "clicks": 7,
+        "ctr": 0.0137
+      }
+    },
+    {
+      "date": "2026-12-21",
+      "bot_logger": {
+        "status": "complete",
+        "final": true,
+        "ai_live_reads": 60,
+        "ai_live_verified": 0,
+        "ai_index_visits": 0
+      },
+      "google_ai_search_console": {
+        "state": "pending",
+        "impressions": 120,
+        "clicks": 1,
+        "ctr": 0.0083
+      },
+      "google_ai_ga4": {
+        "state": "pending",
+        "impressions": null,
+        "clicks": null,
+        "ctr": null
+      }
+    },
+    {
+      "date": "2026-12-22",
+      "bot_logger": {
+        "status": "partial_missing",
+        "final": false,
+        "ai_live_reads": 3,
+        "ai_live_verified": 0,
+        "ai_index_visits": 0
+      },
+      "google_ai_search_console": {
+        "state": "pending",
+        "impressions": null,
+        "clicks": null,
+        "ctr": null
+      },
+      "google_ai_ga4": {
+        "state": "pending",
+        "impressions": null,
+        "clicks": null,
+        "ctr": null
+      }
+    },
+    {
+      "date": "2026-12-23",
+      "bot_logger": {
+        "status": "not_closed",
+        "final": false,
+        "ai_live_reads": 0,
+        "ai_live_verified": 0,
+        "ai_index_visits": 0
+      },
+      "google_ai_search_console": {
+        "state": "pending",
+        "impressions": null,
+        "clicks": null,
+        "ctr": null
+      },
+      "google_ai_ga4": {
+        "state": "pending",
+        "impressions": null,
+        "clicks": null,
+        "ctr": null
+      }
+    }
+  ],
+  "notes": [
+    "The columns are never summed, divided or merged into one score. A bot visit is not a citation, and Google AI impressions say nothing about other AI services.",
+    "Days use different time zones (receiver Asia/Seoul, Search Console Pacific Time). Compare weekly shapes, not single days.",
+    "null means not measured. Only a complete receiver day can show a final zero. Google days inside the reporting delay are pending (the 48-hour delay is a conservative assumption).",
+    "Search Console values count as Google AI only because the saved request body set scope:\"generativeAi\". Without that scope the API returns overall web search, which is not AI.",
+    "Google values are copied from your own export file. This tool does not contact Google and does not check the export against Google."
+  ]
+}

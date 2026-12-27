@@ -168,7 +168,8 @@ verdicts=$(awk -v paths="${PATHS}" -v botfile="${BOTS}" '
   {
     line = $0; sub(/\r$/, "", line); sub(/#.*/, "", line)
     gsub(/^[ \t]+|[ \t]+$/, "", line)
-    if (line == "") { inrules = 1; next }
+    # RFC 9309 §2.2: 빈 줄·주석 줄은 그룹을 끊지 않는다(연속 user-agent 줄은 한 그룹)
+    if (line == "") next
     i = index(line, ":"); if (i == 0) next
     key = tolower(substr(line, 1, i - 1)); gsub(/[ \t]/, "", key)
     val = substr(line, i + 1); gsub(/^[ \t]+|[ \t]+$/, "", val)
@@ -224,7 +225,8 @@ verdicts=$(awk -v paths="${PATHS}" -v botfile="${BOTS}" '
   function decide(token, path,   gg, any) {
     any = 0
     for (gg = 1; gg <= g; gg++) { pick[gg] = index("," targets[gg] ",", "," token ",") > 0; if (pick[gg]) any = 1 }
-    if (any) { scan(pick, path); if (BR_LEN >= 0) return BR_ALLOW }
+    # RFC 9309 §2.2.1: 이름이 맞는 그룹이 있으면 그 그룹만 본다(일치 규칙이 없으면 허용, * 로 넘어가지 않는다)
+    if (any) { scan(pick, path); if (BR_LEN >= 0) return BR_ALLOW; return 1 }
     for (gg = 1; gg <= g; gg++) pick[gg] = index("," targets[gg] ",", ",*,") > 0
     scan(pick, path); if (BR_LEN >= 0) return BR_ALLOW
     return 1

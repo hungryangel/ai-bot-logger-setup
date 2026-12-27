@@ -1,0 +1,6 @@
+# Synthetic broken fixture — a staging robots.txt shipped to production by mistake.
+User-agent: *
+Disallow: /
+
+User-agent: Googlebot
+Allow: /

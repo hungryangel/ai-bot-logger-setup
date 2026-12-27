@@ -5,7 +5,7 @@
 //  - 테스트용 메모리 D1은 이 상수와 같은 문장을 키로 삼아 같은 동작을 흉내 낸다.
 
 export const SQL = {
-  ping: `SELECT 1 AS ok`,
+  ping: `SELECT 1 AS ok FROM rate_migrations WHERE version='0.7.1'`,
 
   // 하루 × 사이트 × 봇 × 목적 × 검증상태별 카운터. 원문 IP·UA·경로는 들어가지 않는다.
   upsertCount: `
@@ -32,11 +32,40 @@ export const SQL = {
                   rate_limited_lines = MAX(reconcile_daily.rate_limited_lines, excluded.rate_limited_lines),
                   updated_at = excluded.updated_at`,
 
+  // Freeze all three budgets before changing any of them. A refusal writes
+  // one site loss, never charges a parent and never stores the refused actor.
+  reserve: `
+    WITH input(d,e,s,lane,k,a,cap,site_cap,global_cap) AS (VALUES(?,?,?,?,?,?,?,?,?)),
+    decision AS MATERIALIZED (
+      SELECT *, CASE
+        WHEN EXISTS (SELECT 1 FROM rate_scoped WHERE (date_ymd,site_slug,kind,actor)=(d,s,k,a) AND hits>=cap) THEN 'actor'
+        WHEN EXISTS (SELECT 1 FROM rate_scoped WHERE (date_ymd,site_slug,kind,actor)=(d,s,'site:'||lane,'') AND hits>=site_cap) THEN 'site'
+        WHEN EXISTS (SELECT 1 FROM rate_scoped WHERE (date_ymd,site_slug,kind,actor)=(d,'',lane,'') AND hits>=global_cap) THEN 'account'
+        ELSE '' END AS blocked FROM input
+    )
+    INSERT INTO rate_scoped(date_ymd,site_slug,kind,actor,hits,denied)
+      SELECT d,s,k,a,1,0 FROM decision WHERE blocked=''
+      UNION ALL SELECT d,s,'site:'||lane,'',1,0 FROM decision WHERE blocked=''
+      UNION ALL SELECT d,'',lane,'',1,0 FROM decision WHERE blocked=''
+      UNION ALL SELECT e,s,k||'/'||blocked,'',0,1 FROM decision WHERE blocked<>''
+    ON CONFLICT(date_ymd,site_slug,kind,actor) DO UPDATE SET
+      hits=hits+excluded.hits, denied=denied+excluded.denied
+    RETURNING kind,denied`,
+
+  markLoss: `
+    INSERT INTO rate_scoped(date_ymd,site_slug,kind,actor,hits,denied)
+    VALUES (?,?,?,'',0,1)
+    ON CONFLICT(date_ymd,site_slug,kind,actor) DO UPDATE SET denied=denied+1`,
+
   getReconcile: `
-    SELECT date_ymd, status, stale_rejected_lines, rate_limited_lines, updated_at
-    FROM reconcile_daily
-    WHERE site_slug = ? AND date_ymd BETWEEN ? AND ?
-    ORDER BY date_ymd ASC`,
+    SELECT date_ymd,status,stale_rejected_lines,rate_limited_lines,updated_at,
+           NULL kind,0 hits,0 denied,
+           EXISTS(SELECT 1 FROM rate_actors a WHERE a.date_ymd=r.date_ymd) old_writer
+    FROM reconcile_daily r WHERE site_slug=? AND date_ymd BETWEEN ? AND ?
+    UNION ALL
+    SELECT date_ymd,NULL,0,0,NULL,kind,SUM(hits),SUM(denied),0
+    FROM rate_scoped WHERE site_slug=? AND date_ymd BETWEEN ? AND ?
+    GROUP BY date_ymd,kind ORDER BY date_ymd`,
 
   // 수신기 생존 기록 — 크론이 돌 때마다 그날(KST) 한 칸.
   // beats는 '원시 호출 수'다(진단용). 마감 판정에 쓰는 값은 아래 슬롯 표의 고유 칸 수다.
@@ -119,10 +148,13 @@ export const SQL = {
   distinctSitesOnDate: `
     SELECT site_slug FROM bot_daily_counts WHERE date_ymd = ?
     UNION
-    SELECT site_slug FROM reconcile_daily WHERE date_ymd = ?`,
+    SELECT site_slug FROM reconcile_daily WHERE date_ymd = ?
+    UNION SELECT site_slug FROM rate_scoped WHERE date_ymd=? AND site_slug<>''
+      AND denied>0 AND kind NOT LIKE 'signal%' AND kind<>'legacy'`,
 
   deleteCountsBefore: `DELETE FROM bot_daily_counts WHERE date_ymd < ?`,
   deleteReconcileBefore: `DELETE FROM reconcile_daily WHERE date_ymd < ?`,
+  deleteScopedBefore: `DELETE FROM rate_scoped WHERE date_ymd < ?`,
   deleteActorsBefore: `DELETE FROM rate_actors WHERE date_ymd < ?`,
   deleteHeartbeatsBefore: `DELETE FROM receiver_heartbeats WHERE date_ymd < ?`,
   deleteHeartbeatSlotsBefore: `DELETE FROM receiver_heartbeat_slots WHERE date_ymd < ?`,

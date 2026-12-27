@@ -1,0 +1,107 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/hungryangel/ai-bot-logger-setup/references/ai-search-compare.schema.json",
+  "title": "AI crawler visits beside Google AI search (local, opt-in)",
+  "description": "Two documents. google_export is the file you save from Search Console or GA4 yourself. comparison is what scripts/compare_ai_search.mjs writes. The two sources are placed side by side and never summed, divided or combined into one score. null means not measured.",
+  "$defs": {
+    "ymd": { "type": "string", "pattern": "^\\d{4}-\\d{2}-\\d{2}$" },
+    "count": { "type": ["integer", "null"], "minimum": 0 },
+    "google_export": {
+      "type": "object",
+      "required": ["schema", "property", "fetched_at", "request", "response"],
+      "description": "Evidence wrapper for a Search Console searchAnalytics.query call. A raw response alone is rejected: without the request body there is no proof the generativeAi scope was set, and the API default scope (overall web search) is not AI.",
+      "properties": {
+        "schema": { "const": "velnoc.google_ai_export.v1" },
+        "property": { "type": "string", "description": "Search Console property, e.g. sc-domain:example.com or https://example.com/" },
+        "fetched_at": { "type": "string", "format": "date-time", "description": "When you ran the query. Used to mark days inside the reporting delay as pending." },
+        "request": {
+          "type": "object",
+          "required": ["body"],
+          "description": "The request you sent, copied as-is. The comparison checks request.body and refuses anything else.",
+          "properties": {
+            "method": { "const": "POST" },
+            "endpoint": { "type": "string" },
+            "body": {
+              "type": "object",
+              "required": ["type", "scope", "dimensions"],
+              "properties": {
+                "startDate": { "$ref": "#/$defs/ymd" },
+                "endDate": { "$ref": "#/$defs/ymd" },
+                "type": { "const": "web" },
+                "scope": { "const": "generativeAi", "description": "Must be set explicitly. When omitted the API uses its default scope, overall web search, which is not AI." },
+                "dimensions": { "const": ["date"], "description": "Exactly [\"date\"]. Other dimensions would split a day into several rows." }
+              }
+            }
+          }
+        },
+        "note": { "type": ["string", "null"] },
+        "response": {
+          "type": "object",
+          "properties": {
+            "rows": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "required": ["keys"],
+                "properties": {
+                  "keys": { "type": "array", "minItems": 1, "maxItems": 1, "items": { "$ref": "#/$defs/ymd" }, "description": "The date (dimensions: [\"date\"]). Each date appears once." },
+                  "clicks": { "type": "number", "minimum": 0 },
+                  "impressions": { "type": "number", "minimum": 0 },
+                  "ctr": { "type": "number", "minimum": 0, "maximum": 1 }
+                },
+                "description": "Position is not provided for the generativeAi scope and is not read."
+              }
+            }
+          }
+        }
+      }
+    },
+    "google_side": {
+      "type": ["object", "null"],
+      "required": ["state", "impressions", "clicks", "ctr"],
+      "properties": {
+        "state": { "enum": ["measured", "pending", "before_available", "not_provided"] },
+        "impressions": { "$ref": "#/$defs/count" },
+        "clicks": { "$ref": "#/$defs/count" },
+        "ctr": { "type": ["number", "null"] }
+      }
+    },
+    "comparison": {
+      "type": "object",
+      "required": ["schema", "generated_at", "sum_across_sources", "derived_metrics", "sources", "rows", "notes"],
+      "properties": {
+        "schema": { "const": "velnoc.ai_search_compare.v1" },
+        "generated_at": { "type": "string", "format": "date-time" },
+        "sum_across_sources": { "const": false },
+        "derived_metrics": { "const": false, "description": "No ratio across sources (for example clicks per bot visit) is ever produced." },
+        "site": { "type": ["string", "null"] },
+        "sources": { "type": "object" },
+        "rows": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": ["date", "bot_logger", "google_ai_search_console", "google_ai_ga4"],
+            "properties": {
+              "date": { "$ref": "#/$defs/ymd" },
+              "bot_logger": {
+                "type": "object",
+                "required": ["status", "final", "ai_live_reads", "ai_live_verified", "ai_index_visits"],
+                "properties": {
+                  "status": { "enum": ["complete", "receiver_alive", "partial_missing", "not_closed", "unknown", "no_response"] },
+                  "final": { "type": "boolean", "description": "true only for a complete day; only then can 0 be read as a confirmed zero." },
+                  "ai_live_reads": { "$ref": "#/$defs/count" },
+                  "ai_live_verified": { "$ref": "#/$defs/count" },
+                  "ai_index_visits": { "$ref": "#/$defs/count" }
+                }
+              },
+              "google_ai_search_console": { "$ref": "#/$defs/google_side" },
+              "google_ai_ga4": { "$ref": "#/$defs/google_side" }
+            }
+          }
+        },
+        "notes": { "type": "array", "items": { "type": "string" } }
+      }
+    }
+  },
+  "oneOf": [{ "$ref": "#/$defs/google_export" }, { "$ref": "#/$defs/comparison" }]
+}

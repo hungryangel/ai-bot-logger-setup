@@ -1,0 +1,15 @@
+# Example Clinic
+
+> Synthetic sample for the AI access gate. Opening hours, departments and booking guide.
+
+This file lists the pages that describe the clinic. It is a fixture, not a real organization.
+
+## Pages
+
+- [About](https://example.com/about): Who we are and where we are
+- [Departments](https://example.com/departments): Treatments offered
+- [Booking](https://example.com/booking): How to book a visit
+
+## Optional
+
+- [News](https://example.com/news)

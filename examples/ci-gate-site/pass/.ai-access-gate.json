@@ -1,0 +1,5 @@
+{
+  "paths": ["/", "/about", "/booking"],
+  "intentionally_blocked": ["GPTBot"],
+  "require": { "robots": true, "llms": true, "poppy": false }
+}

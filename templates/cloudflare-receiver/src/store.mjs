@@ -34,9 +34,57 @@ export async function upsertReconcile(db, { dateYmd, siteSlug, status, staleReje
     .run();
 }
 
+export async function reserve(db, { today, eventDate, siteSlug, lane, kind, actor, limit, siteLimit, accountLimit }) {
+  const {results} = await db.prepare(SQL.reserve)
+    .bind(today, eventDate, siteSlug, lane, kind, actor, limit, siteLimit, accountLimit).all();
+  if (results.length === 3 && results.every(r => r.denied === 0)) return null;
+  const reason = results[0]?.kind.split('/')[1];
+  const cap = {actor: limit, site: siteLimit, account: accountLimit}[reason];
+  if (results.length !== 1 || !cap) throw new Error('quota_write_failed');
+  return cap;
+}
+
+export async function markLoss(db, date, site, kind) {
+  await db.prepare(SQL.markLoss).bind(date, site, kind).run();
+}
+
 export async function getReconcile(db, siteSlug, fromYmd, toYmd) {
-  const { results = [] } = await db.prepare(SQL.getReconcile).bind(siteSlug, fromYmd, toYmd).all();
-  return results;
+  const range = [siteSlug, fromYmd, toYmd];
+  const { results } = await db.prepare(SQL.getReconcile).bind(...range, ...range).all();
+  const days = new Map();
+  for (const r of results) {
+    const day = days.get(r.date_ymd) || { date_ymd: r.date_ymd, scoped: 0, signals: {},
+      missing: 0, missingDenied: 0, legacyLoss: 0, admitted: 0, unknown: false, persisted: 0, updated_at: null };
+    days.set(r.date_ymd, day);
+    if (!r.kind) {
+      day.status = r.status;
+      day.stale_rejected_lines = r.stale_rejected_lines;
+      day.persisted = r.rate_limited_lines;
+      day.oldWriter = Boolean(r.old_writer);
+      day.updated_at = r.updated_at;
+    } else if (r.kind === 'legacy') {
+      day.legacyLoss = r.denied;
+    } else if (r.kind.startsWith('signal')) {
+      if (r.denied) day.signals[r.kind] = r.denied;
+    } else if (r.kind === 'unknown') {
+      day.unknown = true;
+    } else {
+      day.scoped += r.denied;
+      if (r.kind.startsWith('missing/')) day.missingDenied += r.denied;
+      if (r.kind === 'missing') day.missing = r.hits - r.denied;
+      if (r.kind === 'missing' || r.kind === 'bot') day.admitted += r.hits - r.denied;
+    }
+  }
+  for (const day of days.values()) {
+    // A downgraded writer may have merged an account total into the old
+    // MAX column. Equal numbers alone never prove the writer's identity.
+    day.ambiguous = Boolean(day.oldWriter && day.persisted && day.scoped && !day.legacyLoss);
+    if (day.ambiguous) day.unknown = true;
+    if (day.persisted > day.scoped) day.legacyLoss = Math.max(day.persisted, day.legacyLoss);
+    day.legacy = day.legacyLoss > 0;
+    day.rate_limited_lines = day.scoped;
+  }
+  return [...days.values()];
 }
 
 export async function bumpHeartbeat(db, { dateYmd, at, slot, slotsPerDay }) {
@@ -106,7 +154,7 @@ export async function sumCountsByDate(db, siteSlug, fromYmd, toYmd) {
 }
 
 export async function distinctSitesOnDate(db, dateYmd) {
-  const { results = [] } = await db.prepare(SQL.distinctSitesOnDate).bind(dateYmd, dateYmd).all();
+  const { results = [] } = await db.prepare(SQL.distinctSitesOnDate).bind(dateYmd, dateYmd, dateYmd).all();
   return results.map((r) => r.site_slug);
 }
 
@@ -136,6 +184,7 @@ export async function pruneBefore(db, cutoffYmd, expiredFeedBeforeIso) {
   const res = [];
   res.push(await db.prepare(SQL.deleteCountsBefore).bind(cutoffYmd).run());
   res.push(await db.prepare(SQL.deleteReconcileBefore).bind(cutoffYmd).run());
+  res.push(await db.prepare(SQL.deleteScopedBefore).bind(cutoffYmd).run());
   res.push(await db.prepare(SQL.deleteActorsBefore).bind(cutoffYmd).run());
   res.push(await db.prepare(SQL.deleteHeartbeatsBefore).bind(cutoffYmd).run());
   res.push(await db.prepare(SQL.deleteHeartbeatSlotsBefore).bind(cutoffYmd).run());

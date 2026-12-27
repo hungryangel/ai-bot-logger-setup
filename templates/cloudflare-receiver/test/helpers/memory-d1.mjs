@@ -8,14 +8,14 @@
 
 import { SQL } from '../../src/sql.mjs';
 
-const TABLES = ['bot_daily_counts', 'reconcile_daily', 'ip_feeds', 'rate_actors', 'receiver_heartbeats', 'receiver_heartbeat_slots', 'signal_daily_counts'];
+const TABLES = ['rate_scoped', 'bot_daily_counts', 'reconcile_daily', 'ip_feeds', 'rate_actors', 'receiver_heartbeats', 'receiver_heartbeat_slots', 'signal_daily_counts'];
 const SIGNAL_SQL = new Set([SQL.pingSignals, SQL.bumpSignal, SQL.sumSignals, SQL.deleteSignalsBefore]);
 
 /**
  * @param {{ withoutSignalLedger?: boolean }} options
  *   withoutSignalLedger — v0.6에서 만든 DB(신호 장부 표가 없음)를 흉내 낸다. 신호 문장만 던진다.
  */
-export function createMemoryD1({ withoutSignalLedger = false } = {}) {
+export function createMemoryD1({ withoutSignalLedger = false, legacyQuota = false } = {}) {
   const tables = Object.fromEntries(TABLES.map((t) => [t, new Map()]));
   const calls = [];
   // 문장 하나의 '다음 한 번' 실행 전/후에 끼어들 훅 — 두 조회 사이에 수집이 들어오는 경합을
@@ -33,6 +33,9 @@ export function createMemoryD1({ withoutSignalLedger = false } = {}) {
   function execute(sql, args) {
     if (withoutSignalLedger && SIGNAL_SQL.has(sql)) {
       throw new Error('D1_ERROR: no such table: signal_daily_counts: SQLITE_ERROR');
+    }
+    if (legacyQuota && [SQL.reserve, SQL.markLoss, SQL.ping, SQL.getReconcile, SQL.distinctSitesOnDate].includes(sql)) {
+      throw Error('missing quota tables');
     }
     switch (sql) {
       case SQL.ping:
@@ -98,6 +101,10 @@ export function createMemoryD1({ withoutSignalLedger = false } = {}) {
 
       case SQL.upsertReconcile: {
         const [date_ymd, site_slug, status, stale_rejected_lines, rate_limited_lines, updated_at] = args;
+        // guard_incomplete_insert + guard_incomplete_close: with or without an existing closing row.
+        if (status === 'complete' &&
+          [...tables.rate_scoped.values()].some(r => r.date_ymd===date_ymd && r.site_slug===site_slug &&
+            r.denied && !r.kind.startsWith('signal'))) throw Error('scoped_loss_requires_new_receiver');
         const k = key(date_ymd, site_slug);
         const row = tables.reconcile_daily.get(k);
         if (row) {
@@ -118,17 +125,57 @@ export function createMemoryD1({ withoutSignalLedger = false } = {}) {
         return { changes: 1 };
       }
 
-      case SQL.getReconcile:
-        return [...tables.reconcile_daily.values()]
-          .filter((r) => r.site_slug === args[0] && r.date_ymd >= args[1] && r.date_ymd <= args[2])
-          .sort((a, b) => a.date_ymd.localeCompare(b.date_ymd))
-          .map((r) => ({
-            date_ymd: r.date_ymd,
-            status: r.status,
-            stale_rejected_lines: r.stale_rejected_lines,
-            rate_limited_lines: Number(r.rate_limited_lines) || 0,
-            updated_at: r.updated_at,
-          }));
+      case SQL.markLoss:
+      case SQL.reserve: {
+        const [d, e, s, lane, kind, actor, cap, siteCap, globalCap] = args;
+        function bump(date_ymd, site_slug, kind, actor, loss) {
+          const k = key(date_ymd, site_slug, kind, actor);
+          const r = tables.rate_scoped.get(k) || { date_ymd, site_slug, kind, actor, hits: 0, denied: 0 };
+          if (loss) r.denied++;
+          else r.hits++;
+          tables.rate_scoped.set(k, r);
+          return { kind, denied: r.denied };
+        }
+        if (sql === SQL.markLoss) {
+          bump(d, e, s, '', true);
+          return { changes: 1 };
+        }
+        const buckets = [
+          [s, kind, actor, cap, 'actor'],
+          [s, 'site:'+lane, '', siteCap, 'site'],
+          ['', lane, '', globalCap, 'account'],
+        ];
+        for (const [site, k, a, limit, cause] of buckets) {
+          if (tables.rate_scoped.get(key(d, site, k, a))?.hits >= limit) {
+            return [bump(e, s, kind+'/'+cause, '', true)];
+          }
+        }
+        return buckets.map(([site,k,a]) => bump(d,site,k,a,false));
+      }
+      case SQL.getReconcile: {
+        const match = r => r.site_slug === args[0] && r.date_ymd >= args[1] && r.date_ymd <= args[2];
+        const groups = new Map();
+        for (const r of tables.rate_scoped.values()) {
+          if (!match(r)) continue;
+          const k = key(r.date_ymd, r.kind);
+          const g = groups.get(k) || { date_ymd: r.date_ymd, kind: r.kind, hits: 0, denied: 0 };
+          g.hits += r.hits;
+          g.denied += r.denied;
+          groups.set(k, g);
+        }
+        return [...tables.reconcile_daily.values(), ...groups.values()]
+          .filter(r => !r.site_slug || match(r)).map(r => ({ ...r,
+            old_writer: [...tables.rate_actors.values()].some(a=>a.date_ymd===r.date_ymd) }))
+          .sort((a,b) => a.date_ymd.localeCompare(b.date_ymd));
+      }
+      case SQL.deleteScopedBefore: {
+        let changes = 0;
+        for (const [k,r] of tables.rate_scoped) if (r.date_ymd < args[0]) {
+          tables.rate_scoped.delete(k);
+          changes++;
+        }
+        return { changes };
+      }
 
       case SQL.bumpHeartbeat: {
         const [date_ymd, first_seen_at, last_seen_at] = args;
@@ -237,6 +284,9 @@ export function createMemoryD1({ withoutSignalLedger = false } = {}) {
         const sites = new Set();
         for (const r of tables.bot_daily_counts.values()) if (r.date_ymd === date) sites.add(r.site_slug);
         for (const r of tables.reconcile_daily.values()) if (r.date_ymd === date) sites.add(r.site_slug);
+        for (const r of tables.rate_scoped.values()) {
+          if (r.date_ymd === date && r.site_slug && r.denied && !r.kind.startsWith('signal')) sites.add(r.site_slug);
+        }
         return [...sites].map((site_slug) => ({ site_slug }));
       }
 
@@ -323,6 +373,16 @@ export function createMemoryD1({ withoutSignalLedger = false } = {}) {
 
   return {
     prepare,
+    _migrateQuota() {
+      if (!legacyQuota) return;
+      for (const {date_ymd, site_slug, rate_limited_lines} of tables.reconcile_daily.values()) {
+        if (!rate_limited_lines) continue;
+        tables.rate_scoped.set(key(date_ymd,site_slug,'legacy',''), {
+          date_ymd, site_slug, kind:'legacy', actor:'', hits:0, denied:rate_limited_lines,
+        });
+      }
+      legacyQuota = false;
+    },
     _rows(table) {
       if (!tables[table]) throw new Error(`unknown table ${table}`);
       return [...tables[table].values()].map((r) => ({ ...r }));

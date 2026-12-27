@@ -50,8 +50,8 @@ export async function hmacSha256Hex(key, message) {
  * 일별 솔트를 포함한 행위자 식별자.
  * 같은 IP라도 날짜가 다르면 값이 달라져, 날짜 단위로 지우면 그날의 연결고리가 사라진다.
  */
-export async function actorHmac(salt, ip, dateYmd) {
-  const key = await hmacSha256Hex(salt, `actor-v1:${dateYmd}`);
+export async function actorHmac(salt, ip, dateYmd, site = null) {
+  const key = await hmacSha256Hex(salt, site ? `actor-v2:${dateYmd}:${site}` : `actor-v1:${dateYmd}`);
   const digest = await hmacSha256Hex(key, String(ip ?? ''));
   return digest.slice(0, 32);
 }

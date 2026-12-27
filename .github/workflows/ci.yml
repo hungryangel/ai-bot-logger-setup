@@ -1,0 +1,88 @@
+# SPDX-License-Identifier: MIT
+# Repository CI — every test suite, plus the AI access gate run against its own fixtures.
+# No secrets. Test traffic stays on loopback. The container job pulls a public base image.
+name: ci
+
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - name: Script tests (shell)
+        run: |
+          bash scripts/test_check_access.sh
+          bash scripts/test_check_poppy.sh
+          bash scripts/test_detect_stack.sh
+      - name: Script tests (Node) — gate, policy watch, alerts, AI search comparison, evidence lint, package
+        run: node --test --test-concurrency=1 'scripts/test/*.test.mjs'
+      - name: Agensi package builds (no secrets, required files present)
+        run: node scripts/build_agensi_zip.mjs --check
+      - name: Receiver tests
+        working-directory: templates/cloudflare-receiver
+        run: npm test
+      - name: Monitoring template tests
+        working-directory: templates/mini-app
+        run: npm test
+      - name: Public demo in sync with template
+        run: node templates/mini-app/sync-demo.mjs --check
+      - name: Offline Studio in sync
+        run: node scripts/sync-studio.mjs --check
+      - name: Evidence wording lint
+        run: node scripts/evidence_lint.mjs
+
+  portable:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build and check an isolated local receiver
+        run: |
+          set -eu
+          docker build -t bot-logger-ci .
+          volume=$(docker volume create)
+          name="logger-ci-$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT"
+          trap 'docker rm -f "$name" >/dev/null 2>&1 || true; docker volume rm "$volume"' EXIT
+          docker run --rm --network none -v "$volume:/data" bot-logger-ci init https://orbit.example/ai
+          docker run -d --network none -v "$volume:/data" --name "$name" bot-logger-ci --live
+          verify_receiver() {
+            for i in 1 2 3 4 5; do
+              if docker exec "$name" node scripts/serve.mjs verify; then return 0; fi
+              sleep 1
+            done
+            return 1
+          }
+          verify_receiver
+          docker restart "$name"
+          verify_receiver
+
+  gate-dogfood:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Gate passes a healthy site
+        uses: ./
+        with:
+          dir: examples/ci-gate-site/pass
+      - name: Gate blocks a broken site
+        id: broken
+        uses: ./
+        continue-on-error: true
+        with:
+          dir: examples/ci-gate-site/fail
+      - name: The broken fixture must fail
+        if: steps.broken.outputs.verdict != 'fail'
+        run: |
+          echo "::error::the broken fixture passed the gate"
+          exit 1

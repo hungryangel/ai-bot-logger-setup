@@ -1,0 +1,19 @@
+{
+  "schema": "velnoc.alert_rules.v1",
+  "as_of": "2026-12-24",
+  "note": "Default thresholds for scripts/bot_alert.mjs. Copy this file and pass it with --rules to change them. A threshold is an operating choice, not a measured fact about any site.",
+  "surge": {
+    "baseline_days": 7,
+    "min_baseline_days": 3,
+    "min_count": 20,
+    "ratio": { "P1": 10, "P2": 5, "P3": 3 }
+  },
+  "spoofed": { "min_count": 20, "ratio": 3, "severity": "P1" },
+  "drop": { "min_baseline": 20, "ratio": 0.2, "zero_severity": "P1", "ratio_severity": "P2" },
+  "rate_limited": { "min_lines": 1, "severity": "P2" },
+  "robots_block": { "ai_live": "P0", "ai_index": "P0", "search_engine": "P0", "ai_training": "P3", "excluded": "P3", "robots_token": "P3", "watchlist": "P3" },
+  "http_block": { "min_count": 5, "ai_live": "P1", "ai_index": "P1", "search_engine": "P1", "ai_training": "P2", "excluded": "P3", "watchlist": "P3" },
+  "cooldown_minutes": { "P0": 60, "P1": 360, "P2": 1440, "P3": 4320 },
+  "notify_min_severity": "P2",
+  "max_lines_per_message": 20
+}

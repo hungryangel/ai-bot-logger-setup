@@ -34,7 +34,7 @@ CREATE TABLE IF NOT EXISTS reconcile_daily (
   site_slug            TEXT    NOT NULL,
   status               TEXT    NOT NULL CHECK (status IN ('complete', 'receiver_alive', 'partial_missing', 'not_closed')),
   stale_rejected_lines INTEGER NOT NULL DEFAULT 0,  -- 오래된 타임스탬프로 버린 줄 수
-  rate_limited_lines   INTEGER NOT NULL DEFAULT 0,  -- 행위자 하루 한도(429)로 받지 못한 줄 수. 사이트를 가르지 못한다(계정 단위)
+  rate_limited_lines   INTEGER NOT NULL DEFAULT 0,  -- 행위자 하루 한도(429)로 받지 못한 줄 수. 기존 계정 손실은 별도 표시
   updated_at           TEXT    NOT NULL,
   PRIMARY KEY (date_ymd, site_slug)
 ) WITHOUT ROWID;
@@ -91,3 +91,45 @@ CREATE TABLE IF NOT EXISTS signal_daily_counts (
   count     INTEGER NOT NULL DEFAULT 0,
   PRIMARY KEY (date_ymd, site_slug, signal)
 ) WITHOUT ROWID;
+
+-- v0.7.1 additive migration. Keep v1 account counters for retention and rollback.
+CREATE TABLE IF NOT EXISTS rate_migrations (
+  version TEXT PRIMARY KEY, applied_kst TEXT NOT NULL
+);
+CREATE TABLE IF NOT EXISTS rate_scoped (
+  date_ymd TEXT NOT NULL, site_slug TEXT NOT NULL, kind TEXT NOT NULL,
+  actor TEXT NOT NULL, hits INTEGER NOT NULL, denied INTEGER NOT NULL,
+  PRIMARY KEY (date_ymd, site_slug, kind, actor)
+) WITHOUT ROWID;
+CREATE INDEX IF NOT EXISTS rate_site_window ON rate_scoped(site_slug,date_ymd,kind);
+
+-- Freeze the old account-level labels once, without recomputing or distributing them.
+INSERT OR IGNORE INTO rate_scoped(date_ymd,site_slug,kind,actor,hits,denied)
+SELECT date_ymd,site_slug,'legacy','',0,rate_limited_lines FROM reconcile_daily
+WHERE rate_limited_lines>0 AND NOT EXISTS (SELECT 1 FROM rate_migrations WHERE version='0.7.1');
+INSERT OR IGNORE INTO rate_migrations VALUES ('0.7.1',datetime('now','+9 hours'));
+
+-- A downgraded cron must not overwrite an indeterminate closed day.
+-- Both write paths are guarded: UPDATE (a closing row already exists, incl. ON CONFLICT DO UPDATE)
+-- and INSERT (no closing row yet — the new receiver recorded the loss only in rate_scoped).
+-- These guard stored rows only. The v0.7.0 read API recomputes status and never reads rate_scoped,
+-- so a raw v0.7.0 rollback is forbidden; roll back only via rollback/v070-compat.mjs.
+CREATE TRIGGER IF NOT EXISTS guard_incomplete_insert
+BEFORE INSERT ON reconcile_daily
+WHEN NEW.status='complete' AND EXISTS (
+  SELECT 1 FROM rate_scoped WHERE date_ymd=NEW.date_ymd AND site_slug=NEW.site_slug
+  AND denied>0 AND kind NOT LIKE 'signal%'
+)
+BEGIN
+  SELECT RAISE(ABORT,'scoped_loss_requires_new_receiver');
+END;
+
+CREATE TRIGGER IF NOT EXISTS guard_incomplete_close
+BEFORE UPDATE OF status ON reconcile_daily
+WHEN NEW.status='complete' AND EXISTS (
+  SELECT 1 FROM rate_scoped WHERE date_ymd=NEW.date_ymd AND site_slug=NEW.site_slug
+  AND denied>0 AND kind NOT LIKE 'signal%'
+)
+BEGIN
+  SELECT RAISE(ABORT,'scoped_loss_requires_new_receiver');
+END;

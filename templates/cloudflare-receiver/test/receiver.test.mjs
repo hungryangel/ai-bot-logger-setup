@@ -160,7 +160,7 @@ test('health: 인증 없이 200, 버전만 있고 시크릿은 없다', async ()
   assert.equal(res.status, 200);
   const body = await jsonOf(res);
   assert.equal(body.ok, true);
-  assert.equal(body.version, '1.1.0');
+  assert.equal(body.version, '1.2.0');
   assert.equal(body.db, 'ok');
   const text = JSON.stringify(body);
   assert.ok(!text.includes(SECRET), 'health 응답에 수집 시크릿이 있으면 안 된다');
@@ -802,7 +802,8 @@ test('cron: 행위자 하루 한도로 받지 못한 줄(429)은 마감에 손�
   await seedHeartbeats(env, [TODAY], 4);
   // 같은 행위자(같은 IP·같은 날)로 5건 — 앞 2건만 저장되고 3건은 429
   for (let i = 0; i < 5; i += 1) await post(app, env, makeEvent({ path: `/p${i}` }));
-  assert.equal(env.DB._rows('rate_actors')[0].hits, 5);
+  const attempts = env.DB._rows('rate_scoped').filter(r => r.site_slug === 'example-com' && r.kind.startsWith('bot'));
+  assert.equal(attempts.reduce((sum,r) => sum + r.hits + r.denied, 0), 5);
   // 다음 날 크론이 오늘을 닫는다
   const nextDay = new Date(NOW.getTime() + 24 * 3600000);
   const result = await makeApp({ now: () => nextDay }).scheduled({}, env);

@@ -1,0 +1,54 @@
+# Replace REPLACE_WITH_REVIEWED_COMMIT_SHA with the full published SHA before use.
+# Copy to .github/workflows/bot-alert.yml in any private repository you control.
+# Every 6 hours: read your receiver (8 single-day responses), judge surges and drops with
+# 4 severities, and post to Slack or Discord only when the cooldown allows it.
+#
+# Secrets (Settings › Secrets and variables › Actions):
+#   BOT_LOGGER_READ_TOKEN   the receiver READ_API_TOKEN (read-only)
+#   BOT_ALERT_WEBHOOK_URL   optional — a Slack incoming webhook or a Discord webhook
+# Variables:
+#   BOT_LOGGER_RECEIVER     https://<your-worker>.workers.dev
+#   BOT_LOGGER_SITE         your site slug, e.g. example-com
+name: bot-alert
+
+on:
+  schedule:
+    - cron: '23 */6 * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: bot-alert
+  cancel-in-progress: false
+
+jobs:
+  alert:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          repository: hungryangel/ai-bot-logger-setup
+          ref: REPLACE_WITH_REVIEWED_COMMIT_SHA
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - uses: actions/cache/restore@v4
+        with:
+          path: .bot-alert
+          key: bot-alert-${{ github.run_id }}
+          restore-keys: bot-alert-
+      - name: Judge and notify
+        env:
+          BOT_LOGGER_READ_TOKEN: ${{ secrets.BOT_LOGGER_READ_TOKEN }}
+          BOT_ALERT_WEBHOOK_URL: ${{ secrets.BOT_ALERT_WEBHOOK_URL }}
+        run: |
+          node scripts/bot_alert.mjs \
+            --receiver "${{ vars.BOT_LOGGER_RECEIVER }}" --site "${{ vars.BOT_LOGGER_SITE }}" --days 8 \
+            --state .bot-alert/state.json --out .bot-alert/report.json
+      - if: always()
+        uses: actions/cache/save@v4
+        with:
+          path: .bot-alert
+          key: bot-alert-${{ github.run_id }}

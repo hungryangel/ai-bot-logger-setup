@@ -1,0 +1,8 @@
+User-agent: GPTBot
+# comment between agents
+User-agent: ClaudeBot
+
+Disallow: /
+
+User-agent: *
+Allow: /

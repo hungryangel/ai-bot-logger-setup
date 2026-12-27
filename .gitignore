@@ -6,7 +6,20 @@ node_modules/
 .env.*
 
 # 로컬 산출물
+dist/
+.tmp/
+.policy-watch/
+.bot-alert/
+.rollback-v070-compat/
+*.local.json
+*.local.*
+*.draft
 *.log
 .DS_Store
 baseline.local.json
 *-bot-monitor.local.html
+
+# Local-only self-hosting keys and visit ledgers
+.bot-logger/
+*.sqlite
+*.sqlite-*

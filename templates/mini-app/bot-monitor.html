@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="color-scheme" content="light dark">
 <meta name="robots" content="noindex, nofollow">
-<meta name="application-name" content="AI Bot Logger v0.7.0">
+<meta name="application-name" content="AI Bot Logger v1.0.0">
 <title>{{SITE_NAME}} · AI Bot Monitor</title>
 <!--
   AI Bot Monitor — a one-page view over the receiver (Cloudflare Worker + D1) read API.
@@ -17,14 +17,14 @@
 <style>
 /* One canvas. Only marks that encode AI citation activity get the accent. */
 :root {
-  --paper:#fff;--ink:#17191d;--secondary:#505967;--muted:#626b78;--line:#e3e6eb;
-  --light:#f5f6f8;--accent:#205be1;--grey:#414b59;--quiet:#858e9a;
+  --paper:#fff;--ink:#132e3a;--secondary:#385563;--muted:#526574;--line:#dce6eb;
+  --light:#edf3f6;--accent:#0c637d;--grey:#506672;--quiet:#637b88;
   --top-inset:max(env(safe-area-inset-top, 0px), var(--host-top-inset, 0px));
   --mono:ui-monospace,SFMono-Regular,Consolas,monospace;
   --gutter:clamp(18px,3.2vw,48px);
 }
 @media (prefers-color-scheme: dark){
-  :root{--paper:#131518;--ink:#f4f5f9;--secondary:#ced3db;--muted:#adb6c5;--line:#30353d;--light:#202329;--accent:#89b0ff;--grey:#cdd4dd;--quiet:#8b94a2}
+  :root{--paper:#12252f;--ink:#eff7f9;--secondary:#c1d6df;--muted:#b1c6cf;--line:#34505e;--light:#202329;--accent:#93d8e9;--grey:#d3dfe5;--quiet:#9eacb7}
 }
 *{box-sizing:border-box}
 /* The host supplies only the part of its bar overlapping the web viewport. */
@@ -82,7 +82,7 @@ option{color:var(--ink);background:var(--paper)}
 .spark{width:65px;height:22px;overflow:visible;color:var(--quiet)}
 #groupTable button[aria-pressed=true] .spark{color:inherit}
 main{--series:var(--grey)}
-main.citation{--series:var(--accent)}
+#heroPanel.citation{--series:var(--accent)}
 .workspace{display:grid;grid-template-columns:minmax(0,1.9fr) minmax(335px,1fr)}
 .workspace>section{min-width:0;padding-block:28px;border-bottom:1px solid var(--line)}
 #trendSection,#calendarSection{padding-right:var(--gutter);border-right:1px solid var(--line)}
@@ -367,6 +367,159 @@ textarea{width:100%;font:13px/1.65 var(--mono)}
   *,*::before,*::after{animation:none!important;transition:none!important}
 }
 @media print{.top-actions,.receipt-actions,.setup-panel{display:none}}
+
+/* Studio companion. The standalone file needs no assets, requests or router. */
+:root{
+  --plate:#f8fbfc;--wash:#e4f2f7;--amber:#d89947;--danger:#bc4354;
+  --tag:#86500c;--tag-wash:#fff1d8;--edge:#d5e4ea;--btn:#0e5e79;
+}
+@media (prefers-color-scheme:dark){
+  :root{--plate:#172d38;--wash:#214552;--amber:#f1c277;--danger:#ff9daa;--tag:#ffd48f;--tag-wash:#4a3922;--edge:#35515f}
+}
+.wrap{max-width:1580px;padding-inline:clamp(18px,2.36vw,40px)}
+.brand>svg{color:white;background:var(--btn);border-radius:10px;padding:6px;flex:none}
+.top-actions .solid,.pri,.monitor-primary{background:var(--btn);border-color:var(--btn);color:#fff}
+button.solid:hover:not(:disabled),button.pri:hover:not(:disabled),button.monitor-primary:hover:not(:disabled){background:#0c4f68;color:#fff}
+#groupTable{gap:10px;flex-wrap:wrap;border:0;padding:0 0 16px}
+#groupTable button{border-radius:10px;padding:8px 12px;min-height:41px}
+#groupTable [aria-pressed=true]{background:var(--wash)}
+#groupTable button[aria-pressed=true]:after{display:none}
+#monitorRail{display:none}
+.mast{padding:23px 0 17px}
+.mast h2{font-size:clamp(22px,2vw,30px);letter-spacing:-.034em}
+.scenario,.flag{color:var(--tag);background:var(--tag-wash);border:none}
+.sample-dot{background:var(--amber)}.flag{font-size:12px;padding:4px 9px;border-radius:50px;font-weight:530}
+.scenario select{color:inherit}
+.workspace{gap:16px}
+#heroPanel .workspace>section,#tierSection,#signalSection{background:var(--plate);border:1px solid var(--line);border-radius:18px;padding:clamp(15px,1.54vw,25px)}
+#heroPanel section{scroll-margin-top:12px}
+#signalSection,#tierSection{margin-top:16px}
+.tile{background:var(--paper);border-radius:13px}
+#heroPanel #trendSection{position:relative}
+#plotSwitch{border-radius:8px;background:var(--wash);color:var(--accent);font-size:13px;font-weight:590;min-height:32px;margin:7px 0;align-self:flex-start;padding:6px 13px}
+.arc-mode #plotSwitch{position:absolute;right:18px;top:13px;margin:0}
+.arc-mode .reading{padding-right:100px}
+.arc-mode .reading .number,.arc-mode .basis strong,.arc-mode .plot{display:none}
+.arc-mode .basis{font-size:12px;line-height:1.3;text-align:left}
+.arc-mode .reading{gap:6px 10px}
+.arc-mode #trendCard{flex:none}
+.arc-mode .caption{flex-wrap:wrap}
+#monitorArc{display:grid;place-items:center;container-type:inline-size;margin:auto 0;padding:13px 0 0}
+#monitorArc>*{grid-area:1/1}
+#monitorArc>svg{display:block;width:100%}
+#monitorArc text{font-size:14px;font-weight:670;fill:var(--ink)}
+#monitorArc .arc-count{fill:var(--secondary);font-weight:450}
+.arc-copy{display:flex;flex-direction:column;align-items:center;align-self:end;padding-bottom:7.7%;gap:5px;line-height:1.19;z-index:1;max-width:50%;text-align:center}
+.arc-copy b{font-size:clamp(23px,5.5cqw,46px);font-weight:685;letter-spacing:-.04em}
+.arc-copy span{font-size:clamp(13px,2.6cqw,21px);font-weight:590}
+.monitor-detail{font-size:13px;background:var(--paper);border:1px solid var(--edge);border-radius:9px;margin-top:6px;padding:8px 14px}
+.monitor-detail span{font-size:inherit}
+.monitor-day{width:100%;min-height:46px;padding:13px 0;display:flex;gap:15px;justify-content:space-between;border-bottom:1px solid var(--line)}
+.monitor-day span:first-child{flex:none}
+#todayActions{display:flex;flex-direction:column;justify-content:space-between;gap:9px}
+.monitor-task{display:grid;grid-template-columns:60px minmax(0,1fr);align-items:center;gap:14px;background:var(--wash);padding:15px;border-radius:13px}
+.monitor-task b{font-size:15px;font-weight:630}
+.monitor-task p{font-size:13px;color:var(--secondary);margin-top:3px}
+.monitor-primary{grid-column:1/-1;display:flex;align-items:center;justify-content:center;gap:10px;min-height:42px;border-radius:10px;font-weight:600}
+.monitor-dial{display:grid;align-items:center;justify-items:center;color:var(--accent);font-size:14px;font-weight:700}
+.monitor-dial>*{grid-area:1/1}.monitor-dial svg{width:60px;height:60px}
+.monitor-link{display:flex;align-items:center;gap:12px;min-height:44px;border-radius:8px;font-weight:550;text-align:left}
+.monitor-link svg{background:var(--wash);color:var(--accent);padding:8px;border-radius:10px;width:35px;height:35px}
+.monitor-link span:last-child{margin-left:auto;font-size:19px}
+.monitor-link+.monitor-link{border-top:1px solid var(--line);padding-top:8px;border-radius:0}
+.heading{flex-wrap:wrap}
+#verGrid{gap:14px}
+.cell:hover:not(:disabled){background:var(--wash);color:var(--ink)}
+#heroPanel #calendar .cell{justify-content:center;align-items:center;flex-direction:column;min-width:0}
+.weekLabel{font-weight:550}
+#calendar .cell b{max-width:100%;font-size:13px;overflow-wrap:anywhere}
+.cell.pending{border-color:var(--amber)}
+#tierSection button,#signalSection button,#registryBtn{min-height:32px}
+#tierSection .tile:not(:disabled):hover,#signalSection .tile:not(:disabled):hover{background:var(--wash)}
+#tierSection .heading #tierHelp,#verifyHelp{min-width:30px;width:30px;height:30px}
+#heroPanel .tile.unmeasured b{color:var(--muted)}
+@media(min-width:1040px){
+  body{background:var(--edge);padding:calc(var(--top-inset) + 16px) 16px 16px}
+  .wrap{border-radius:21px;background:var(--paper);min-height:calc(100svh - 32px)}
+  .wrap:has(#heroPanel:not([hidden])){padding-left:clamp(118px,10vw,147px);position:relative}
+  #monitorRail{position:fixed;top:calc(var(--top-inset) + 48px);left:calc(max((100vw - 1580px)/2,16px) + 10px);display:grid;gap:11px;max-height:calc(100svh - var(--top-inset) - 90px);width:81px;overflow:auto;scrollbar-width:thin;padding:4px}
+  #monitorRail button{display:flex;gap:5px;flex-direction:column;align-items:center;justify-content:center;min-height:65px;color:var(--secondary);border-radius:12px;font-weight:555;font-size:12px}
+  #monitorRail button:hover,#monitorRail button:focus-visible{color:var(--accent);background:var(--wash)}
+  .wrap:has(#heroPanel:not([hidden])):before{content:"";position:absolute;left:103px;top:0;bottom:0;border-right:1px solid var(--line)}
+}
+@media(min-width:841px){
+  .workspace{grid-template-columns:repeat(3,minmax(0,1fr))}
+  #trendSection{grid-area:1/1/2/3}
+  #todayActions{grid-area:1/3/2/4}
+  #calendarSection{grid-area:2/1/3/2}
+  #botSection{grid-area:2/2/3/3}
+  #verifySection{grid-area:2/3/3/4}
+  #heroPanel .week{grid-template-columns:repeat(7,minmax(0,1fr));gap:4px}
+  .weekLabel{grid-column:1/-1}
+  #heroPanel .cell{padding:4px 0}
+  #heroPanel .cell b{font-size:12px}
+  .workspace #verGrid{grid-template-columns:1fr;gap:6px}
+  .dialBox{max-width:143px;width:100%;margin:auto}
+  #heroPanel .botRow .spark{max-width:50px}
+  .caption{flex-wrap:wrap}
+}
+@media(max-width:1020px) and (min-width:841px){
+  .workspace{grid-template-columns:minmax(0,1.55fr) minmax(310px,1fr)}
+  #trendSection{grid-area:1/1/2/2}#todayActions{grid-area:1/2/2/3}
+  #calendarSection{grid-area:2/1/3/2}#botSection{grid-area:2/2/4/3}#verifySection{grid-area:3/1/4/2}
+}
+@media(max-width:840px){
+  .workspace{gap:12px}
+  #todayActions{order:1}
+  #groupTable{gap:4px}
+  #groupTable button{padding:8px 5px}
+  #tierList{grid-template-columns:repeat(2,minmax(0,1fr))}
+}
+@media(max-width:650px){
+  .wrap{padding-inline:12px}
+  .workspace{gap:10px}
+  #heroPanel .workspace>section,#tierSection,#signalSection{padding:14px;border-radius:15px}
+  #groupTable{gap:2px;justify-content:space-between;padding-bottom:9px}
+  #groupTable button{font-size:12px;min-height:38px;padding:7px 4px}
+  #heroPanel .caption{font-size:13px;gap:5px}
+  #heroPanel .arc-mode .reading{padding-right:68px}
+  .arc-mode #plotSwitch{right:12px;top:9px}
+  #plotSwitch{font-size:12px;padding:4px 8px;min-height:30px}
+  .brand>svg{border-radius:7px;padding:4px}
+  .arc-copy{gap:2px;padding-bottom:8.1%}
+  .arc-copy b{font-size:clamp(19px,6.25cqw,30px)}
+  .arc-copy span{font-size:clamp(12px,3.9cqw,18px)}
+  #monitorArc text{font-size:22px}
+  #monitorArc .arc-count{transform:translateY(5px)}
+  #monitorArc .end-tag{display:none}
+  .monitor-detail{position:absolute;bottom:-4px;white-space:nowrap;padding:4px 10px;margin:0;min-height:28px}
+  .monitor-detail span{font-size:12px}
+  #monitorArc{margin-block:5px 12px;padding-top:8px}
+  .arc-copy{position:relative;padding-bottom:11%}
+  .week{gap:3px;grid-template-columns:34px repeat(7,minmax(0,1fr))}
+  .flag{font-size:11px;padding:3px 6px}
+  #heroPanel .cell b{font-size:12px}
+}
+@media(max-width:375px){
+  #groupTable button{font-size:11px}
+  #heroPanel .workspace>section{padding:12px 10px}
+  .monitor-detail{bottom:-9px}
+  .brand strong{font-size:16px}
+  .cell span{font-size:12px}
+  #heroPanel #calendar .cell{padding-inline:0}
+}
+@media print{#monitorRail,#todayActions,#plotSwitch{display:none}}
+.setup-panel{padding:clamp(15px,3vw,30px);background:var(--plate);border:1px solid var(--line);border-radius:18px}
+.setup-title{display:flex;gap:12px;justify-content:space-between;align-items:center;flex-wrap:wrap;margin-bottom:13px}
+.setup-guide{padding:9px 0;border-block:1px solid var(--line)}
+.setup-guide summary{font-weight:600;color:var(--accent)}
+.setup-guide ol{margin-block:12px}
+.setup-panel input::placeholder{color:var(--muted);opacity:1}
+.setup-panel input:not([type=checkbox]){background:var(--paper);font-size:16px;border-radius:10px}
+.setup-panel .tokenrow{flex-wrap:wrap}
+.setup-panel .ghost{min-height:41px}
+#sampleBtn{color:var(--accent);background:var(--wash);border:0;font-weight:580}
+@media(max-width:700px){.setup-panel .tokenrow input{flex-basis:100%;width:100%}}
 </style>
 </head>
 <body>
@@ -411,6 +564,7 @@ textarea{width:100%;font:13px/1.65 var(--mono)}
       </div>
     </div>
   </header>
+  <main>
   <div id="idChip" hidden>
     <button id="identityToggle" type="button" aria-expanded="false" aria-controls="identityDetail">
       <span id="idChipText"></span> · <span id="identityAction"></span>
@@ -435,9 +589,10 @@ textarea{width:100%;font:13px/1.65 var(--mono)}
   </section>
 
   <section class="card setup-panel" id="setupPanel" hidden>
-    <h2 id="setupTitle">Not connected to a receiver yet</h2>
+    <div class="setup-title"><h2 id="setupTitle">Connect a receiver</h2>
+      <button class="ghost" id="sampleBtn" type="button">View sample</button></div>
     <p id="setupLead" data-i18n="setup.lead">Two ways to connect: type the receiver address here (it stays in this browser session), or fill the config slots in the file before publishing. Until a receiver answers, every number shown is a sample.</p>
-    <ol id="setupSteps"></ol>
+    <details class="setup-guide"><summary id="stepsCaption">Connection steps</summary><ol id="setupSteps"></ol></details>
     <div class="tokenrow">
       <input id="endpointInput" type="text" inputmode="url" autocomplete="off" spellcheck="false" aria-label="Receiver base address" placeholder="Receiver base address, no trailing slash">
       <input id="slugInput" type="text" autocomplete="off" spellcheck="false" aria-label="Site slug" placeholder="Site slug (velnoc-com)">
@@ -454,12 +609,10 @@ textarea{width:100%;font:13px/1.65 var(--mono)}
     <p class="hintline" data-i18n="setup.hint">The address, the token, and the mode stay in this device's browser only, and requests go to the address you typed and nowhere else. The token is never printed in the receipt or shared copy.</p>
     <p class="hintline" data-i18n="setup.shareWarn">Before sharing this screen or file with anyone, press “Clear token” first.</p>
     <p class="hintline" id="demoNote" hidden></p>
-    <div class="tokenrow">
-      <button class="ghost" id="sampleBtn" type="button">View the sample screen</button>
-    </div>
+
   </section>
 
-  <main id="heroPanel" hidden>
+  <div id="heroPanel" hidden>
     <div class="mast">
       <div class="titles">
         <h2 id="overviewTitle"></h2>
@@ -477,17 +630,7 @@ textarea{width:100%;font:13px/1.65 var(--mono)}
         <div id="periods" role="group"></div>
       </div>
     </div>
-    <section id="tierSection" hidden>
-      <div class="heading">
-        <h3 id="tierTitle"></h3><span class="flag" id="tierFlag" data-i18n="flag.sample">Sample</span>
-        <button id="tierHelp" type="button" aria-label="Details">?</button>
-      </div>
-      <div class="tierLead">
-        <div class="number"><b id="tierValue"></b><span id="tierUnit"></span></div>
-        <p id="tierNote"></p>
-      </div>
-      <div id="tierList" role="group"></div>
-    </section>
+    <nav id="monitorRail"></nav>
     <section id="groupSection" hidden>
       <div id="groupTable" role="group"></div>
     </section>
@@ -500,9 +643,12 @@ textarea{width:100%;font:13px/1.65 var(--mono)}
           </div>
           <div class="basis"><strong id="heroBots"></strong><span id="heroSub"></span></div>
         </div>
+        <button type="button" id="plotSwitch" hidden></button>
+        <div id="monitorArc" hidden></div>
         <div id="trendCard"></div>
         <div id="heroSide"></div>
       </section>
+      <section id="todayActions"></section>
       <section id="calendarSection">
         <div class="heading">
           <h3 id="calTitle"></h3><span id="trendFlag" class="flag" data-i18n="flag.sample">Sample</span>
@@ -528,6 +674,17 @@ textarea{width:100%;font:13px/1.65 var(--mono)}
         <p id="verifyNote"></p>
       </section>
     </div>
+    <section id="tierSection" hidden>
+      <div class="heading">
+        <h3 id="tierTitle"></h3><span class="flag" id="tierFlag" data-i18n="flag.sample">Sample</span>
+        <button id="tierHelp" type="button" aria-label="Details">?</button>
+      </div>
+      <div class="tierLead">
+        <div class="number"><b id="tierValue"></b><span id="tierUnit"></span></div>
+        <p id="tierNote"></p>
+      </div>
+      <div id="tierList" role="group"></div>
+    </section>
     <section id="signalSection" hidden>
       <div class="heading">
         <h3 id="signalTitle"></h3><span class="flag" id="signalFlag" data-i18n="flag.sample">Sample</span>
@@ -543,7 +700,7 @@ textarea{width:100%;font:13px/1.65 var(--mono)}
       </div>
       <h2 id="inspectTitle"></h2>
     </dialog>
-  </main>
+  </div>
 
   <details class="more" id="proof" hidden>
     <summary id="proofLabel"></summary>
@@ -587,9 +744,10 @@ textarea{width:100%;font:13px/1.65 var(--mono)}
     <p><b data-i18n="footer.storeT">What this receiver does not store</b><span data-i18n="footer.storeB"> — raw IP addresses, raw user agents, visit paths, or query strings. Only counts by site, date, bot, purpose, and verification state remain, plus signal counts under fixed labels (no header values, no tokens). That is why this screen has no per-page ranking and no 403/429 block counts.</span></p>
     <p style="margin-top:6px"><b data-i18n="footer.readT">How to read it</b><span data-i18n="footer.readB"> — “Verified” means the visit came from the bot’s official IP range. “Identity unconfirmed” means the check could not be completed, so it is not called a different network.</span></p>
     <p style="margin-top:6px"><b data-i18n="footer.notShowT">What it does not show</b><span data-i18n="footer.notShowB"> — hostile probing and 403/429 blocks are not counted separately by this receiver.</span></p>
-    <p style="margin-top:12px">AI Bot Logger v0.7.0</p>
+    <p style="margin-top:12px">AI Bot Logger v1.0.0</p>
   </footer>
   </details>
+  </main>
 </div>
 
 <noscript>
@@ -791,10 +949,10 @@ var BotMonitorModel = (function () {
       'footer.readB': ' — “Verified” means the visit came from the bot’s official IP range. “Not confirmed” means the address could not be compared with that list when the visit arrived, so it says nothing about the network. “Outside official range” means the list was compared and the address was not in it. “Different network” is used only when the receiver itself reports a spoofed bot (a different operator’s range). “Cannot verify” means the vendor publishes no IP list. Only bots that publish an IP list can be checked: {verifiable} of the {total} types do. A relay agent (Shap-User, via Parallel) says a relay came — never which model asked.',
       'footer.notShowT': 'What it does not show',
       'footer.notShowB': ' — hostile probing (/.env and /wp-admin scans) and 403/429 blocks are not counted separately by this receiver. That is the cost of not storing raw paths; those two questions are answered by check_access.sh --seen and your WAF logs.',
-      'setup.titleEmpty': 'Not connected to a receiver yet',
+      'setup.titleEmpty': 'Connect a receiver',
       'setup.titleToken': 'Paste in a read token',
       'setup.titlePublic': 'Ready to read — press Live',
-      'setup.lead': 'Two ways to connect: type the receiver address here (it stays in this browser session), or fill the config slots in the file before publishing. Until a receiver answers, every number shown is a sample.',
+      'setup.lead': 'Use an HTTPS address you trust. Choose the sample to explore without a connection.',
       'setup.step1': 'Type the receiver base address and the site slug below. They stay in this browser session only — the file is not changed. Only https addresses are accepted.',
       'setup.step2': 'Publishing this file instead? Fill the {{API_BASE_URL}} slot before it goes out — an https address, no trailing slash.',
       'setup.step3': 'The site slug is the value the receiver derives from the host (e.g. velnoc-com) — the {{SITE_SLUG}} slot in the file.',
@@ -977,10 +1135,10 @@ var BotMonitorModel = (function () {
       'footer.readB': ' — “확인됨”은 방문 IP가 그 봇의 공식 IP 범위 안이라는 뜻입니다. “신원 미확인”은 방문이 들어올 때 그 명단과 대조하지 못했다는 뜻으로, 신원에 대해 아무것도 단정하지 않습니다. “대역 밖”은 명단과 대조했더니 범위에 없었다는 뜻입니다. “신원 다름”은 수신기가 대역 위조(spoofed_bot)를 직접 보고했을 때만 씁니다. “확인 불가”는 그 회사가 IP 명단을 공개하지 않아 대조할 수 없다는 뜻입니다. IP 명단을 공개한 봇만 확인할 수 있습니다({verifiable}종/{total}종). 중계형(Shap-User·Parallel)은 “중계가 왔다”만 말합니다.',
       'footer.notShowT': '보여 주지 않는 것',
       'footer.notShowB': ' — 적대적 접근(/.env·/wp-admin 스캔)과 403/429 차단은 이 수신기가 따로 세지 않습니다. 경로를 저장하지 않는 대가입니다. 그 두 질문은 check_access.sh --seen과 WAF 로그가 답합니다.',
-      'setup.titleEmpty': '아직 수신기에 연결되지 않았습니다',
+      'setup.titleEmpty': '수신기 연결',
       'setup.titleToken': '조회 토큰을 넣어 주세요',
       'setup.titlePublic': '읽을 준비됨 — Live를 누르세요',
-      'setup.lead': '연결 방법은 둘입니다: 여기서 수신기 주소를 입력하거나(이 브라우저 세션에만 남습니다), 발행 전에 파일의 설정 자리를 채웁니다. 수신기가 응답하기 전까지 보이는 숫자는 모두 샘플입니다.',
+      'setup.lead': '신뢰하는 수신기의 HTTPS 주소를 입력하세요. 연결 없이 둘러보려면 예시를 여세요.',
       'setup.step1': '아래에 수신기 기준 주소와 사이트 slug를 입력하세요. 이 브라우저 세션에만 남고 파일은 바뀌지 않습니다. https 주소만 받습니다.',
       'setup.step2': '이 파일을 그대로 발행할 생각이라면 {{API_BASE_URL}} 자리를 채우세요 — https 주소, 끝 슬래시 없이.',
       'setup.step3': '사이트 slug는 수신기가 host에서 만든 값입니다(예: velnoc-com). 파일의 {{SITE_SLUG}} 자리입니다.',
@@ -2791,12 +2949,14 @@ if (typeof window !== 'undefined') { window.BotMonitorModel = BotMonitorModel; }
     el.modeLiveBtn.textContent = live ? M.liveLabel(cfg) : 'Live';
     el.modeLiveBtn.disabled = !live;
     byId('switcher').hidden = !live;
-    el.connToggle.hidden = !!cfg.demo;
+    el.connToggle.hidden = !!cfg.demo || (state.view === 'setup' && el.hero.hidden);
     el.refresh.hidden = !live || state.mode === 'sample';
     el.badge.hidden = !compact && state.mode === 'sample' && !el.hero.hidden;
     el.modeLiveBtn.title = live ? 'Read this receiver now' : 'Connect a receiver address first';
     if (state.view === 'error') {
       el.sourceNote.textContent = t('source.error');
+    } else if (state.view === 'setup' && el.hero.hidden) {
+      el.sourceNote.textContent = t(live?'badge.needToken':'badge.notConnected');
     } else if (live && state.mode === 'live' && state.model && state.model.state !== 'sample') {
       el.sourceNote.textContent = t('source.live', {
         start: state.model.window.start || '?',
@@ -2849,7 +3009,7 @@ if (typeof window !== 'undefined') { window.BotMonitorModel = BotMonitorModel; }
       } else {
         setBanner('setup', t('badge.notConnected'),
           missing.length
-            ? (cfg.insecureScheme ? t('setup.insecure') : t('source.sample'))
+            ? (cfg.insecureScheme ? t('setup.insecure') : say('수신기를 연결하거나 예시를 선택하세요.', 'Connect a receiver or open the sample.'))
             : (cfg.publicRead ? t('setup.titlePublic') : t('setup.titleToken')));
       }
     }
@@ -2868,7 +3028,11 @@ if (typeof window !== 'undefined') { window.BotMonitorModel = BotMonitorModel; }
     el.setupTitle.textContent = cfg.demo
       ? t('setup.titleEmpty')
       : missing.length ? t('setup.titleEmpty') : (cfg.publicRead ? t('setup.titlePublic') : t('setup.titleToken'));
-    el.setupLead.hidden = !!cfg.demo;
+    byId('stepsCaption').textContent = say('연결 방법과 권한 설정','Connection and permissions');
+    el.sampleBtn.textContent = say('예시 열기','View sample');
+    el.sampleBtn.hidden = !!cfg.demo || !!cfg.configured;
+    el.setupLead.hidden = !!cfg.demo || !!cfg.configured;
+    if (!cfg.configured && !cfg.insecureScheme && !editing) el.banner.hidden=true;
     el.setupSteps.hidden = !!cfg.demo;   // 데모에서는 연결 단계가 의미 없다(입력이 잠겨 있다).
     el.endpointInput.value = local.endpoint || (cfg.configured ? cfg.apiBaseUrl : '');
     el.slugInput.value = local.slug || cfg.siteSlug || '';
@@ -3021,6 +3185,7 @@ if (typeof window !== 'undefined') { window.BotMonitorModel = BotMonitorModel; }
   }
   byId('inspectClose').addEventListener('click', function () { drawer.close(); });
   byId('inspector').addEventListener('click', function (e) {
+    if (e.target !== this) return;
     var rect = this.getBoundingClientRect();
     if (e.clientX < rect.left || e.clientY < rect.top) this.close();
   });
@@ -3245,8 +3410,8 @@ if (typeof window !== 'undefined') { window.BotMonitorModel = BotMonitorModel; }
       : say('건 · 주장 ' + comma(head.claimed) + '건 중', 'of ' + comma(head.claimed) + ' claimed');
     var names = head.verifiable.map(function (id) { return M.botLabel(id); }).join(', ');
     byId('tierNote').textContent = say(
-      '사람이 AI에게 물어 일어난 방문 가운데 요청 IP가 운영사의 공식 대역과 맞은 건수예요. 확인할 수 있는 봇: ' + (names || '없음') + '.',
-      'Visits triggered by a person asking an AI, where the request IP matched the operator’s official range. Bots that can be confirmed: ' + (names || 'none') + '.');
+      '실시간 읽기 봇을 밝힌 요청 중 IP가 공식 대역과 맞은 건수입니다. 검증 가능한 봇은 ' + (names || '없음') + '.',
+      'Live-read requests matching an official IP range. Supported bots: ' + (names || 'none') + '.');
     byId('tierList').setAttribute('aria-label', say('동작 방식별로 보기', 'Explore by how the bot works'));
     fill(byId('tierList'), view.tiers.map(function (tier) {
       var checkable = tier.verifiable.length > 0;
@@ -3472,6 +3637,119 @@ if (typeof window !== 'undefined') { window.BotMonitorModel = BotMonitorModel; }
     return nameFor(purpose) + ' · ' + dayDescription(view);
   }
 
+
+  /* Both views read the same dayView. Do not derive missing daily values from
+     a window total. The public fixed window may have no daily series at all. */
+  var preferCurve = false;
+  function focusSection(id) {
+    var destination = byId(id);
+    destination.setAttribute('tabindex', '-1');
+    destination.focus({ preventScroll: true });
+    destination.scrollIntoView({ block: 'start' });
+  }
+  function monitorIcon(d) {
+    return svgPart('svg', { width:21, height:21, viewBox:'0 0 24 24', 'aria-hidden':true },
+      [svgPart('path',{ d:d, stroke:'currentColor', 'stroke-width':1.7, 'stroke-linejoin':'round', 'stroke-linecap':'round', fill:'none' })]);
+  }
+  function monitorLinks(model) {
+    var destinations = [
+      ['sourceBar', say('홈','Home'), 'M3 10 12 2l9 8v11H3ZM9 21v-7h6v7'],
+      ['trendSection', say('방문','Visits'), 'M2 14h4L10 4l4 16 3-10 2 4h3'],
+      ['calendarSection', say('달력','Calendar'), 'M3 5h18v16H3zM7 3v4m10-4v4M3 10h18m-14 4h2m3 0h2m3 0h.1M7 17h2'],
+      ['botSection', say('방문 봇','Bots'),'M3 7h18v13H3ZM12 7V3M10 3h4M8 12v3m8-3v3'],
+      ['verifySection', say('신원','Identity'), 'M12 2 4 6v5a12 12 0 0 0 8 11 12 12 0 0 0 8-11V6ZM8 12l3 3 5-6'],
+      ['tierSection', say('용도','Purposes'), 'M4 20V9h4v11zm6 0V4h4v16zm6 0V7h4v13z'],
+      ['signalSection', say('단서','Signals'), 'M4 19a2 2 0 1 0 4 0 2 2 0 1 0-4 0M4 10c5 0 10 5 10 10M4 4c9 0 16 7 16 16']
+    ];
+    var rail = byId('monitorRail');
+    rail.setAttribute('aria-label',say('보고서 바로가기','Report navigation'));
+    fill(rail,destinations.filter(function (dest) {
+      return !byId(dest[0]).hidden;
+    }).map(function (dest) {
+      return action('shortcut', { 'data-jump': dest[0] }, [monitorIcon(dest[2]),label(dest[1])], function () {
+        focusSection(dest[0]);
+      });
+    }));
+    var ledger = M.dayLedger(model);
+    var ratio = ledger.measured ? ledger.arrived + '/' + ledger.target : '—';
+    var dial = svgPart('svg',{ viewBox:'0 0 64 64', 'aria-hidden':true },[
+      svgPart('circle',{ cx:32,cy:32,r:27,stroke:'var(--paper)','stroke-width':6,fill:'none' }),
+      svgPart('circle',{ cx:32,cy:32,r:27,pathLength:100,stroke:'var(--accent)','stroke-width':6,fill:'none',
+        transform:'rotate(-90 32 32)','stroke-dasharray':(ledger.measured ? 100*ledger.arrived/ledger.target : 0)+' 100' })
+    ]);
+    var note = !ledger.measured ? t('day.notMeasured') : ledger.arrived < ledger.target ?
+      say('일부 날짜에 수신 근거가 없습니다.','Some days lack collection evidence.') :
+      say('받은 날에도 일부 누락이 있을 수 있습니다.','A day with records can still be partial.');
+    var first = node('div',{cls:'monitor-task'},[
+      node('div',{cls:'monitor-dial'},[dial,label(ratio)]),
+      node('div',{},[node('b',{text:say('지난 날 기록 도착','Past days with records')}),node('p',{text:note})]),
+      action('monitor-primary',{},[label(say('수집 영수증 확인','Review receipt')),label('→')],function (){byId('receiptBtn').click();})
+    ]);
+    var items = [node('h3',{text:say('오늘 할 일','Decide today')}),first];
+    items.push(action('monitor-link',{},[monitorIcon(destinations[4][2]),label(say('신원 판정 보기','Inspect identities')),label('›')],function (){focusSection('verifySection');}));
+    items.push(action('monitor-link',{},[monitorIcon(destinations[3][2]),label(say('봇 판정 범위','Check bot coverage')),label('›')],registry));
+    fill(byId('todayActions'),items);
+  }
+  function monitorArc(model,views,select) {
+    var days = model.trend;
+    var frame = byId('monitorArc'), switcher = byId('plotSwitch');
+    clear(frame);
+    switcher.hidden = !views.length;
+    var current = !!views.length && !preferCurve;
+    byId('trendSection').classList.toggle('arc-mode',current);
+    frame.hidden = !current;
+    if (!views.length) return;
+    switcher.textContent = current ? say('선 그래프','Line chart') : say('아크 보기','Arc view');
+    switcher.onclick = function () {
+      preferCurve = !preferCurve;
+      monitorArc(model,views,select);
+    };
+    if (!current) return;
+    var canvas = svgPart('svg',{ viewBox:'0 -11 690 280', 'aria-hidden':true });
+    var peak = Math.max.apply(null,views.map(function (v) { return v.observed || 0; }).concat(1));
+    function pos(f,extra) {
+      return [345 - (224+extra)*Math.cos(f*Math.PI),238 - (147+extra)*Math.sin(f*Math.PI)];
+    }
+    canvas.appendChild(svgPart('path',{d:'M130 238a215 138 0 0 1 430 0Z',fill:'var(--wash)'}));
+    canvas.appendChild(svgPart('path',{d:'M48 239H642',stroke:'var(--line)','stroke-width':1.6}));
+    var ticks = Math.max(1,Math.round(70/views.length));
+    var highlighted = [0,Math.floor(views.length/4),Math.floor(views.length/2),Math.ceil(views.length*3/4)-1,views.length-1];
+    views.forEach(function (v,i) {
+      var ink = v.kind==='pending'?'var(--amber)':v.observed==null?'var(--quiet)':'var(--series)';
+      var length = v.observed==null?10:10+(v.observed/peak)*35;
+      for (var j=0;j<ticks;j++) {
+        var f = (i+(j+.5)/ticks)/views.length;
+        var a = pos(f,0), b = pos(f,length);
+        canvas.appendChild(svgPart('line',{x1:a[0],y1:a[1],x2:b[0],y2:b[1],stroke:ink,'stroke-width':5.7,
+          'stroke-linecap':'round','stroke-dasharray':v.observed==null?'2 6':'none',opacity:v.observed==null ? .46 : .42+.58*v.observed/peak}));
+      }
+      if (highlighted.indexOf(i)===-1) return;
+      var point = pos((i+.5)/views.length,length+8);
+      var end = i===0 || i===views.length-1;
+      var align = end ? (i===0?'end':'start'):'middle';
+      var x = point[0]+(end?(i===0?-12:12):0);
+      var y = point[1]-(end?2:35);
+      canvas.appendChild(svgPart('circle',{cx:point[0],cy:point[1],r:5.6,fill:ink}));
+      [days[i].label,v.observed==null?'—':comma(v.observed)].forEach(function (str,k) {
+        var text = svgPart('text',{x:x, y:y+17*k, 'text-anchor':align, class:(end?'end-tag ':'')+(k?'arc-count':'arc-date')});
+        text.textContent=str;canvas.appendChild(text);
+      });
+    });
+    var row = node('div',{cls:'arc-copy'},[
+      node('b',{text:el.heroVisits.textContent}),
+      label(byId('measureName').textContent),
+      action('monitor-detail',{},[label(say('날짜별 보기','Daily detail'))],function () {
+        inspect(nameFor(purpose)+' · KST',days.map(function (day,i) {
+          return action('monitor-day',{},[label(day.date),label(dayDescription(views[i]))],function () {
+            drawer.close();
+            select(day,views[i]);
+          });
+        }));
+      })
+    ]);
+    fill(frame,[canvas,row]);
+  }
+
   function renderTrend(model) {
     var lang = M.getLang(), trend = model.trend;
     var L = M.dayLedger(model), pre = L.pre, pend = L.pending, part = L.partial, open = L.open;
@@ -3513,6 +3791,7 @@ if (typeof window !== 'undefined') { window.BotMonitorModel = BotMonitorModel; }
       byId('inspectSource').textContent = (flagOf(model) ? t('flag.sample') : t('badge.live')) + '  /  ' + nameFor(purpose);
     }
     calendar(model, chooseDay);
+    monitorArc(model,model.trendAvailable ? trend.map(function (d) { return dayView(d,purpose); }) : [],chooseDay);
     if (!model.trendAvailable) {
       fill(el.trendCard, [para(t('trend.publicFixed')), drawer]);
       el.trendCard.appendChild(el.heroSide);
@@ -3627,6 +3906,7 @@ if (typeof window !== 'undefined') { window.BotMonitorModel = BotMonitorModel; }
     renderGroups(model);
     renderBots(model);
     renderTrend(model);
+    monitorLinks(model);
   }
 
   function renderReceipt(model) {
@@ -4025,8 +4305,12 @@ if (typeof window !== 'undefined') { window.BotMonitorModel = BotMonitorModel; }
     purgeToken();
     writeLocal(null);
     applyConfig();
+    state.model = null;
+    state.busy = false;
+    readEpoch++;
     renderSetup();
-    showSample();
+    renderShell('setup');
+    renderSource();
   });
   el.publicChk.addEventListener('change', function () {
     if (!state.local) state.local = { endpoint: M.originOf(state.config.apiBaseUrl), slug: state.config.siteSlug, name: '', public: false };
@@ -4125,7 +4409,9 @@ if (typeof window !== 'undefined') { window.BotMonitorModel = BotMonitorModel; }
     load();
   } else {
     renderSetup();
-    showSample(); // The setup form remains available from Connection.
+    // No connected data: the operator must explicitly choose to open the example.
+    renderShell('setup');
+    renderSource();
   }
 })();
 </script>

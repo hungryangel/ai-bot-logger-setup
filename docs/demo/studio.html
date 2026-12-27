@@ -1,0 +1,1943 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-0NX16v6/UthBU4OoM+6LxKt7YEedkch0Ct9Oa3nXanQ='; style-src 'sha256-6KlYp3ViteqZSSOEAcOI7yCYEZlnK7Fwcbd7ELR5Ed8='; connect-src 'none'; base-uri 'none'; form-action 'none'; img-src data:">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="color-scheme" content="light dark">
+<meta name="referrer" content="no-referrer">
+<meta name="robots" content="noindex,nofollow">
+<title>AI Bot Logger · Morning briefing</title>
+<style>/* SPDX-License-Identifier: MIT */
+:root{
+  --page:#f6f8fb;--paper:#fff;--ink:#122341;--soft:#50617a;--line:#dce3ee;
+  --primary:#105d74;--blue:var(--primary);--blue-bg:#e8f0ff;--teal:#067361;--mint:#e4f7ef;
+  --warn:#925300;--caution:#fff1d6;--neutral:#edf1f6;--ring:#8844bc;
+  --mono:ui-monospace,SFMono-Regular,Consolas,monospace;
+  font:16px/1.55 -apple-system,BlinkMacSystemFont,"Segoe UI","Apple SD Gothic Neo",Arial,sans-serif;
+  color:var(--ink);background:var(--page);font-variant-numeric:tabular-nums;scroll-padding-top:12px;
+}
+@media(prefers-color-scheme:dark){
+  :root{
+    --page:#0e1627;--paper:#17233a;--ink:#f1f5ff;--soft:#b6c4dc;--line:#354460;--blue:#91b9ff;
+    --blue-bg:#1d3358;--teal:#74e1c0;--mint:#163c38;--warn:#ffd385;--caution:#423222;
+    --neutral:#26334c;--ring:#d4a3ff;
+  }
+}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+body,h1,h2,h3,h4,p,pre{margin:0}
+body{min-height:100vh;overflow-wrap:anywhere}
+:lang(ko){word-break:keep-all}
+button,input,select,textarea{font:inherit;color:inherit}
+button,a,select,summary{touch-action:manipulation}
+a{color:var(--blue);text-underline-offset:3px}
+button,select{cursor:pointer;background:var(--paper);border:1px solid var(--line);border-radius:9px;min-height:40px;font-size:.89rem;font-weight:620;padding:8px 15px}
+button:hover,select:hover{border-color:var(--blue);color:var(--blue)}
+button:disabled{opacity:.62;cursor:not-allowed}
+button.primary,button.primary:hover{background:var(--primary);color:#fff;border-color:var(--primary)}
+button.dark,button.dark:hover{background:var(--ink);color:var(--paper);border-color:var(--ink)}
+button.dark:hover,button.primary:hover{filter:brightness(1.12)}
+button.quiet,button.link{background:transparent;border-color:transparent;padding-inline:4px}
+button.link{color:var(--blue);font-size:.86rem}
+button.link:hover,button.quiet:hover{text-decoration:underline;text-underline-offset:4px}
+:focus-visible{outline:3px solid var(--ring);outline-offset:3px}
+:focus:not(:focus-visible),main:focus,#report:focus{outline:none}
+.skip{position:absolute;top:-200px;left:16px;background:var(--paper);padding:12px;z-index:2}
+.skip:focus{top:10px}
+.inline,.spread,.tabs,.pair,.choice,.tokenRow,.actions,.menu{display:flex;align-items:center}
+.spread,.tokenRow{justify-content:space-between;gap:12px}
+.hero{display:grid;grid-template-columns:minmax(0,1fr) 30%;align-items:center;gap:4%;background:var(--blue-bg);border-radius:22px;margin:28px 0 34px;padding:33px 40px 23px}
+.entry{min-width:0}
+.scanner{width:100%;max-height:216px;color:var(--blue)}
+.paper{fill:var(--paper)}
+h1,h2,h3,h4{line-height:1.23;letter-spacing:-.035em;text-wrap:balance}
+h1{font-size:clamp(1.95rem,3.1vw,2.65rem);font-weight:745}
+:lang(ko) h1{font-size:clamp(1.85rem,2.8vw,2.4rem)}
+h2{font-size:1.5rem}.minor,h3{font-size:1.12rem}h4{font-size:1rem}
+p{color:var(--soft);font-size:.925rem;line-height:1.6}
+h1+p,h2+p,h3+p,h4+p{margin-top:8px}
+#subtitle{font-size:1rem;max-width:610px}
+.search{display:flex;gap:10px;align-items:stretch;margin-top:22px}
+.fields{flex:1;min-width:0;display:grid;gap:8px}
+.search label{display:flex;align-items:center;gap:10px;padding:0 15px;border-radius:11px;background:var(--paper);border:1px solid var(--line);color:var(--soft);box-shadow:0 2px 4px #12234108}
+input,textarea{min-width:0;width:100%;background:var(--paper);border:1px solid var(--line);border-radius:8px;padding:11px 12px;display:block}
+input::placeholder,textarea::placeholder{color:var(--soft);opacity:.91}
+.search input{border:none;padding:0;height:52px;color:var(--ink)}
+.search input:focus{outline:none}.search label:focus-within{outline:3px solid var(--ring)}
+#run{padding-inline:25px;font-size:1rem;min-height:52px;border-radius:11px}
+.inline,.actions,.menu,.pair{gap:12px;flex-wrap:wrap}
+.actions{margin-top:14px}
+.inline{margin-top:3px;gap:22px}
+.notice{font-weight:550;color:var(--ink);font-size:.9rem}
+.notice:not(:empty){margin:8px 0}
+#check[aria-busy=true] #sweep{animation:scan 1.1s ease infinite alternate}
+@keyframes scan{from{transform:translateY(-57px)}to{transform:translateY(22px)}}
+.panel{background:var(--paper);border:1px solid var(--line);border-radius:16px;min-width:0;overflow:hidden}
+.reportTitle{margin-bottom:16px;flex-wrap:wrap}
+.badge{display:inline-flex;align-items:center;justify-content:center;gap:6px;border-radius:7px;padding:4px 9px;font-weight:620;font-size:.79rem;line-height:1.4;color:var(--soft);background:var(--neutral)}
+.sample,.review,.missing{color:var(--warn);background:var(--caution)}
+.found,.active{color:var(--teal);background:var(--mint)}
+.blue{color:var(--blue);background:var(--blue-bg)}
+.micro{font-size:.825rem;color:var(--soft)}
+.layout{display:grid;grid-template-columns:minmax(0,1.93fr) minmax(0,1fr);gap:24px;align-items:start}
+.stack{display:grid;gap:18px;min-width:0}
+.padded{padding:22px}
+.padded>p+p{margin-top:10px}
+.scores{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(220px,100%),1fr));border-bottom:1px solid var(--line)}
+.score{display:grid;gap:10px;padding:20px 23px;min-width:0}
+.score+.score{border-left:1px solid var(--line)}
+.domain{font-size:.94rem;letter-spacing:-.02em;font-weight:650;overflow-wrap:anywhere;word-break:break-word}
+.amount{display:flex;align-items:baseline;gap:5px;line-height:1;letter-spacing:-.06em;font-size:2.65rem;font-weight:680}
+.amount small{font-size:1.2rem;letter-spacing:0;font-weight:530;color:var(--soft)}
+.segments{display:flex;gap:4px}
+.segments i{height:9px;flex:1;border-radius:3px;background:var(--neutral)}
+.segments .yes{background:var(--blue)}
+.segments .unmeasured{border:1px dashed var(--soft)}
+.sources{display:flex;gap:10px;flex-wrap:wrap;font-size:.79rem;color:var(--soft)}
+.sources b{font-weight:640;color:var(--ink)}
+.matrix{padding-inline:22px}
+.matrixRow{display:grid;grid-template-columns:minmax(0,1.18fr) repeat(2,minmax(0,1fr));gap:10px;align-items:center;min-height:47px;padding:9px 0;border-bottom:1px solid var(--line);font-size:.875rem}
+.matrixRow.single{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}
+.matrixRow>:not(:first-child){justify-self:end;text-align:right}
+.lane{font-weight:680;color:var(--ink);padding:19px 0 9px;font-size:.94rem;border-bottom:1px solid var(--line)}
+.lane .micro{font-weight:550}
+.matrix details summary{cursor:pointer;list-style:none}
+.matrix details summary::-webkit-details-marker{display:none}
+.matrix details summary:hover{color:var(--blue)}
+.matrix details summary>.rowTitle::before{content:'+';display:inline-block;width:1em;color:var(--soft)}
+.matrix details[open] summary>.rowTitle::before{content:'−'}
+.matrix details p{padding:12px 0 14px;font-size:.86rem;border-bottom:1px solid var(--line)}
+.matrix details[open] summary{color:var(--blue);border-bottom:none}
+.padNote{padding:17px 22px;font-size:.84rem}
+.tabs{gap:3px;background:var(--neutral);padding:4px;border-radius:10px;flex-wrap:wrap;margin-block:12px}
+.tabs button{flex:1;min-height:34px;line-height:1.25;padding:7px 10px;background:transparent;border-color:transparent;font-size:.85rem;font-weight:610;overflow-wrap:anywhere}
+.tabs [aria-pressed=true]{background:var(--paper);color:var(--ink);box-shadow:0 1px 4px #0c234516}
+.fix{display:flex;align-items:flex-start;gap:12px;padding-block:16px;border-top:1px solid var(--line)}
+.fix:first-child{border:none;padding-top:6px}
+.fix strong{font-size:.94rem}
+.fix p{margin-top:5px;font-size:.855rem}
+.dot{display:inline-grid;place-items:center;flex-shrink:0;background:var(--blue-bg);color:var(--blue);font-size:.82rem;font-weight:680;border-radius:50%;width:26px;height:26px}
+pre,code,textarea{font: .835rem/1.6 var(--mono);white-space:pre-wrap;word-break:break-word;overflow-wrap:anywhere}
+pre{background:var(--page);border:1px solid var(--line);padding:14px;border-radius:10px;max-height:360px;overflow:auto}
+textarea{resize:vertical;margin-top:10px;font-size:1rem}
+.preview{margin:14px 0}
+.full{width:100%}
+.callout{padding:19px;border-radius:12px;background:var(--blue-bg)}
+.callout p{color:var(--ink);font-size:.885rem}
+.callout button{margin-top:13px}
+.heading{margin:34px 0 24px;max-width:810px}
+.heading .badge{margin-bottom:10px}
+.menu{margin:12px 0 18px}
+.policyGroup summary,.existing summary{cursor:pointer;padding:16px 20px;font-weight:665;font-size:1rem}
+.policyGroup summary::marker,.existing summary::marker{color:var(--soft)}
+.policyGroup{border-bottom:1px solid var(--line)}
+.policyGroup:last-child{border:0}
+.tokenRow{padding:11px 18px;border-top:1px solid var(--line)}
+.tokenRow strong{font-size:.9rem;display:block}
+.tokenRow>div:first-child{min-width:0}
+.tokenRow .micro{display:block;margin-top:2px}
+.tokenRow select,.tokenRow option{font-size:.9rem}
+.tokenRow.group{background:var(--page)}
+.tokenRow select.changed{color:var(--blue);border-color:var(--blue)}
+.policySide{position:sticky;top:14px;grid-column:2;grid-row:1}
+.policyLayout>.panel{grid-column:1;grid-row:1}
+.policyJump{display:none}
+.existing summary{padding-inline:0;font-size:.925rem}
+.existing{border-top:1px solid var(--line);margin-top:16px}
+ul{margin:8px 0;font-size:.9rem;padding-left:20px;color:var(--soft)}
+.issue{padding:10px 12px;font-size:.875rem;border-radius:9px;color:var(--warn);background:var(--caution);margin-top:10px}
+.purposeGrid{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:20px}
+.metric{padding:16px;border-radius:12px;background:var(--plate);border:1px solid var(--line)}
+.metric .amount{font-size:2rem;margin-block:8px}
+.metric h2{font-size:.91rem}
+.verifiedShare{display:block;appearance:none;width:100%;height:6px;background:var(--neutral);color:var(--soft);border:0;border-radius:4px;margin:12px 0 8px;overflow:hidden}
+.verifiedShare::-webkit-progress-bar{background:var(--neutral)}
+.verifiedShare::-webkit-progress-value{background:currentColor;border-radius:4px}
+.verifiedShare::-moz-progress-bar{background:currentColor}
+.metric:first-child .verifiedShare{color:var(--blue)}
+.metric:first-child .amount{color:var(--blue)}
+.botlist{margin-top:16px}
+.botlist .tokenRow{padding-inline:0}
+.botlist .tokenRow p{text-align:right;max-width:55%}
+.visitDetail{margin-top:15px;padding:13px 0 0;border-top:1px solid var(--line)}
+.visitDetail .spread{margin:9px 0;font-size:.915rem}
+.visitDetail .spread>:last-child{font-weight:670}
+.login{max-width:620px;margin-bottom:20px}
+.login label{font-weight:620;display:block;margin-top:12px}
+.login input{margin:8px 0}
+dialog{width:min(545px,94%);max-height:88dvh;padding:25px;color:var(--ink);background:var(--paper);border:1px solid var(--line);border-radius:18px}
+dialog::backdrop{background:#07162f75}
+dialog h3{margin-top:22px}
+dialog p{margin-bottom:12px}
+.toast:not(:empty){position:fixed;z-index:3;bottom:24px;left:50%;transform:translateX(-50%);background:var(--ink);color:var(--paper);border-radius:9px;padding:11px 20px;font-weight:600}
+@media(max-width:940px){
+  .hero{padding:26px 26px 18px;grid-template-columns:minmax(0,1fr) 24%;gap:15px}
+  .layout{grid-template-columns:minmax(0,1.65fr) minmax(0,1fr);gap:14px}
+  .padded,.score{padding:16px}
+  .matrix{padding-inline:14px}
+  .matrixRow{gap:6px}
+  .badge{font-size:.76rem}
+}
+@media(max-width:780px){
+  .hero,.layout{display:block}
+  .scanner{display:none}
+  .policySide{position:static;margin-bottom:16px}
+  .policySide .preview pre{max-height:148px}
+  .policyJump:not([hidden]){display:block;margin:14px auto;position:sticky;top:max(10px,env(safe-area-inset-top));z-index:1;box-shadow:0 2px 10px #06142b33}
+  #policy :focus{scroll-margin-top:74px}
+  .layout>.panel+.stack,.layout>.stack+.stack,.layout>.panel+.panel{margin-top:16px}
+  .policyGroup summary,.tokenRow{padding:12px 15px}
+}
+@media(max-width:530px){
+  .hero{border-radius:15px;padding:20px 16px 10px;margin:16px 0 22px}
+  h1,:lang(ko) h1{font-size:1.67rem;line-height:1.18}
+  h2{font-size:1.23rem}
+  #subtitle{font-size:.89rem;margin-top:9px}
+  .search{gap:7px;flex-wrap:wrap;margin-top:15px}
+  .search label{padding-inline:10px;gap:6px}
+  .search input{height:45px}
+  .fields{flex-basis:155px}
+  #run{font-size:.89rem;min-height:46px;padding-inline:13px}
+  .inline{gap:13px;justify-content:space-between}
+  .inline .link{font-size:.81rem}
+  .heading{margin:24px 0 17px}
+  .reportTitle{gap:8px;margin-bottom:12px}
+  .scores{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .score:only-child{grid-column:1/-1}
+  .score{padding:14px 12px;gap:8px}
+  .score .spread{flex-wrap:wrap;gap:5px}
+  .score .amount{font-size:2rem}
+  .domain{font-size:.86rem}
+  .sources{gap:5px;font-size:.72rem}
+  .matrixRow{font-size:.805rem;grid-template-columns:minmax(0,1fr) repeat(2,minmax(0,1fr))}
+  .matrix{padding-inline:12px}
+  .matrix .badge{padding:4px 6px;font-size:.73rem}
+  .lane{padding-top:14px}
+  .pair{gap:7px}
+  .tabs button{padding-inline:6px}
+  .tokenRow select{font-size:1rem;padding-inline:7px;max-width:46%}
+  .tokenRow{gap:7px}
+  .purposeGrid{gap:8px}
+  .metric{padding:12px 9px}
+  .metric h2{font-size:.85rem}
+  .padNote{padding:14px}
+  .menu{gap:8px}
+  .menu button{padding:7px 10px}
+  dialog{padding:18px}
+}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;scroll-behavior:auto!important}}
+/* SPDX-License-Identifier: MIT */
+:root{
+  --page:#d7e6ec;--paper:#fff;--ink:#132e3a;--soft:#50636e;--line:#dce6eb;
+  --plate:#f9fbfc;--edge:#cbdde4;--blue:#0c5972;--blue-bg:#e2f2f7;
+  --primary:#0e5e79;--ocean:#115b77;--water:#3887a4;--tide:#64a8bd;
+  --wash:#deeff6;--mist:#b2d6e4;--mist-bg:#e5f3f8;--neutral:#eaf0f3;
+  --amber:#e3a650;--sand:#f2cd8d;--red:#c24e5b;--red-ink:#a03648;--pink:#fbeaec;
+  --teal:#096175;--mint:#e1f1f5;--warn:#86510d;--caution:#fff1d7;--ring:#166880;
+  --gap:clamp(15px,1.31vw,22px);--pad:clamp(16px,1.65vw,27px);
+  font-family:-apple-system,BlinkMacSystemFont,"Segoe UI","Helvetica Neue","Apple SD Gothic Neo",Arial,sans-serif;
+  letter-spacing:-.014em;-webkit-font-smoothing:antialiased;
+}
+@media(prefers-color-scheme:dark){
+  :root{
+    --page:#09151b;--paper:#12252f;--ink:#f0f7f9;--soft:#b1c6cf;--line:#304651;
+    --plate:#172d38;--edge:#415d6b;--blue:#98dcf1;--blue-bg:#214552;
+    --primary:#126684;--ocean:#429cb8;--water:#79c4d9;--tide:#5f9fb7;
+    --wash:#245063;--mist:#376574;--mist-bg:#264959;--neutral:#253f4c;
+    --amber:#ecb865;--sand:#ffe3b2;--red:#c05664;--red-ink:#ffa6ae;--pink:#482e38;
+    --teal:#9ad8e4;--mint:#234751;--warn:#ffd48f;--caution:#473921;--ring:#7cd9ff;
+  }
+}
+body{padding:clamp(0px,1.3vw,24px);min-height:100svh}
+button,a,select{transition:background-color .18s,border-color .18s,box-shadow .18s,color .18s}
+button{letter-spacing:inherit}
+button.primary,button.primary:hover{background:var(--primary);border-color:var(--primary)}
+.workspace{display:grid;grid-template-columns:clamp(92px,7.5vw,120px) minmax(0,1fr);margin:auto;max-width:1680px;min-height:calc(100svh - 2.6vw);background:var(--paper);border-radius:22px;box-shadow:0 12px 40px #0a3b5210}
+.bi{display:block;flex-shrink:0}
+.rail{display:flex;flex-direction:column;align-items:center;gap:22px;padding:clamp(22px,2.16vw,36px) 10px 19px;position:sticky;top:0;align-self:start;max-height:100dvh;min-height:min(100%,100dvh);border-right:1px solid var(--line);overflow:auto;scrollbar-width:thin}
+.mark{display:grid;place-items:center;width:44px;height:44px;background:var(--primary);color:white;border-radius:14px;box-shadow:inset 0 1px 1px #ffffff50;flex:none}
+.mark svg{width:26px;height:27px}
+.rail nav,.rail-tools{width:100%;display:grid;gap:clamp(4px,1vh,12px)}
+.rail-tools{margin-top:auto}
+.rail nav a,.rail-tools button{border:0;border-radius:13px;background:transparent;color:var(--soft);text-decoration:none;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;min-height:clamp(57px,7.1vh,76px);text-align:center;line-height:1.18;font-size:.79rem;font-weight:540;padding:8px 3px}
+.rail nav a[aria-current],.rail nav a:hover,.rail-tools button:hover{background:var(--blue-bg);color:var(--blue);font-weight:660}
+.rail #coverage{margin-block:5px;gap:9px}
+.dial{position:relative;display:inline-grid;place-items:center;width:65px;flex:none}
+.dial>*{grid-area:1/1}
+.dial strong{font-size:1.03rem;letter-spacing:-.044em;color:var(--blue)}
+.ring{width:100%}.ring .portion{stroke:var(--water)}.ring .track{stroke:var(--paper)}
+#coverage .dial{width:52px}#coverage .dial strong{font-size:.85rem;color:var(--ink)}
+#coverage .track{stroke:var(--amber)}#coverage .portion{stroke:var(--ocean)}
+.canvas{min-width:0;padding:0 clamp(23px,2.42vw,44px);display:flex;flex-direction:column}
+.mast,.utilities,.title-line,.utilities button,.plate-title,.task-top,.next-task button,.arrow-link,.todo-line,.stat,.tile-icon,.arc-action,.swap,.swap span,.dot-key{display:flex;align-items:center}
+.mast{gap:18px;min-height:clamp(94px,7.85vw,130px);justify-content:space-between;padding:22px 0}
+.context{min-width:0}
+.title-line{gap:12px;flex-wrap:wrap;row-gap:4px}
+.mast .mast-title{display:block;font-size:clamp(1.53rem,1.88vw,2rem);font-weight:705;letter-spacing:-.04em;line-height:1.2}
+.context p{font-size:.913rem;line-height:1.35;margin-top:4px}
+.title-line .badge,.stamp,.swap{border-radius:100px;font-size:.754rem;font-weight:570;padding:4px 10px;line-height:1.3}
+.utilities{gap:12px}
+.utilities button{border-radius:12px;background:var(--plate);gap:8px;min-height:42px;font-size:.872rem;justify-content:center;font-weight:550;padding:9px 13px}
+.utilities button:hover{background:var(--blue-bg)}
+#quick{justify-content:flex-start;gap:10px;color:var(--soft);padding-inline:15px;min-width:clamp(190px,16.75vw,265px);font-weight:450}
+#alerts{position:relative;padding:9px;width:42px}
+.alert-count{position:absolute;top:-8px;right:-7px;background:#ad4352;color:#fff;font-size:.72rem;font-weight:675;min-width:21px;line-height:21px;border-radius:12px;box-shadow:0 0 0 2px var(--paper)}
+#lang{background:var(--blue-bg);color:var(--blue);border-color:transparent;font-weight:650}
+#lang:hover{border-color:var(--water)}
+footer{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;margin-top:auto;gap:4px;color:var(--soft);font-size:.78rem;padding:20px 0}
+.board{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:var(--gap)}
+.plate{border:1px solid var(--line);background:var(--plate);border-radius:19px;padding:var(--pad);min-width:0;box-shadow:0 2px 4px #102d3902}
+.plate-title{gap:10px;justify-content:space-between;flex-wrap:wrap;row-gap:4px}
+.plate-title h2{font-size:clamp(1.02rem,1.22vw,1.29rem);font-weight:675;line-height:1.3;letter-spacing:-.027em}
+.plate p{margin:0;font-size:.85rem;line-height:1.42}
+.plate .card-title p{margin-top:3px}
+.stamp,.swap{background:var(--mist-bg);color:var(--blue)}
+.swap{border:0;min-height:26px;padding-inline-end:6px}
+.swap:hover{box-shadow:0 0 0 1px var(--blue)}
+.swap span,.arrow-link{gap:3px}
+.arrow-link{font-size:.92rem;color:var(--blue);background:transparent;border:none;padding:0;min-height:32px;align-self:flex-start;line-height:1.4;font-weight:620;text-align:left}
+.arrow-link:hover{text-decoration:underline;text-underline-offset:4px}
+.arrow-link svg{transition:transform .16s}.arrow-link:hover svg{transform:translateX(3px)}
+.arc-card{grid-column:span 2;display:flex;flex-direction:column;min-height:0;container-type:inline-size;padding-bottom:calc(var(--pad) * .69)}
+.arc-card .plate-title{min-height:34px}
+.arc-card .tabs{margin:0;padding:3px}
+.arc-card .tabs button{min-height:27px;padding:4px 12px;font-size:.8rem;flex:auto;border-radius:8px;color:var(--soft)}
+.arc-card .tabs button[aria-pressed=true]{color:var(--blue)}
+.arc-stage{display:grid;margin:auto 0;padding-top:12px;isolation:isolate}
+.arc-stage>*{grid-area:1/1}
+.arc-chart,.arc-plot{width:100%;display:block}
+.arc-tag,.arc-base,.flow-name,.flow-tag,.cap-void{fill:var(--ink);letter-spacing:-.012em;font-size:14px;font-weight:650}
+.arc-base,.arc-tag.secondary{font-size:13px;fill:var(--soft);font-weight:480}
+.arc-tag.secondary.partial,.arc-tag.secondary.open{fill:var(--warn)}.arc-tag.secondary.review,.flow-tag.blocked,.flow-name.blocked{fill:var(--red-ink)}
+.arc-summary{display:flex;align-items:center;flex-direction:column;align-self:end;justify-self:center;z-index:1;line-height:1.18;padding-bottom:7.7%;max-width:48%;text-align:center}
+.arc-summary strong{font-size:clamp(1.84rem,5.4cqw,3.28rem);letter-spacing:-.053em;font-weight:700}
+.arc-summary>span{font-size:clamp(1.03rem,2.78cqw,1.72rem);letter-spacing:-.035em;font-weight:650}
+.arc-action{gap:7px;margin-top:clamp(8px,1.65cqw,18px);font-size:clamp(.78rem,1.75cqw,1rem);line-height:1.15;padding:8px 13px;min-height:36px;box-shadow:0 1px 2px #102d3906}
+.tasks{display:flex;flex-direction:column;justify-content:space-between;gap:7px}
+.tasks .plate-title .arrow-link{font-size:.85rem}
+.next-task{display:grid;gap:14px;padding:clamp(13px,1.22vw,21px);background:var(--blue-bg);border-radius:14px;margin:4px 0 2px}
+.task-top{gap:clamp(12px,1.2vw,20px)}
+.todo-text{flex:1;min-width:0;text-align:left}
+.todo-text strong{display:block;font-size:.974rem;font-weight:645;line-height:1.34;letter-spacing:-.015em}
+.todo-text p{margin-top:4px;font-size:.825rem}
+.next-task button{justify-content:center;gap:12px;min-height:42px;border-radius:10px}
+.tile-icon{width:40px;aspect-ratio:1;justify-content:center;flex:none;color:var(--blue);background:var(--blue-bg);border-radius:12px}
+.todo-line{width:100%;min-height:49px;background:transparent;gap:11px;padding:7px 0;border:0}
+.todo-line:hover{background:var(--blue-bg)}
+.todo-line .tile-icon{width:35px;border-radius:10px}
+.todo-line .todo-text strong{font-size:.896rem;font-weight:545}
+.todo-line+.todo-line{border-top:1px solid var(--line);border-radius:0;padding-top:13px}
+.todo-line .todo-num{letter-spacing:-.02em;font-weight:660;font-size:.94rem}
+.todo-line>.bi{color:var(--soft)}
+.task-note{padding:12px 0}
+.todo-list{margin-top:17px}.todo-list .todo-line{padding-block:13px}.todo-list p{margin-bottom:0}
+.day-table{border-collapse:collapse;width:100%;font-size:.92rem;margin:14px 0;text-align:left}
+.day-table td,.day-table th{border-bottom:1px solid var(--line);padding:8px 4px}
+.day-table tbody th{font-weight:550}
+.bento{display:flex;flex-direction:column;gap:8px;justify-content:space-between;padding-bottom:calc(var(--pad) * .78)}
+.flow-frame,.dot-frame,.capsule-frame{min-height:clamp(155px,12.1vw,203px);display:flex;align-items:center;justify-content:center}
+.flow-plot{display:block;width:100%;max-width:420px;margin:8px 0}
+.connector{stroke:var(--mist);stroke-width:1.7}
+.flow-name,.flow-tag{font-size:12.2px;fill:var(--blue);font-weight:550}
+.flow-tag{font-size:12.6px;fill:var(--ink)}
+.dot-frame{gap:clamp(10px,1.3vw,20px)}
+.dot-plot{width:56%;max-width:226px;flex:none;display:block}
+.match-copy{display:flex;flex-direction:column;line-height:1.2;text-align:left}
+.match-copy strong{font-size:clamp(1.68rem,2.34vw,2.53rem);font-weight:720;letter-spacing:-.05em}
+.match-copy b{font-size:.98rem;line-height:1.35;font-weight:650;margin-top:6px}
+.match-copy p,.dot-key{font-size:.81rem;color:var(--soft)}
+.dot-key{margin-top:9px;gap:6px}
+.dot-key i{width:8px;aspect-ratio:1;background:var(--amber);border-radius:50%;flex:none}
+.capsule-frame{flex-direction:column;align-items:stretch;gap:4px}
+.readout{text-align:right;color:var(--soft);font-size:.805rem;line-height:1.4}
+.capsule-bars{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:3px}
+.cap{display:flex;align-items:center;flex-direction:column;gap:3px;font-size:.76rem;padding:4px 0 0;color:var(--soft);border:0;background:transparent;font-weight:480}
+.cap-svg{width:100%;height:clamp(102px,8.44vw,145px);display:block}
+.cap:hover,.cap:focus-visible{background:var(--blue-bg);color:var(--blue)}
+.base-cap{fill:var(--neutral)}.base-cap.partial,.base-cap.open{fill:color-mix(in srgb,var(--caution) 60%,var(--plate))}
+.base-cap.missing{fill:transparent;stroke:var(--edge);stroke-dasharray:4 5;stroke-width:1.65}
+.cap-void{fill:var(--soft)}
+.purpose-select{font-size:.78rem;line-height:1.35;color:var(--blue);background:var(--mist-bg);border:1px solid transparent;min-height:28px;max-width:100%;padding:3px 6px;border-radius:8px;font-weight:570}
+.stat{display:flex;text-align:left;min-height:clamp(85px,6.6vw,110px);padding-block:15px;gap:clamp(10px,1.05vw,17px)}
+.stat[aria-pressed=true]{border-color:var(--mist);box-shadow:inset 0 0 0 1px var(--mist)}
+.stat:hover{background:var(--blue-bg);color:var(--ink)}
+.stat-copy{flex:1;min-width:0;display:grid;gap:3px;line-height:1.25}
+.stat-copy span,.stat-aside{font-size:.837rem;font-weight:450;color:var(--soft)}
+.stat-copy strong{font-size:clamp(1.04rem,1.25vw,1.32rem);font-weight:690;letter-spacing:-.025em}
+.stat-aside{font-size:.8rem;color:var(--blue);text-align:right}
+.blank-slate{display:flex;flex-direction:column;align-items:center;margin:auto;gap:8px;text-align:center;padding:18px 0}
+.blank-slate .arrow-link{align-self:center}
+.blank-slate p{max-width:330px}.blank-slate strong{font-size:1.08rem}
+#sources .flow-plot{margin:25px 0 10px}
+#report{scroll-margin-block-start:16px}
+
+@media(min-width:1051px) and (max-width:1190px){
+  .workspace{grid-template-columns:86px minmax(0,1fr)}
+  .canvas{padding-inline:19px}.stat{padding-inline:12px}
+  .plate-title h2{font-size:.99rem}
+  .stat-aside{font-size:.75rem}.stat-copy span{font-size:.78rem}
+  .todo-line .todo-text strong{font-size:.85rem}
+  .arc-tag,.arc-tag.secondary,.arc-base{font-size:15px}
+}
+@media(max-width:1050px){
+  body{padding:0}.workspace{border-radius:0;min-height:100svh;grid-template-columns:88px minmax(0,1fr)}
+  .board{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .plate{--pad:19px}
+  .arc-stage{margin:0}
+  .arc-card{min-height:0}
+  .stat{min-height:85px}
+  .stat:last-child{grid-column:span 2}
+  #quick{min-width:auto}.mast{min-height:90px}
+  .flow-plot{max-width:380px}
+}
+@media(max-width:780px){
+  .workspace{display:block}
+  .canvas{padding-inline:16px}
+  .rail{display:grid;grid-template-columns:auto minmax(0,1fr) auto;align-items:center;position:static;max-height:none;min-height:0;border:none;border-bottom:1px solid var(--line);padding:calc(9px + env(safe-area-inset-top,0px)) 13px 9px;gap:12px;overflow:visible}
+  .mark{width:36px;height:36px;border-radius:12px}.mark svg{width:22px}
+  .rail nav,.rail-tools{display:flex;align-items:stretch;gap:3px;margin:0}
+  .rail nav a,.rail-tools button{min-width:0;flex:1;font-size:.73rem;flex-wrap:nowrap;gap:4px;min-height:50px;padding:5px 1px;border-radius:10px}
+  .rail nav a .bi,.rail-tools button .bi{width:20px;height:20px}
+  .rail-tools button{min-width:42px}
+  .rail #coverage{display:none}
+  .rail-tools button span{display:none}
+  .utilities{gap:9px}
+  .utilities button,#quick{padding:9px;min-width:0;min-height:39px}
+  #quick span{position:absolute;clip-path:inset(50%);overflow:hidden;width:1px;height:1px}
+  .context p{font-size:.8rem}.mast .mast-title{font-size:1.39rem}
+  .mast{gap:9px;padding:16px 0}
+  .title-line{gap:5px}.title-line .badge{font-size:.69rem;padding:3px 7px}
+  .arc-tag,.arc-tag.secondary,.arc-base{font-size:16px}
+  .stat{padding:14px;gap:8px}
+  .arc-card .arc-summary{padding-bottom:7%}
+  .stat-aside{max-width:28%}
+  .hero{margin-top:0}
+}
+@media(max-width:680px){
+  .board{display:flex;flex-direction:column;gap:12px}
+  .plate{--pad:16px;border-radius:17px}
+  .arc-card{padding-inline:10px}.arc-card .plate-title{padding-inline:5px}
+  .arc-card .tabs button{font-size:.782rem;min-height:30px;padding-inline:10px}
+  .arc-stage{padding-top:13px}
+  .arc-tag,.arc-tag.secondary,.arc-base{font-size:18px}
+  .tasks{gap:6px}.next-task{margin:0;padding:13px;gap:12px}
+  .task-top .dial{width:57px}.task-top .dial strong{font-size:.97rem}
+  .todo-line{min-height:42px;padding:4px 0;gap:10px}
+  .todo-line+.todo-line{padding-top:10px}
+  .todo-line .tile-icon{width:31px}
+  .bento{gap:5px}.bento .arrow-link{min-height:36px}
+  .flow-frame,.dot-frame,.capsule-frame{min-height:152px}
+  .stat[aria-pressed=true]{box-shadow:none;background:var(--blue-bg)}
+  .stat-aside{max-width:unset}
+  .stat{min-height:74px;margin-top:-2px;gap:13px}
+  .dot-frame{gap:26px}.dot-plot{max-width:190px}.match-copy strong{font-size:2rem}
+  .capsule-frame{margin-top:6px}
+  footer{flex-direction:column;justify-content:center}
+}
+@media(max-width:540px){
+  .rail{grid-template-columns:minmax(0,1fr) auto;gap:7px;padding-inline:9px}
+  .mark{display:none}.rail-tools{gap:0}.rail-tools button{min-width:33px}
+  .rail nav{gap:1px}.rail nav a{font-size:.675rem;white-space:normal}
+  .canvas{padding-inline:12px}
+  .mast{padding:16px 2px;gap:6px;flex-wrap:wrap;min-height:0}
+  .context{flex:1}
+  .mast .mast-title{font-size:1.22rem}
+  .context p{font-size:.75rem;line-height:1.45}
+  .utilities{gap:6px}
+  .utilities button,#quick,#alerts{padding:7px;min-height:36px;width:36px;border-radius:10px}
+  #lang{width:auto;font-size:.78rem}#lang .bi{display:none}
+  .alert-count{font-size:.63rem;line-height:16px;min-width:16px;right:-4px;top:-5px}
+  .arc-card{padding-inline:6px}.arc-card .plate-title{padding-inline:8px}
+  .arc-stage{margin-block:8px 4px}
+  .arc-card .arc-summary{padding-bottom:6.6%}
+  .arc-summary strong{font-size:clamp(1.2rem,6.4cqw,1.8rem)}
+  .arc-summary>span{font-size:clamp(.75rem,3.73cqw,1rem)}
+  .arc-action{padding:4px 9px;min-height:29px;gap:2px;font-size:.735rem;margin-top:7px}
+  .arc-tag,.arc-tag.secondary,.arc-base{font-size:21px}
+  .arc-tag.secondary{transform:translateY(6px)}
+  .arc-summary .bi{width:13px}
+  .arc-base{font-size:20px}
+  .day-table{font-size:.82rem}
+}
+@media(max-width:370px){
+  .canvas{padding-inline:9px}.plate{--pad:13px}
+  .rail{padding-inline:6px;gap:2px}.rail nav a{font-size:.635rem}.rail-tools button{min-width:28px}
+  .context{flex-basis:100%}.mast{position:relative}
+  .mast .context .title-line{padding-right:128px}.mast .context p{margin-top:6px}
+  .utilities{position:absolute;top:16px;right:0}
+  .arc-card .plate-title{padding-inline:5px;gap:6px}
+  .arc-card .tabs button{font-size:.735rem;padding-inline:7px}
+  .arc-card .arc-summary{padding-bottom:5.5%}
+  .arc-action{margin-top:4px;font-size:.72rem;min-height:25px}
+  .dot-frame{gap:10px}.match-copy strong{font-size:1.65rem}
+}
+@media (prefers-reduced-motion:reduce){*,.arrow-link svg{transition:none}}
+@media(forced-colors:active){
+  .arc-plot line,.cap-svg rect,.dot-plot circle,.ring circle,.flow-plot path{stroke:CanvasText}
+  .arc-plot text,.flow-plot text{fill:CanvasText}
+  .rail nav a[aria-current],button[aria-pressed=true]{outline:2px solid Highlight}
+}
+
+
+/* At phone widths the end labels move under the baseline. */
+@container (width > 525px){
+  .arc-base{display:none}
+}
+@container (width <= 525px){
+  .arc-tag.outer{display:none}
+  .arc-tag,.arc-base{font-size:23px}
+  .arc-tag.secondary{font-size:20px;transform:translateY(6px)}
+  .arc-tag:not(.secondary){transform:translateY(-3px)}
+  .arc-stage{margin-bottom:24px}
+  .arc-card .arc-summary{position:relative;padding-bottom:11.5%}
+  .arc-summary strong{font-size:clamp(1.15rem,6.6cqw,2.1rem)}
+  .arc-summary>span{font-size:clamp(.78rem,4cqw,1.27rem)}
+  .arc-action{position:absolute;white-space:nowrap;bottom:-21px;min-height:34px;font-size:.8rem;padding-inline:12px}
+}
+@container (width < 360px){
+  .arc-card .arc-summary{padding-bottom:10.2%}
+  .arc-action{bottom:-24px}
+}</style>
+</head>
+<body>
+<a class="skip" href="#main" id="skip">Skip to content</a>
+<div class="workspace">
+<aside class="rail">
+  <a class="mark" href="#briefing" aria-label="AI Bot Logger">
+    <svg width="31" height="32" viewBox="0 0 32 32" aria-hidden="true">
+      <path fill="currentColor" d="M1 12 7 8v15l-6 4zM10 7l6-4v21l-6 4zM19 4l6 4v15l-6 4zM28 11l4 3v7l-4 3z"/>
+    </svg>
+  </a>
+  <nav id="nav" aria-label="Workspace">
+    <a href="#briefing" data-tab="briefing">Home</a>
+    <a href="#check" data-tab="check">Site check</a>
+    <a href="#visits" data-tab="visits">Visits</a>
+    <a href="#sources" data-tab="sources">Referrals</a>
+    <a href="#policy" data-tab="policy">Policy</a>
+  </nav>
+  <div class="rail-tools">
+    <button id="coverage" type="button"></button>
+    <button id="guide" type="button"></button>
+    <button id="install" type="button"></button>
+  </div>
+</aside>
+<div class="canvas">
+<header class="mast">
+  <div class="context" id="context"></div>
+  <div class="utilities">
+    <button id="quick" type="button"></button>
+    <button id="alerts" type="button" aria-haspopup="dialog"></button>
+    <button id="lang" type="button" lang="ko">한국어</button>
+  </div>
+</header>
+<main id="main" tabindex="-1">
+  <section id="briefing"></section>
+  <section id="check" hidden>
+    <div class="hero">
+      <div class="entry">
+        <h1 id="prompt">What can AI read on your site?</h1>
+        <p id="subtitle"></p>
+        <form id="diagnose">
+          <div class="search">
+            <div class="fields">
+              <label><svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><circle cx="12" cy="12" r="9"/><ellipse cx="12" cy="12" rx="4" ry="9"/><path d="M3 12h18"/></svg>
+                <input id="url" maxlength="1800" required autocomplete="off" autocapitalize="off" inputmode="url" spellcheck="false" placeholder="https://example.com">
+              </label>
+              <label id="other" hidden><svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="M3 8h17l-4-4m5 12H4l4 4"/></svg>
+                <input id="url2" maxlength="1800" autocomplete="off" autocapitalize="off" inputmode="url" spellcheck="false" placeholder="https://ai.example.com">
+              </label>
+            </div>
+            <button id="run" class="primary">Run check</button>
+          </div>
+          <div class="inline"><button class="link" type="button" id="compare" aria-controls="other" aria-expanded="false"></button><button class="link" type="button" id="loadSample"></button></div>
+        </form>
+        <p id="notice" role="status" class="notice"></p>
+      </div>
+      <svg class="scanner" viewBox="0 0 352 219" aria-hidden="true" fill="none" stroke-linecap="round" stroke-linejoin="round">
+        <defs>
+          <pattern id="mesh" width="13" height="13" patternUnits="userSpaceOnUse"><circle cx="2" cy="2" r="1" fill="currentColor" opacity=".28"/></pattern>
+          <linearGradient id="beam" x1="0" y1="0" x2="0" y2="1"><stop stop-color="currentColor" stop-opacity="0"/><stop offset="1" stop-color="currentColor" stop-opacity=".2"/></linearGradient>
+        </defs>
+        <path fill="url(#mesh)" d="M0 21h346v180H0z"/>
+        <g stroke="currentColor" stroke-width="1.8">
+          <path d="M12 164h48q10 0 10-10v-22h44M44 60h52m154-16h41q9 0 9 10v21h38m-126 81h43q10 0 10 10v20h36" stroke-dasharray="4 5"/>
+          <circle cx="14" cy="164" r="4" class="paper"/><circle cx="338" cy="75" r="4" class="paper"/><circle cx="300" cy="186" r="4" class="paper"/>
+          <g transform="rotate(8 164 110)">
+            <rect x="102" y="22" width="135" height="166" rx="12" fill="currentColor" opacity=".14"/>
+            <rect x="93" y="16" width="135" height="166" rx="12" class="paper"/>
+            <path d="M93 43h135"/>
+            <path d="M107 30h1m7 0h1m7 0h1" stroke-width="4"/>
+            <path d="M113 65h51" stroke-width="8"/>
+            <path d="M112 82h92m-92 13h73m-73 13h92m-92 13h48m-48 13h92m-92 13h60" opacity=".52" stroke-width="4"/>
+            <g id="sweep"><path d="M93 74h135v54H93z" fill="url(#beam)" stroke="none"/><path d="M82 128h157" stroke-width="3"/><circle cx="82" cy="128" r="3" fill="currentColor"/></g>
+          </g>
+          <rect x="31" y="36" width="53" height="42" rx="11" class="paper"/>
+          <path d="m49 50-7 7 7 7m17-14 7 7-7 7m-11 2 6-18" stroke-width="2.7"/>
+          <g transform="rotate(-7 256 132)">
+            <path d="M248 150h18v19l17-19h8a12 12 0 0 0 12-12v-28a12 12 0 0 0-12-12h-66a12 12 0 0 0-12 12v28a12 12 0 0 0 12 12Z" fill="currentColor"/>
+            <path d="M255 98V87m-11 32v9m23-9v9" stroke="var(--paper)" stroke-width="6"/>
+            <path d="M255 98V87" stroke-width="3"/><circle cx="255" cy="84" r="4" fill="currentColor"/>
+          </g>
+        </g>
+      </svg>
+    </div>
+    <div id="report" tabindex="-1"></div>
+  </section>
+  <section id="visits" hidden></section>
+  <section id="sources" hidden></section>
+  <section id="policy" hidden></section>
+</main>
+<footer><span>AI Bot Logger <span id="version"></span> · MIT</span><span id="privacy"></span></footer>
+</div>
+</div>
+<dialog id="setup" aria-labelledby="setupTitle"></dialog>
+<div class="toast" id="toast" role="status"></div>
+<noscript>The local command works without browser scripts. Run node scripts/diagnose.mjs https://example.org</noscript>
+<script type="module">const initial={"mode":"offline","version":"1.0.0","catalog":[{"name":"GPTBot","tokens":["GPTBot"],"group":"training","kind":"ua","watchlist":false,"id":"gptbot","tier":"ai_training","assumed":false},{"name":"OAI-SearchBot","tokens":["OAI-SearchBot"],"group":"ai_citation","kind":"ua","watchlist":false,"id":"oai_searchbot","tier":"ai_index","assumed":false},{"name":"ChatGPT-User","tokens":["ChatGPT-User"],"group":"ai_citation","kind":"ua","watchlist":false,"id":"chatgpt_user","tier":"ai_live","assumed":false},{"name":"ClaudeBot","tokens":["ClaudeBot"],"group":"training","kind":"ua","watchlist":false,"id":"claude_bot","tier":"ai_training","assumed":false},{"name":"Claude-SearchBot","tokens":["Claude-SearchBot"],"group":"ai_citation","kind":"ua","watchlist":false,"id":"claude_searchbot","tier":"ai_index","assumed":false},{"name":"Claude-User","tokens":["Claude-User"],"group":"ai_citation","kind":"ua","watchlist":false,"id":"claude_user","tier":"ai_live","assumed":false},{"name":"PerplexityBot","tokens":["PerplexityBot"],"group":"ai_citation","kind":"ua","watchlist":false,"id":"perplexitybot","tier":"ai_index","assumed":false},{"name":"Perplexity-User","tokens":["Perplexity-User"],"group":"ai_citation","kind":"ua","watchlist":false,"id":"perplexity_user","tier":"ai_live","assumed":false},{"name":"MistralAI-User","tokens":["MistralAI-User"],"group":"ai_citation","kind":"ua","watchlist":false,"id":"mistralai_user","tier":"ai_live","assumed":false},{"name":"Yeti","tokens":["Yeti"],"group":"search_engine","kind":"ua","watchlist":false,"id":"naver_yeti","tier":"search_engine","assumed":false},{"name":"Googlebot","tokens":["Googlebot"],"group":"search_engine","kind":"ua","watchlist":false,"id":"googlebot","tier":"search_engine","assumed":false},{"name":"bingbot","tokens":["bingbot"],"group":"search_engine","kind":"ua","watchlist":false,"id":"bingbot","tier":"search_engine","assumed":false},{"name":"Applebot","tokens":["Applebot"],"group":"search_engine","kind":"ua","watchlist":false,"id":"applebot","tier":"search_engine","assumed":false},{"name":"Meta-ExternalAgent","tokens":["meta-externalagent","FacebookBot"],"group":"training","kind":"ua","watchlist":false,"id":"meta_external_agent","tier":"ai_training","assumed":false},{"name":"cohere-ai","tokens":["cohere-ai"],"group":"training","kind":"ua","watchlist":false,"id":"cohere_ai","tier":"ai_training","assumed":false},{"name":"AI2Bot","tokens":["AI2Bot"],"group":"training","kind":"ua","watchlist":false,"id":"ai2bot","tier":"ai_training","assumed":false},{"name":"Ads-Naver","tokens":["Ads-Naver"],"group":"excluded","kind":"ua","watchlist":false,"id":"ads_naver","tier":"excluded","assumed":false},{"name":"Blueno","tokens":["Blueno"],"group":"excluded","kind":"ua","watchlist":false,"id":"blueno","tier":"excluded","assumed":false},{"name":"DeepSeekBot","tokens":["DeepSeekBot","DeepSeek"],"group":"training","kind":"ua","watchlist":false,"id":"deepseek","tier":"ai_training","assumed":true},{"name":"Bytespider","tokens":["Bytespider"],"group":"training","kind":"ua","watchlist":false,"id":"bytespider","tier":"ai_training","assumed":true},{"name":"QwenBot","tokens":["QwenBot","Qwen"],"group":"training","kind":"ua","watchlist":false,"id":"qwen","tier":"ai_training","assumed":true},{"name":"GrokBot","tokens":["GrokBot","xAI-Bot","Grok"],"group":"ai_citation","kind":"ua","watchlist":false,"id":"grok","tier":"ai_index","assumed":true},{"name":"YouBot","tokens":["YouBot"],"group":"ai_citation","kind":"ua","watchlist":false,"id":"youbot","tier":"ai_index","assumed":true},{"name":"Google-CloudVertexBot","tokens":["Google-CloudVertexBot"],"group":"ai_citation","kind":"ua","watchlist":false,"id":"google_cloudvertexbot","tier":"ai_index","assumed":false},{"name":"Shap-User","tokens":["Shap-User"],"group":"ai_citation","kind":"ua","watchlist":false,"id":"shap_user","tier":"ai_live","assumed":true},{"name":"Google-Extended","tokens":["Google-Extended"],"group":"training","kind":"token","watchlist":true,"id":null,"tier":"robots_token","assumed":false},{"name":"CCBot","tokens":["CCBot"],"group":"training","kind":"ua","watchlist":true,"id":"ccbot","tier":"watchlist","assumed":false}],"reports":[{"schema":"site_readiness.v1","host":"orbit.example","path":"/","score":{"found":4,"total":8,"unknown":0,"percent":50},"resources":{"html":{"status":200,"reason":null},"robots":{"status":200,"reason":null},"llms":{"status":404,"reason":null},"poppy":{"status":404,"reason":null}},"checks":[{"lane":"identity","key":"name","core":true,"status":"review","evidence":"near_name"},{"lane":"identity","key":"schema","core":true,"status":"found","evidence":"jsonld"},{"lane":"identity","key":"address","core":true,"status":"found","evidence":"jsonld"},{"lane":"actions","key":"price","core":true,"status":"missing","evidence":"absent"},{"lane":"actions","key":"hours","core":true,"status":"missing","evidence":"absent"},{"lane":"actions","key":"contact","core":true,"status":"found","evidence":"jsonld"},{"lane":"actions","key":"booking","core":true,"status":"missing","evidence":"absent"},{"lane":"actions","key":"equipment","core":false,"status":"missing","evidence":"absent"},{"lane":"regional","key":"place","core":false,"status":"missing","evidence":"absent"},{"lane":"regional","key":"blog","core":false,"status":"missing","evidence":"absent"},{"lane":"manifests","key":"llms","core":false,"status":"missing","evidence":"absent"},{"lane":"manifests","key":"poppy","core":false,"status":"missing","evidence":"absent"},{"lane":"access","key":"html","core":true,"status":"found","evidence":"readable"},{"lane":"access","key":"robots","core":false,"status":"found","evidence":"valid"},{"lane":"access","key":"robotsMeta","core":false,"status":"found","evidence":"no_meta_block"}],"policy":{"state":"valid","wildcardRestricted":true,"rules":[{"name":"GPTBot","access":"allowed","explicit":false},{"name":"OAI-SearchBot","access":"blocked","explicit":true},{"name":"ChatGPT-User","access":"allowed","explicit":false},{"name":"ClaudeBot","access":"allowed","explicit":false},{"name":"Claude-SearchBot","access":"allowed","explicit":false},{"name":"Claude-User","access":"allowed","explicit":false},{"name":"PerplexityBot","access":"allowed","explicit":false},{"name":"Perplexity-User","access":"allowed","explicit":false},{"name":"MistralAI-User","access":"allowed","explicit":false},{"name":"Yeti","access":"allowed","explicit":false},{"name":"Googlebot","access":"allowed","explicit":false},{"name":"bingbot","access":"allowed","explicit":false},{"name":"Applebot","access":"allowed","explicit":false},{"name":"Meta-ExternalAgent","access":"allowed","explicit":false},{"name":"cohere-ai","access":"allowed","explicit":false},{"name":"AI2Bot","access":"allowed","explicit":false},{"name":"Ads-Naver","access":"allowed","explicit":false},{"name":"Blueno","access":"allowed","explicit":false},{"name":"DeepSeekBot","access":"allowed","explicit":false},{"name":"Bytespider","access":"allowed","explicit":false},{"name":"QwenBot","access":"allowed","explicit":false},{"name":"GrokBot","access":"allowed","explicit":false},{"name":"YouBot","access":"allowed","explicit":false},{"name":"Google-CloudVertexBot","access":"allowed","explicit":false},{"name":"Shap-User","access":"allowed","explicit":false},{"name":"Google-Extended","access":"allowed","explicit":false},{"name":"CCBot","access":"allowed","explicit":false}]},"drafts":{"llms":"# orbit.example\n\n> Replace with a reviewed public description.\n\n## Public pages\n\n- [Official page](https://orbit.example/)\n","poppy":"{\n  \"protocol_version\": \"1.0\",\n  \"organization\": {\n    \"name\": \"REPLACE WITH YOUR PUBLIC NAME\",\n    \"domain\": \"orbit.example\"\n  },\n  \"web\": {}\n}\n"}},{"schema":"site_readiness.v1","host":"ai.orbit.example","path":"/","score":{"found":8,"total":8,"unknown":0,"percent":100},"resources":{"html":{"status":200,"reason":null},"robots":{"status":200,"reason":null},"llms":{"status":200,"reason":null},"poppy":{"status":200,"reason":null}},"checks":[{"lane":"identity","key":"name","core":true,"status":"found","evidence":"aligned"},{"lane":"identity","key":"schema","core":true,"status":"found","evidence":"jsonld"},{"lane":"identity","key":"address","core":true,"status":"found","evidence":"jsonld"},{"lane":"actions","key":"price","core":true,"status":"found","evidence":"html"},{"lane":"actions","key":"hours","core":true,"status":"found","evidence":"html"},{"lane":"actions","key":"contact","core":true,"status":"found","evidence":"jsonld"},{"lane":"actions","key":"booking","core":true,"status":"found","evidence":"html"},{"lane":"actions","key":"equipment","core":false,"status":"missing","evidence":"absent"},{"lane":"regional","key":"place","core":false,"status":"missing","evidence":"absent"},{"lane":"regional","key":"blog","core":false,"status":"missing","evidence":"absent"},{"lane":"manifests","key":"llms","core":false,"status":"found","evidence":"valid"},{"lane":"manifests","key":"poppy","core":false,"status":"found","evidence":"valid"},{"lane":"access","key":"html","core":true,"status":"found","evidence":"readable"},{"lane":"access","key":"robots","core":false,"status":"found","evidence":"valid"},{"lane":"access","key":"robotsMeta","core":false,"status":"found","evidence":"no_meta_block"}],"policy":{"state":"valid","wildcardRestricted":false,"rules":[{"name":"GPTBot","access":"blocked","explicit":true},{"name":"OAI-SearchBot","access":"allowed","explicit":false},{"name":"ChatGPT-User","access":"allowed","explicit":false},{"name":"ClaudeBot","access":"allowed","explicit":false},{"name":"Claude-SearchBot","access":"allowed","explicit":false},{"name":"Claude-User","access":"allowed","explicit":false},{"name":"PerplexityBot","access":"allowed","explicit":false},{"name":"Perplexity-User","access":"allowed","explicit":false},{"name":"MistralAI-User","access":"allowed","explicit":false},{"name":"Yeti","access":"allowed","explicit":false},{"name":"Googlebot","access":"allowed","explicit":false},{"name":"bingbot","access":"allowed","explicit":false},{"name":"Applebot","access":"allowed","explicit":false},{"name":"Meta-ExternalAgent","access":"allowed","explicit":false},{"name":"cohere-ai","access":"allowed","explicit":false},{"name":"AI2Bot","access":"allowed","explicit":false},{"name":"Ads-Naver","access":"allowed","explicit":false},{"name":"Blueno","access":"allowed","explicit":false},{"name":"DeepSeekBot","access":"allowed","explicit":false},{"name":"Bytespider","access":"allowed","explicit":false},{"name":"QwenBot","access":"allowed","explicit":false},{"name":"GrokBot","access":"allowed","explicit":false},{"name":"YouBot","access":"allowed","explicit":false},{"name":"Google-CloudVertexBot","access":"allowed","explicit":false},{"name":"Shap-User","access":"allowed","explicit":false},{"name":"Google-Extended","access":"allowed","explicit":false},{"name":"CCBot","access":"allowed","explicit":false}]},"drafts":{"llms":"# ai.orbit.example\n\n> Replace with a reviewed public description.\n\n## Public pages\n\n- [Official page](https://ai.orbit.example/)\n","poppy":"{\n  \"protocol_version\": \"1.0\",\n  \"organization\": {\n    \"name\": \"REPLACE WITH YOUR PUBLIC NAME\",\n    \"domain\": \"ai.orbit.example\"\n  },\n  \"web\": {}\n}\n"}}],"visits":{"sample":true,"site":"orbit.example","window":{"days":7,"start":"2026-12-20","end":"2026-12-26","timezone":"Asia/Seoul","fixed":false,"closed_until":"2026-12-25","closed_days":6,"includes_open_day":true},"tiers":{"ai_live":{"label":"실시간 AI 읽기","purpose":"ai_citation","bots":5,"verifiable_bots":["chatgpt_user","perplexity_user"],"total":18,"verified_bot":14,"unverified":0,"spoofed_bot":0,"not_checked":0,"not_verifiable":4,"by_bot":{"chatgpt_user":14,"claude_user":4},"by_bot_status":{"chatgpt_user":{"feed":"openai-chatgpt-user","claimed":14,"verified_bot":14,"unverified":0,"spoofed_bot":0,"not_checked":0,"not_verifiable":0},"claude_user":{"feed":null,"claimed":4,"verified_bot":0,"unverified":0,"spoofed_bot":0,"not_checked":0,"not_verifiable":4}}},"ai_index":{"label":"AI 검색 색인","purpose":"ai_citation","bots":6,"verifiable_bots":["oai_searchbot","perplexitybot","google_cloudvertexbot"],"total":7,"verified_bot":7,"unverified":0,"spoofed_bot":0,"not_checked":0,"not_verifiable":0,"by_bot":{"oai_searchbot":7},"by_bot_status":{"oai_searchbot":{"feed":"openai-searchbot","claimed":7,"verified_bot":7,"unverified":0,"spoofed_bot":0,"not_checked":0,"not_verifiable":0}}},"ai_training":{"label":"AI 학습","purpose":"training","bots":8,"verifiable_bots":["gptbot"],"total":14,"verified_bot":7,"unverified":0,"spoofed_bot":0,"not_checked":0,"not_verifiable":7,"by_bot":{"claude_bot":7,"gptbot":7},"by_bot_status":{"claude_bot":{"feed":null,"claimed":7,"verified_bot":0,"unverified":0,"spoofed_bot":0,"not_checked":0,"not_verifiable":7},"gptbot":{"feed":"openai-gptbot","claimed":7,"verified_bot":7,"unverified":0,"spoofed_bot":0,"not_checked":0,"not_verifiable":0}}},"search_engine":{"label":"전통 검색","purpose":"search_engine","bots":4,"verifiable_bots":["naver_yeti","googlebot","bingbot"],"total":7,"verified_bot":7,"unverified":0,"spoofed_bot":0,"not_checked":0,"not_verifiable":0,"by_bot":{"googlebot":7},"by_bot_status":{"googlebot":{"feed":"google-common-crawlers","claimed":7,"verified_bot":7,"unverified":0,"spoofed_bot":0,"not_checked":0,"not_verifiable":0}}}},"coverage":{"complete":3,"receiver_alive":0,"partial_missing":3,"not_closed":1,"target":6},"days":[{"date":"2026-12-20","status":"partial_missing","counts":{"ai_live":1,"ai_index":1,"ai_training":3,"search_engine":null}},{"date":"2026-12-21","status":"complete","counts":{"ai_live":2,"ai_index":0,"ai_training":2,"search_engine":1}},{"date":"2026-12-22","status":"partial_missing","counts":{"ai_live":1,"ai_index":2,"ai_training":2,"search_engine":1}},{"date":"2026-12-23","status":"partial_missing","counts":{"ai_live":3,"ai_index":null,"ai_training":1,"search_engine":2}},{"date":"2026-12-24","status":"complete","counts":{"ai_live":2,"ai_index":1,"ai_training":1,"search_engine":0}},{"date":"2026-12-25","status":"complete","counts":{"ai_live":4,"ai_index":1,"ai_training":3,"search_engine":2}},{"date":"2026-12-26","status":"not_closed","counts":{"ai_live":5,"ai_index":2,"ai_training":2,"search_engine":1}}],"status":"partial_missing","feed":"fresh","confirmed_zero":false,"referral":{"day":"2026-12-26","status":"observed","rows":[{"kind":"arrival","source":"none","slot":"llms","hint":"none","n":1},{"kind":"offered","source":"none","slot":"llms","hint":"none","n":1},{"kind":"referrer","source":"chatgpt","slot":"none","hint":"none","n":2},{"kind":"referrer","source":"claude","slot":"none","hint":"none","n":1},{"kind":"referrer","source":"gemini","slot":"none","hint":"none","n":1},{"kind":"utm_claim","source":"perplexity","slot":"none","hint":"none","n":1}]}}};
+// SPDX-License-Identifier: MIT
+// robots_eval.mjs — robots.txt 판정(RFC 9309)을 Node로 옮긴 것. 네트워크를 쓰지 않는다.
+//
+// check_access.sh 의 awk 판정과 같은 규칙이다(시험이 두 구현을 같은 픽스처로 대조한다).
+//   · 그룹 선택: user-agent 값이 봇 토큰과 (대소문자 무시) 같으면 그 그룹들만, 없으면 '*' 그룹들
+//   · 같은 이름의 그룹이 여럿이면 합친다(RFC 9309 §2.2.1)
+//   · 빈 줄·주석 줄은 연속 user-agent 줄(한 그룹)을 끊지 않는다(RFC 9309 §2.2)
+//   · 가장 긴 일치 규칙이 이긴다. 길이가 같으면 Allow가 이긴다. 일치가 없으면 허용
+//   · 빈 Disallow 는 규칙이 아니다. '*' 는 임의 문자열, 끝의 '$' 는 끝 일치
+//
+// 이 모듈은 '로봇 규칙상 들어올 수 있는가'만 말한다. 방화벽·WAF·로그인 벽은 보지 않는다.
+
+function parseRobots(text) {
+  const groups = [];
+  const sitemaps = [];
+  let current = null;
+  let inRules = false;
+  const lines = String(text || '').replace(/^﻿/, '').split(/\r?\n/);
+  for (let n = 0; n < lines.length; n += 1) {
+    const line = lines[n].replace(/#.*/, '').trim();
+    // RFC 9309 §2.2: 빈 줄·주석 줄은 그룹을 끊지 않는다. 그룹은 규칙 줄 뒤에 새 user-agent 줄이
+    // 나올 때만 끝난다(GPTBot / # c / ClaudeBot / Disallow: / → 둘 다 차단).
+    if (line === '') continue;
+    const i = line.indexOf(':');
+    if (i < 0) continue;
+    const key = line.slice(0, i).replace(/[ \t]/g, '').toLowerCase();
+    const val = line.slice(i + 1).trim();
+    if (key === 'sitemap') { sitemaps.push(val); continue; }
+    if (key === 'user-agent') {
+      if (inRules || !current) {
+        current = { agents: [val.toLowerCase()], rules: [], line: n + 1 };
+        groups.push(current);
+        inRules = false;
+      } else {
+        current.agents.push(val.toLowerCase());
+      }
+      continue;
+    }
+    if (key === 'allow' || key === 'disallow') {
+      inRules = true;
+      if (!current) { current = { agents: ['*'], rules: [], line: n + 1 }; groups.push(current); }
+      if (val === '') continue;
+      current.rules.push({ pattern: val, allow: key === 'allow', line: n + 1 });
+    }
+  }
+  return { groups, sitemaps };
+}
+
+// The wizard evaluates untrusted robots text. Never compile it as a regex:
+// repeated wildcard segments can otherwise cause exponential backtracking.
+function matchesPattern(pattern, path) {
+  const anchor = pattern.endsWith('$');
+  const parts = (anchor ? pattern.slice(0,-1) : pattern).split('*');
+  if (!path.startsWith(parts[0])) return false;
+  if (parts.length === 1) return !anchor || parts[0] === path;
+  let offset = parts[0].length;
+  for (let i = 1; i < parts.length; i++) {
+    const part = parts[i];
+    if (anchor && i === parts.length-1) return offset + part.length <= path.length && path.endsWith(part);
+    if (!part) continue;
+    const start = path.indexOf(part,offset);
+    if (start < 0) return false;
+    offset = start + part.length;
+  }
+  return true;
+}
+
+function bestRule(groups, path) {
+  let len = -1;
+  let allow = true;
+  let rule = null;
+  for (const g of groups) {
+    for (const r of g.rules) {
+      if (!matchesPattern(r.pattern, path)) continue;
+      if (r.pattern.length > len) { len = r.pattern.length; allow = r.allow; rule = r; }
+      else if (r.pattern.length === len && r.allow && !allow) { allow = true; rule = r; }
+    }
+  }
+  return { len, allow, rule };
+}
+
+/** 한 토큰·한 경로 → { allowed, group: 'specific'|'*'|'none', rule } */
+function decide(parsed, token, path) {
+  const t = String(token).toLowerCase();
+  const specific = parsed.groups.filter((g) => g.agents.includes(t));
+  // RFC 9309 §2.2.1: 이름이 맞는 그룹이 있으면 그 그룹만 본다. 그 안에 일치 규칙이 없으면 허용이다
+  // ('*' 그룹으로 넘어가지 않는다 — v0.8.0에서 awk 판정도 같이 바로잡았다).
+  if (specific.length) {
+    const r = bestRule(specific, path);
+    return { allowed: r.len >= 0 ? r.allow : true, group: 'specific', rule: r.rule };
+  }
+  const star = parsed.groups.filter((g) => g.agents.includes('*'));
+  if (!star.length) return { allowed: true, group: 'none', rule: null };
+  const r = bestRule(star, path);
+  return { allowed: r.len >= 0 ? r.allow : true, group: '*', rule: r.rule };
+}
+
+/**
+ * 봇 여러 개 × 경로 여러 개.
+ * bots: [{ name, tokens:[...] }] → [{ name, verdict:'allowed'|'blocked'|'partial', blocked_paths, line }]
+ * line은 처음 막은 규칙의 줄 번호(1부터) — CI 주석이 그 줄을 가리킨다.
+ */
+function evaluate(parsed, bots, paths) {
+  return bots.map((bot) => {
+    const blockedPaths = [];
+    let allowed = false;
+    let line = null;
+    for (const token of bot.tokens) {
+      for (const path of paths) {
+        const d = decide(parsed, token, path);
+        if (d.allowed) { allowed = true; continue; }
+        if (!blockedPaths.includes(path)) blockedPaths.push(path);
+        if (line === null && d.rule) line = d.rule.line;
+      }
+    }
+    const verdict = blockedPaths.length && allowed ? 'partial' : blockedPaths.length ? 'blocked' : 'allowed';
+    return { name: bot.name, verdict, blocked_paths: blockedPaths, line };
+  });
+}
+// SPDX-License-Identifier: MIT
+// Pure preview shared by the CLI, the dashboard and the offline sample.
+
+
+const modes = ['ai_training','ai_live','ai_index','search_engine','robots_token','excluded','watchlist'];
+const actions = ['keep','allow','block'];
+
+function inspectRobots(text) {
+  if (typeof text !== 'string' || text.length > 262144 || new TextEncoder().encode(text).length > 262144) throw Error('robots_size');
+  const lines = text.replace(/^\uFEFF/,'').split(/\r\n?|\n/);
+  const problems = [], extensions = [];
+  let hasAgent = false, pending = false;
+  for (const [i,raw] of lines.entries()) {
+    const line = raw.split('#',1)[0].trim();
+    if (!line) continue;
+    const split = line.indexOf(':');
+    const name = line.slice(0,split).trim().toLowerCase();
+    const value = line.slice(split+1).trim();
+    const issue = code => { if (problems.length < 8) problems.push({code,line:i+1}); };
+    if (split <= 0 || /[<>\u0000]/.test(line)) issue('syntax');
+    else if (name === 'user-agent') {
+      if (!/^(?:\*|[\w-]+)$/.test(value)) issue('agent');
+      hasAgent = pending = true;
+    } else if (name === 'disallow' || name === 'allow') {
+      if (!hasAgent || (value && (!value.startsWith('/') || /[\x00-\x20\x7f]/.test(value)))) issue('rule');
+      pending = false;
+    } else if (name.replace(/\s/g,'') === 'user-agent') issue('agent');
+    else if (name === 'sitemap') {
+      try {
+        const map = new URL(value);
+        if (!/^https?:\/\/[^\s\\]+$/i.test(value) || map.username || map.password) issue('syntax');
+      } catch { issue('syntax'); }
+    } else if (['host','crawl-delay','clean-param','request-rate','visit-time','content-signal'].includes(name) && value) {
+      // REP groups remain readable. Do not silently drop a provider-specific rule when merging.
+      if (extensions.length < 8) extensions.push({code:'review_extensions',line:i+1});
+    } else issue('extension');
+  }
+  if (pending) problems.push({code:'unfinished',line:lines.length});
+  return {parsed:parseRobots(lines.join('\n')), problems, extensions};
+}
+
+function selections(catalog, {allow=[],block=[]}={}) {
+  const choices={};
+  for (const [action,keys] of [['allow',allow],['block',block]]) {
+    for (const key of keys) {
+      const found = catalog.filter(b=>b.tier === key || b.name.toLowerCase() === key.toLowerCase());
+      if (!found.length) throw Error('unknown_choice');
+      for (const b of found) {
+        if (choices[b.name] && choices[b.name]!==action) throw Error('conflicting_choice');
+        choices[b.name]=action;
+      }
+    }
+  }
+  return choices;
+}
+
+// Appending a named group discards the inherited '*' rules for that bot.
+// An existing group for that same token would be merged, not overwritten.
+// Refuse both hazards rather than handing out a misleading "verified" copy.
+function preview(catalog, choices, existing='', page='/') {
+  if (!/^\/[^\s?#]{0,1500}$/.test(page)) throw Error('invalid_path');
+  const chosen=[];
+  for (const [name,action] of Object.entries(choices)) {
+    const bot=catalog.find(b=>b.name===name);
+    if (!bot || !actions.includes(action) || !bot.tokens.every(t=>/^[A-Za-z0-9_-]+$/.test(t))) throw Error('unknown_choice');
+    if (action!=='keep') chosen.push({...bot,action});
+  }
+  const {parsed,problems,extensions}=inspectRobots(existing);
+  const warnings=[...problems,...extensions];
+  const wildcard=parsed.groups.find(g=>g.agents.includes('*') && g.rules.some(r=>!r.allow));
+  const parts=chosen.map(bot=>{
+    for (const token of bot.tokens) {
+      const prior=parsed.groups.find(g=>g.agents.includes(token.toLowerCase()));
+      if (prior) warnings.push({code:'existing_group',bot:bot.name,line:prior.line});
+    }
+    if (wildcard && bot.action==='allow') warnings.push({code:'wildcard_loss',bot:bot.name,line:wildcard.line});
+    return [...bot.tokens.map(t=>'User-agent: '+t),bot.action==='allow'?'Allow: /':'Disallow: /'].join('\n');
+  });
+  const snippet=parts.length?parts.join('\n\n')+'\n':'';
+  const combined=existing.replace(/\r\n?/g,'\n')+'\n\n'+snippet;
+  if (new TextEncoder().encode(combined).length>262144) warnings.push({code:'robots_size'});
+  const merged=parseRobots(combined);
+  const checks=chosen.map(b=>{
+    const ok=b.tokens.every(t=>[page,'/','/llms.txt','/.well-known/poppy.json'].every(
+      p=>decide(merged,t,p).allowed===(b.action==='allow')));
+    return {bot:b.name,action:b.action,ok};
+  });
+  return {snippet,checks,warnings,ok:!!chosen.length && !warnings.length && checks.every(c=>c.ok)};
+}
+// SPDX-License-Identifier: MIT
+// The CLI, sample and live wizard share every evidence label and recommendation.
+const checks={
+  identity:['Business identity','사업자 식별'],
+  actions:['Customer actions','고객 행동 단서'],
+  regional:['Local discovery','국내 검색 연결'],
+  manifests:['Agent documents','에이전트 문서'],
+  access:['Crawler access','크롤러 접근'],
+  name:['Consistent name','이름 일치','Use the same public name and branch in the title, H1, organization data and Poppy. Check the canonical host.','제목·H1·조직 정보와 Poppy에 같은 상호와 지점을 쓰고 대표 도메인을 점검하세요.'],
+  schema:['Typed JSON-LD','구조화 데이터','Include a valid JSON-LD object with @type. Keep its facts in sync with the page.','@type이 있는 JSON-LD를 넣고 본문과 같은 사실을 유지하세요.'],
+  address:['Location','소재지','Include a street and locality for a physical branch. Leave this out for online-only services.','실제 지점이라면 도로명과 지역을 함께 적으세요. 온라인 전용이면 건너뜁니다.'],
+  price:['Price','가격','Show a public amount, currency and unit in text or an Offer. Do not invent a quote.','공개 가능한 금액과 통화·단위를 본문이나 Offer에 적으세요. 임의 견적은 넣지 마세요.'],
+  hours:['Business hours','영업·진료 시간','List days and hours in text or openingHoursSpecification. Explain holiday exceptions.','요일과 시간을 본문이나 openingHoursSpecification에 쓰고 휴일 예외를 설명하세요.'],
+  contact:['Contact route','연락처','Offer a public phone number or email in text, a link or structured data.','공개 전화·메일을 본문, 링크 또는 구조화 데이터에 넣으세요.'],
+  booking:['Booking link','예약 링크','Give the booking or consultation action a real link. A button that needs JavaScript can be missed.','예약·상담 버튼에 실제 링크를 연결하세요. 스크립트가 필요한 버튼은 누락될 수 있습니다.'],
+  equipment:['Equipment or model','장비·모델명','Where applicable, state the actual model next to the equipment label.','해당하는 경우 장비명 옆에 정확한 모델을 표기하세요.'],
+  place:['Naver Place','네이버 플레이스','Link to the exact branch on Naver Place or Map. Short-link destinations are not followed.','해당 지점의 플레이스·지도 상세 주소를 연결하세요. 단축 URL은 추적하지 않습니다.'],
+  blog:['Naver Blog','네이버 블로그','Link the official blog directly when relevant. A link does not verify ownership.','운영 중인 공식 블로그를 직접 연결하세요. 링크만으로 소유권은 확인할 수 없습니다.'],
+  llms:['llms.txt','llms.txt','Review the proposed Markdown index. Use only public, canonical links.','제안 형식의 마크다운 목차를 검토하고 공개 대표 링크만 넣으세요.'],
+  poppy:['poppy.json','poppy.json','Review the public web draft and organization domain. Declare only interfaces you actually offer.','공개 웹 초안과 조직 도메인을 확인하고 실제 제공하는 인터페이스만 선언하세요.'],
+  html:['Initial HTML','초기 HTML','Put useful text in the server response. The text check requires 40 visible-source characters.','첫 응답에 유용한 설명을 본문으로 넣으세요. 정적 텍스트 40자 이상을 검사합니다.'],
+  robots:['robots.txt','robots.txt','Review the file and individual rules in Policy. A valid file can still block a bot.','정책 탭에서 파일과 봇별 규칙을 확인하세요. 문법이 맞아도 특정 봇은 막힐 수 있습니다.'],
+  robotsMeta:['Index directive','색인 지시문','Review X-Robots-Tag and the robots and Googlebot meta directives. A missing noindex does not establish indexing.','X-Robots-Tag와 robots·Googlebot 메타를 확인하세요. noindex가 없어도 실제 색인은 알 수 없습니다.'],
+};
+const labels={
+  found:['Found','확인'],unknown:['Unmeasured','미측정'],review:['Review','검토'],missing:['Missing','미발견'],
+  html:['Page text or link','본문·링크'],both:['HTML + JSON-LD','본문 + JSON-LD'],jsonld:['JSON-LD','JSON-LD'],
+  absent:['Not found','미발견'],thin:['Little text','본문 부족'],readable:['Static text','본문 확인'],
+  no_meta_block:['No noindex found','noindex 미발견'],noindex:['noindex','색인 제외'],
+  invalid_jsonld:['Malformed JSON-LD','JSON-LD 오류'],linked:['Link found','링크 확인'],
+  near_name:['Similar names','유사 상호 확인'],name_conflict:['Names differ','명칭 불일치'],domain_conflict:['Host differs','도메인 불일치'],
+  few_names:['One name source','이름 근거 부족'],few_anchors:['Check branch','지점 단서 부족'],aligned:['Names align','표기 일치'],
+  review_file:['Check format','형식 확인'],valid:['Format checked','형식 확인됨'],
+  ai_training:['Training','학습용'],ai_index:['AI search index','AI 검색 색인'],ai_live:['Live assistants','실시간 비서'],
+  search_engine:['Traditional search','전통 검색'],robots_token:['Control token only','정책 전용 토큰'],
+  excluded:['Other agents','기타 에이전트'],watchlist:['Watchlist','참고 목록'],
+  blocked:['Blocked','차단'],allowed:['Allowed','허용'],mixed:['Mixed','혼합'],
+  invalid_address:['Enter a public HTTPS address without a port, credentials, query or fragment.','포트·인증 정보·쿼리·해시가 없는 공개 HTTPS 주소를 입력하세요.'],
+  analysis_failed:['Could not analyze this page','페이지 분석 실패'],timeout:['Time limit reached','시간 제한'],network_error:['Connection failed','연결 실패'],
+  dns_failed:['DNS unavailable','DNS 확인 실패'],non_public:['Non-public destination','비공개 목적지'],redirect_blocked:['Redirect outside scope','이동 범위 초과'],
+  not_html:['Not HTML','HTML 아님'],size_or_encoding:['Size or encoding unsupported','크기·인코딩 확인'],
+  allow:['Allow','허용'],block:['Block','차단'],keep:['Leave unchanged','유지'],
+  review_extensions:['Allow/Disallow only. Review provider rules before merging.','허용·차단 규칙만 판독했습니다. 확장 지시어는 병합 전 확인하세요.'],
+  robots_size:['File exceeds 256 KiB','파일 256 KiB 초과'],
+  syntax:['Invalid line','잘못된 줄'],agent:['Check user-agent','봇 이름 확인'],rule:['Check rule','규칙 확인'],extension:['Unrecognized directive','미지원 지시문'],
+  unfinished:['Group has no rules','규칙 없는 그룹'],existing_group:['Merge the existing named group first','기존 전용 그룹을 먼저 병합하세요'],
+  wildcard_loss:['Named allow would bypass wildcard restrictions','전용 허용 시 공통 제한이 풀립니다'],
+};
+function label(key,lang='en') {return labels[key]?.[Number(lang==='ko')] || key;}
+function title(key,lang='en') {return checks[key]?.[Number(lang==='ko')] || key;}
+function advice(key,lang='en') {return checks[key]?.[lang==='ko'?3:2] || '';}
+function actionFor(check,lang) {
+  if (check.status==='unknown') return lang==='ko'?'접근 권한과 응답 상태를 확인한 뒤 다시 진단하세요.':'Check access and the HTTP response, then retry.';
+  return advice(check.key,lang);
+}
+// SPDX-License-Identifier: MIT
+// Studio's briefing and the visit detail view use the same read-only snapshot.
+// Keep evidence types and scopes separate. A page is not a site-wide counter.
+function briefingScope(report, isDemo, snapshot) {
+  if (!report) return {report:null, data:snapshot, demo:snapshot?.sample === true};
+  const same = snapshot?.site === report.host && snapshot.sample === isDemo;
+  return {report, data:same ? snapshot : null, demo:isDemo};
+}
+
+function timelineDays(data, tier) {
+  return (data?.days || []).map(({date,status,counts})=>{
+    const count=counts?.[tier];
+    const observed=Number.isSafeInteger(count) && count>0;
+    const value=observed || (count===0 && status==='complete') ? count : null;
+    const state=status==='complete' && value!==null?'closed':
+      status==='partial_missing'?'partial':
+      status==='not_closed' && (observed || date===data.window?.end && data.window?.includes_open_day)?'open':'missing';
+    return {date,value,state};
+  });
+}
+
+function checkedShare(tier) {
+  const total=tier?.total, verified=tier?.verified_bot;
+  if (!Number.isSafeInteger(total) || total<=0 || !Number.isSafeInteger(verified) || verified<0 || verified>total) return null;
+  if (verified===0 && (tier.not_checked||0)+(tier.not_verifiable||0)>=total) return null;
+  const percent=100*verified/total;
+  return {verified,total,percent:percent>0 && percent<1?'<1%':percent>99 && percent<100?'>99%':Math.round(percent)+'%',
+    dots:Math.round(percent)};
+}
+
+// Offline pages never submit a URL. Build a copyable command from a small,
+// cross-shell-safe alphabet. The server separately validates every fetch.
+function localCommand(urls, language) {
+  const targets=urls.map(input=>{
+    if (!input || input.length>1800 || /[\s\\?#@%]/u.test(input) ||
+        /(^\/|\/\.{1,2}(\/|$))/.test(input) || input.replace(/^https:\/\//i,'').includes(':')) return null;
+    try {
+      const u=new URL(/^https:\/\//i.test(input) ? input : 'https://'+input);
+      if (u.protocol!=='https:' || u.port || u.username || u.password ||
+          !/^(?:[a-z\d][a-z\d-]*\.)+[a-z][a-z\d-]*$/i.test(u.hostname) ||
+          !/^\/[a-z\d._~/-]*$/i.test(u.pathname)) return null;
+      return u.href;
+    } catch {return null;}
+  });
+  if (targets.length<1 || targets.length>2 || targets.some(u=>!u)) return null;
+  return 'node scripts/diagnose.mjs '+targets.join(' --compare ')+' --lang '+(language==='ko'?'ko':'en');
+}
+
+const bIcons={
+  briefing:'M3 10 12 2l9 8v9.5A1.5 1.5 0 0 1 19.5 21h-15A1.5 1.5 0 0 1 3 19.5Z M9 21v-7h6v7',
+  check:'M20.2 8A9 9 0 1 1 16 4M17 11a5 5 0 1 1-4-4M12 12 21 3m-4 0h4v4',
+  visits:'M3.5 14h3L10 5l4 14 3-9 2 4h2.5 M5 3h-2v4m16-4h2v4M5 21H3v-4m16 4h2v-4',
+  sources:'M8 7h10m-4-4 4 4-4 4M4 7a6 6 0 0 0 6 6h6a4 4 0 0 1 0 8h-3M3 17h4v4H3z',
+  policy:'M12 2 3.8 5.5V11c0 5.8 4.3 9.3 8.2 11 3.9-1.7 8.2-5.2 8.2-11V5.5ZM8.4 11.8l2.4 2.4 4.9-5',
+  help:'M21.5 12a9.5 9.5 0 1 1-19 0 9.5 9.5 0 1 1 19 0ZM9 9a3 3 0 1 1 4.5 2.6A3 3 0 0 0 12 14m0 3h.01',
+  install:'M3 5h7m4 0h7M3 12h3m4 0h11M3 19h11m4 0h3M10 5a2 2 0 1 0 4 0 2 2 0 1 0-4 0M6 12a2 2 0 1 0 4 0 2 2 0 1 0-4 0m8 7a2 2 0 1 0 4 0 2 2 0 1 0-4 0',
+  right:'M4 12h16m-6-6 6 6-6 6',
+  next:'m9 6 6 6-6 6',
+  bell:'M5.5 10a6.5 6.5 0 1 1 13 0c0 4 1.3 5.5 2.2 7H3.3c.9-1.5 2.2-3 2.2-7ZM10 20a2.6 2.6 0 0 0 4 0M12 2V1',
+  globe:'M22 12a10 10 0 1 1-20 0 10 10 0 1 1 20 0ZM2 12h20M12 2c-5 5-5 15 0 20 5-5 5-15 0-20Z',
+  search:'M18 10.5a7.5 7.5 0 1 1-15 0 7.5 7.5 0 1 1 15 0Zm-2.2 5.3 5.5 5.5',
+  clock:'M21.5 12a9.5 9.5 0 1 1-19 0 9.5 9.5 0 1 1 19 0ZM12 6v6l4 2',
+  ai_live:'M4 7.5h16a1.5 1.5 0 0 1 1.5 1.5v9a1.5 1.5 0 0 1-1.5 1.5H4A1.5 1.5 0 0 1 2.5 18V9A1.5 1.5 0 0 1 4 7.5ZM12 7.5v-5M10 2.5h4M8 12v3m8-3v3M1 12v3m22-3v3',
+  ai_index:'M4 4h11v2M4 4v16h8M7 8h4m-4 4h2m-2 4h2m11.5-3a4.5 4.5 0 1 1-9 0 4.5 4.5 0 1 1 9 0Zm-1.2 3.2 3 3',
+  ai_training:'M20 5.5C20 10 4 10 4 5.5S20 1 20 5.5Zm-16 0v13c0 4.5 16 4.5 16 0v-13M4 12c0 4.5 16 4.5 16 0',
+  search_engine:'M22 12a10 10 0 1 1-20 0 10 10 0 1 1 20 0ZM2 12h20M12 2c-5 5-5 15 0 20 5-5 5-15 0-20Z',
+  calendar:'M3 5h18v16H3zM7 3v4m10-4v4M3 10h18m-14 4h2m3 0h2m3 0h.1M7 17h2m3 0h2',
+  ok:'m5 12 4 4 10-10',
+  close:'M6 6l12 12M18 6 6 18',
+};
+function sv(tag,attrs={},...contents) {
+  const n=document.createElementNS('http://www.w3.org/2000/svg',tag);
+  for (const [k,v] of Object.entries(attrs)) n.setAttribute(k,String(v));
+  n.append(...contents);return n;
+}
+function drawing(width,height,cls) {
+  return sv('svg',{viewBox:'0 0 '+width+' '+height,'aria-hidden':'true',focusable:'false',class:cls});
+}
+function ico(key,size=21) {
+  const n=drawing(24,24,'bi');
+  n.setAttribute('width',size);n.setAttribute('height',size);
+  n.append(sv('path',{d:bIcons[key],fill:'none',stroke:'currentColor','stroke-linecap':'round','stroke-linejoin':'round','stroke-width':1.7}));
+  return n;
+}
+const slab=(key)=>el('span','tile-icon',ico(key));
+const arrowLink=(labelText,fn)=>panelWith(button(labelText,'arrow-link',fn),ico('next',17));
+function ring(value,total,caption,segments=false) {
+  const svg=drawing(64,64,'ring');
+  const ratio=total?value/total:0;
+  const circle=(cls,portion)=>sv('circle',{cx:32,cy:32,r:27,pathLength:100,fill:'none',class:cls,'stroke-width':6.4,
+    'stroke-dasharray':portion+' '+(100-portion),transform:'rotate(-90 32 32)'});
+  svg.append(circle('track',100),circle('portion',100*ratio));
+  if (segments && total) {
+    for (let i=0;i<total;i++) svg.append(sv('path',{d:'M32 0v10',stroke:'var(--paper)','stroke-width':3,transform:'rotate('+(360*i/total)+' 32 32)'}));
+  }
+  return el('span','dial',svg,el('strong','',caption));
+}
+
+let briefMode='activity', selectedTier='ai_live', flowMode='policy', explicitDemo=false;
+const tierKeys=['ai_live','ai_index','ai_training','search_engine'];
+const cleanNumber=n=>Number.isSafeInteger(n)?n.toLocaleString(lang==='ko'?'ko-KR':'en-US'):'—';
+function scopeNow() {
+  const report=sample && (!explicitDemo && live || $('report').hidden) ? null : reports[selected];
+  return briefingScope(report,sample,(!report || live && explicitDemo) && visits?.sample ? null : visits);
+}
+const statusName=state=>({
+  closed:tr('Closed','마감'),open:tr('Open','집계 중'),
+  missing:tr('Unmeasured','미측정'),partial:tr('Partial','일부 누락'),
+})[state];
+function briefDialog(name,...nodes) {
+  const modal=$('setup');
+  const titleNode=el('h2','',name);titleNode.id='setupTitle';
+  const close=button(tr('Close','닫기'),'quiet',()=>modal.close());
+  modal.replaceChildren(div('spread',titleNode,close),...nodes);
+  modal.showModal();
+}
+function reviewSite() {
+  goto('check',scopeNow().report && !$('report').hidden?'report':'url');
+}
+
+function siteActions({report:r,data:v}) {
+  const todo=[];
+  const add=(icon,name,number,detail,run)=>todo.push({icon,name,number,detail,run});
+  if (!r) add('check',tr('Check a public page','공개 페이지 진단'),'',
+    tr('Inspect the initial HTML and public files.','초기 HTML과 공개 파일을 확인하세요.'),reviewSite);
+  else {
+    const missing=r.checks.filter(c=>c.core && c.status!=='found');
+    if (missing.length) add('check',r.score.unknown?tr('Recheck access','접근 상태 재확인'):tr('Review core signals','기본 단서 검토'),
+      String(missing.length),missing.slice(0,3).map(c=>nameOf(c.key)).join(' · ')+(missing.length>3?' …':''),reviewSite);
+    const blocked=r.policy.rules?.filter(x=>x.access!=='allowed');
+    if (!blocked || blocked.length) add('policy',blocked?tr('Review restrictions','제한 규칙 검토'):tr('Check robots.txt','robots.txt 확인'),
+      blocked?String(blocked.length):'—',blocked?blocked.map(b=>b.name).join(', '):l('unknown'),()=>openPolicy(selected));
+  }
+  if (!v) add('visits',live?tr('Read local report','로컬 기록 조회'):tr('Connect a collector','수신기 연결'),'',
+    tr('No matching visit data.','이 사이트에 연결된 방문 기록이 없습니다.'),live?()=>goto('visits'):showSetup);
+  else {
+    const c=v.coverage;
+    if (c.complete<c.target) add('calendar',tr('Check coverage','수집 범위 확인'),c.complete+'/'+c.target,
+      tr('Closed days, excluding today.','오늘을 제외한 마감 일수입니다.'),()=>showDays(v));
+    if (v.referral.status==='unavailable') add('sources',tr('Review referrals','유입 설정 확인'),'—',
+      tr('Referral data unavailable.','유입 장부를 조회할 수 없습니다.'),()=>goto('sources'));
+  }
+  return todo;
+}
+function reviewActions() {
+  const items=siteActions(scopeNow());
+  const list=div('todo-list');
+  for (const item of items) list.append(taskButton(item,true));
+  if (!items.length) list.append(p(tr('No pending checks for this view.','이 화면에서 추가로 확인할 항목이 없습니다.')));
+  briefDialog(tr('Decide today','오늘 할 일'),list);
+}
+function taskButton(item,full=false) {
+  const b=button(slab(item.icon),'todo-line',()=>{
+    if (full) $('setup').close();
+    item.run();
+  });
+  b.append(div('todo-text',el('strong','',item.name),full?p(item.detail):''),el('span','todo-num',item.number),ico('next',16));
+  return b;
+}
+function decideToday(scope) {
+  const tasks=siteActions(scope), first=tasks[0], score=scope.report?.score;
+  const h=div('plate-title',el('h2','',tr('Decide today','오늘 할 일')),arrowLink(tr('See all','모두 보기'),reviewActions));
+  const gauge=score && !score.unknown && first?.icon==='check'?ring(score.total-score.found,score.total,(score.total-score.found)+'/'+score.total):slab(first?.icon||'ok');
+  const titleText=first?.name || tr('No pending checks','남은 점검 항목 없음');
+  const detail=first?.detail || tr('Review the latest evidence.','최근 근거를 확인하세요.');
+  const headline=score && !score.unknown && first?.icon==='check'?tr('Signals to review','확인할 단서'):titleText;
+  const actionName=first ? first.icon==='check' && score ? tr('Review the site report','사이트 진단 결과 보기'):titleText : tr('Open site report','사이트 진단 열기');
+  const primary=div('next-task',div('task-top',gauge,div('todo-text',el('strong','',headline),p(detail))),
+    panelWith(button(actionName,'primary',first?.run||reviewSite),ico('right',17)));
+  const panel=div('plate tasks',h,primary);
+  tasks.slice(1,3).forEach(item=>panel.append(taskButton(item)));
+  if (tasks.length<2) panel.append(p(tr('Use the links below each chart for details.','차트 아래 링크에서 근거를 확인하세요.'),'task-note'));
+  return panel;
+}
+
+const shortDate=iso=>iso.slice(5).replace('-','/');
+function showDays(data) {
+  const table=el('table','day-table');
+  table.append(el('thead','',el('tr','',...[tr('Day','날짜'),tr('Requests','요청'),tr('Status','상태')]
+    .map(name=>el('th','',name)))));
+  const body=el('tbody');
+  for (const day of timelineDays(data,selectedTier)) {
+    const row=el('tr','',el('th','',day.date),el('td','',cleanNumber(day.value)),el('td','',statusName(day.state)));
+    body.append(row);
+  }
+  table.append(body);
+  briefDialog(l(selectedTier),div('pair',data.sample?sampleLabel():badge(tr('Local','로컬')),micro(data.site+' · KST')),table,
+    p(tr('An open or partial day only shows observed requests. A dash means no measurement. Only a closed day can show zero.',
+      '미마감·일부 누락일에는 관측한 요청만 표시합니다. —는 미측정이며, 마감일에만 0건으로 표시합니다.')));
+}
+function chartFrame(cls,description) {
+  const n=div(cls);
+  n.setAttribute('role','img');n.setAttribute('aria-label',description);return n;
+}
+function sceneGradient(id,start,end) {
+  return sv('defs',{},sv('linearGradient',{id,x1:'0%',y1:'0%',x2:'0%',y2:'100%'},
+    sv('stop',{offset:0,'stop-color':start}),sv('stop',{offset:1,'stop-color':end})));
+}
+function checkGroups(report) {
+  return ['identity','actions','regional','manifests','access'].map((key,i)=>{
+    const lane=report.checks.filter(c=>c.lane===key);
+    const caption=[tr('Identity','신원'),tr('Actions','행동 단서'),tr('Local','지역'),tr('AI files','AI 파일'),tr('Access','접근')][i];
+    const found=lane.filter(c=>c.status==='found').length;
+    const missing=!lane.length || lane.some(c=>c.status==='unknown');
+    return {caption,line:missing?'—':found+'/'+lane.length,
+      state:missing?'missing':lane.some(c=>c.status==='review')?'review':found<lane.length?'partial':'closed',
+      value:missing?null:found,peak:lane.length};
+  });
+}
+function activityGroups(data) {
+  const days=timelineDays(data,selectedTier);
+  const peak=Math.max(1,...days.flatMap(d=>d.value===null?[]:[d.value]));
+  return days.map(d=>({caption:shortDate(d.date),state:d.state,value:d.value,peak,
+    line:cleanNumber(d.value)+' · '+statusName(d.state)}));
+}
+// A missing value can also occur on an open or partial day. Preserve the
+// distinction even on bands without a visible date label and in forced colors.
+function arcBand({state,value,peak}) {
+  if (value===null || state==='missing') {
+    return {height:10,dash:'0.5 9',shade:'var(--soft)',flag:'var(--soft)'};
+  }
+  const warm=state==='partial' || state==='open';
+  const review=state==='review';
+  const shade=review?'var(--red)':warm?'var(--sand)':'var(--water)';
+  const flag=review?'var(--red)':warm?'var(--amber)':'var(--ocean)';
+  return {height:14+35*value/Math.max(1,peak),dash:'none',shade,flag};
+}
+// One band per day or per check category. The marks within a band are
+// repeated strokes of that single measurement, never hourly interpolation.
+function arcPlot(groups) {
+  const graph=drawing(750,307,'arc-plot');
+  graph.setAttribute('viewBox','0 -13 750 320');
+  const point=(u,depth)=>{
+    const rad=Math.PI*u;
+    return {x:+(375-(237+depth)*Math.cos(rad)).toFixed(2),y:+(272-(170+depth)*Math.sin(rad)).toFixed(2)};
+  };
+  graph.append(sceneGradient('arcWash','var(--wash)','var(--plate)'),
+    sv('path',{d:'M146 272a229 162 0 0 1 458 0Z',fill:'url(#arcWash)'}),
+    sv('path',{d:'M66 273H684',stroke:'var(--edge)','stroke-width':1.5}));
+  const bands=groups.length;
+  const lines=Math.round(70/bands);
+  const labels=bands===7?[0,2,3,4,6]:[0,1,2,3,4];
+  const tags=[];
+  for (const [i,item] of groups.entries()) {
+    const {flag,shade,height,dash}=arcBand(item);
+    const index=labels.indexOf(i);
+    const marker=Math.max(0,Math.min(lines-1,Math.round((lines-1)*[.32,.2,.5,.8,.68][index])));
+    for (let n=0;n<lines;n++) {
+      const t=(i+(n+.55)/(lines+.1))/bands;
+      const start=point(t,0), finish=point(t,height);
+      const mark=n===marker && index!==-1;
+      graph.append(sv('line',{x1:start.x,y1:start.y,x2:finish.x,y2:finish.y,stroke:mark?flag:shade,
+        'stroke-width':5.7,'stroke-linecap':'round','stroke-dasharray':dash}));
+      if (mark) {
+        const tip=point(t,height+8);
+        const side=index===2?'middle':index<2?'end':'start';
+        const x=tip.x+(side==='middle'?0:side==='end'?-12:12);
+        const y=tip.y-([1,2,3].includes(index)?(index===2?35:28):3);
+        const limit=index===0||index===4?' outer':'';
+        tags.push(sv('circle',{cx:tip.x,cy:tip.y,r:6.8,fill:flag,stroke:'var(--plate)','stroke-width':2.5}),
+          sv('text',{x,y,'text-anchor':side,class:'arc-tag'+limit},item.caption),
+          sv('text',{x,y:y+18,'text-anchor':side,class:'arc-tag secondary '+item.state+limit},item.line));
+      }
+    }
+  }
+  graph.append(...tags);
+  for (const [x,caption] of [[138,groups[0].caption],[612,groups.at(-1).caption]]) {
+    graph.append(sv('text',{x,y:296,'text-anchor':'middle',class:'arc-base'},caption));
+  }
+  return graph;
+}
+
+function activityArc(scope) {
+  const {report:r,data:v}=scope;
+  const canChart=!!v?.days?.length;
+  const activity=canChart && (briefMode==='activity' || !r);
+  const titleLine=activity?tr('Last 7 days','최근 7일'):tr('Site readiness','사이트 진단');
+  const head=div('plate-title',el('h2','',titleLine));
+  if (canChart && r) {
+    head.append(toggleGroup([['activity',tr('Activity','방문')],['checks',tr('Site check','진단')]],activity?'activity':'checks',key=>{
+      briefMode=key;refreshBriefing('.arc-card button[aria-pressed=true]');
+    },tr('Chart view','차트 보기')));
+  } else if (r || canChart) head.append(micro(activity?l(selectedTier):r.host));
+  const plate=div('plate arc-card',head);
+  if (!activity && !r) {
+    plate.append(blankSlate('check',tr('Check your first page','사이트 주소로 시작하세요'),
+      tr('Read the initial HTML or open your private visit report.','초기 HTML을 진단하거나 로컬 방문 기록을 조회하세요.'),
+      tr('Check a site','사이트 진단'),reviewSite));
+    return plate;
+  }
+  const groups=activity?activityGroups(v):checkGroups(r);
+  const tier=v?.tiers[selectedTier];
+  const amount=activity?cleanNumber(tier.total || (v.confirmed_zero?0:null)):
+    r.score.unknown?'—':r.score.found+'/'+r.score.total;
+  const name=activity?({ai_live:tr('Live AI reads','실시간 AI 읽기'),ai_training:tr('Training requests','학습 요청'),ai_index:tr('AI index requests','AI 색인 요청'),search_engine:tr('Search requests','검색 요청')})[selectedTier]:tr('Core signals','기본 단서');
+  const label=activity?tr('Daily detail','날짜별 보기'):tr('View checks','진단 결과');
+  const summary=div('arc-summary',el('strong','',amount),el('span','',name),
+    panelWith(button(label,'arc-action',activity?()=>showDays(v):reviewSite),ico('next',15)));
+  const graph=chartFrame('arc-chart',name+' · '+groups.map(d=>d.caption+' '+d.line).join(', '));
+  graph.append(arcPlot(groups));
+  plate.append(div('arc-stage',graph,summary));
+  return plate;
+}
+
+function blankSlate(icon,titleText,detail,caption,fn) {
+  return div('blank-slate',slab(icon),el('strong','',titleText),p(detail),arrowLink(caption,fn));
+}
+function cardTitle(name,detail,tag) {
+  return div('card-title',div('plate-title',el('h2','',name),tag||''),p(detail));
+}
+function unconnected(v) {
+  const inspect=live && !visits;
+  return blankSlate('visits',tr('No linked data','연결된 기록 없음'),
+    v?tr('No requests to chart.','그래프로 표시할 요청이 없습니다.'):tr('Connect this site to see activity.','이 사이트를 연결하면 방문이 표시됩니다.'),
+    inspect?tr('Read report','기록 조회'):tr('Set up','설치 안내'),inspect?()=>goto('visits'):showSetup);
+}
+
+function policyPaths(report) {
+  const rules=report?.policy.rules;
+  if (!rules?.length) return [];
+  return initial.catalog.filter(b=>b.tier==='ai_index').map(bot=>{
+    const rule=rules.find(x=>x.name===bot.name);
+    return {name:bot.name.replace(/^Google-CloudVertexBot$/,'CloudVertex'),state:rule?.access||'unknown'};
+  });
+}
+const sourceName=src=>({chatgpt:'ChatGPT',perplexity:'Perplexity',claude:'Claude',gemini:'Gemini',llms:'llms.txt',poppy:'Poppy',none:'—'}[src]||src);
+function referralPaths(v) {
+  const rows=v?.referral?.rows||[];
+  // A referral can carry multiple marks. Only the mutually exclusive plain
+  // referrer rows are shown here. The detailed ledger shows mixed kinds too.
+  return rows.filter(x=>x.kind==='referrer').sort((a,b)=>b.n-a.n).slice(0,6).map(x=>({
+    name:sourceName(x.source),state:'referrer',count:x.n,
+  }));
+}
+
+function flowPlot(rows,referrals) {
+  const keyNames={allowed:tr('Allow','허용'),blocked:tr('Block','차단'),mixed:tr('Mixed','혼합'),unknown:tr('Unknown','미확인'),referrer:tr('Header','헤더')};
+  const distinct=Array.from(new Set(rows.map(row=>row.state)));
+  const graph=drawing(344,170,'flow-plot');
+  const center=218;
+  const lane=key=>85+(distinct.indexOf(key)-(distinct.length-1)/2)*57;
+  const peak=Math.max(1,...rows.map(q=>q.count||1));
+  for (const [i,row] of rows.entries()) {
+    const y=85+(i-(rows.length-1)/2)*(rows.length>4?27:40);
+    const shade=row.state==='blocked'?'var(--red)':['var(--water)','var(--ocean)','var(--tide)'][i%3];
+    graph.append(sv('path',{d:`M99 ${y} C150 ${y} 169 ${lane(row.state)} ${center} ${lane(row.state)}`,fill:'none',stroke:shade,'stroke-opacity':.87,
+      'stroke-width':referrals?4+10*row.count/peak:7,'stroke-linecap':'round'}),
+      sv('rect',{x:0,y:y-10,width:108,height:20,rx:10,fill:row.state==='blocked'?'var(--pink)':'var(--mist-bg)'}),
+      sv('text',{x:54,y:y+4,'text-anchor':'middle',class:'flow-name '+row.state},row.name.replace(/-SearchBot$/,' Search')+(referrals?'  '+row.count:'')));
+  }
+  for (const key of distinct) {
+    const y=lane(key);
+    const count=rows.filter(x=>x.state===key).length;
+    const ink=key==='blocked'?'var(--red)':['unknown','mixed'].includes(key)?'var(--warn)':'var(--ocean)';
+    const symbol=referrals?bIcons.right:key==='blocked'?bIcons.close:['unknown','mixed'].includes(key)?bIcons.help:bIcons.ok;
+    graph.append(sv('path',{d:'M218 '+y+'h51',class:'connector',fill:'none','stroke-dasharray':'3 4'}),
+      sv('circle',{cx:270,cy:y,r:4.4,fill:'var(--plate)',stroke:ink,'stroke-width':1.8}),
+      sv('text',{x:281,y:y+4,class:'flow-tag '+key},keyNames[key]+(referrals?'':' '+count)),
+      sv('circle',{cx:center,cy:y,r:26,fill:ink,'fill-opacity':.10}),
+      sv('circle',{cx:center,cy:y,r:18,fill:ink,stroke:'var(--paper)','stroke-width':3}),
+      sv('path',{d:symbol,transform:'translate(206 '+(y-12)+')',stroke:'#fff','stroke-width':2.2,
+        'stroke-linecap':'round','stroke-linejoin':'round',fill:'none'}));
+  }
+  const wrap=chartFrame('flow-frame',rows.map(x=>x.name+' '+keyNames[x.state]+(referrals?' '+x.count:'')).join(', '));
+  wrap.append(graph);return wrap;
+}
+function flowCard(scope) {
+  const {report:r,data:v}=scope;
+  const ref=!!v && (flowMode==='referrals' || !r);
+  const paths=ref?referralPaths(v):policyPaths(r);
+  const h=cardTitle(ref?tr('Referral paths','추천 경로'):tr('Crawler access','크롤러 접근'),
+    ref?tr('Referrer only · ','출처 헤더 단독 · ')+(v?.referral.day||'—'):tr('AI index bots · robots.txt','AI 색인 봇 · robots.txt'),
+    r && v?button(panelWith(el('span','',ref?tr('Referrals','유입'):tr('Policy','정책')),ico('next',14)),'swap',()=>{
+      flowMode=ref?'policy':'referrals';refreshBriefing('.swap');
+    }):'');
+  const swap=h.querySelector('.swap');
+  if (swap) swap.setAttribute('aria-label',ref?tr('Referrals · Show policy','유입 · 정책으로 전환'):tr('Policy · Show referrals','정책 · 유입으로 전환'));
+  const card=div('plate bento flow-card',h);
+  const action=ref?()=>goto('sources'):r?()=>openPolicy(selected):reviewSite;
+  const caption=ref?tr('Inspect referrals','유입 근거 보기'):r?tr('Review policy','정책 검토하기'):tr('Run a check','사이트 진단');
+  if (!paths.length) card.append(blankSlate(ref?'sources':'policy',ref?tr('No referrer-only rows','출처 헤더 단독 기록 없음'):tr('Rules unmeasured','규칙 미측정'),
+    ref?tr('Check the ledger for other marks or missing data.','전체 장부에서 다른 표식과 수집 상태를 확인하세요.'):tr('Check this page before choosing rules.','페이지를 진단해 규칙을 확인하세요.'),caption,action));
+  else card.append(flowPlot(paths,ref),arrowLink(caption,action));
+  return card;
+}
+
+
+function percentPlot(share) {
+  // Nearest 100 hex-grid points to the centre. One dot per percentage point,
+  // never one per visitor. Sort the unmatched remainder into the centre.
+  const grid=[];
+  for (let y=-6;y<=6;y++) for (let x=-6;x<=6;x++) {
+    const dx=x+(Math.abs(y)%2)/2,dy=y*Math.sqrt(3)/2;
+    grid.push({dx,dy,d:Math.hypot(dx,dy)});
+  }
+  grid.sort((a,b)=>a.d-b.d);
+  const chart=drawing(180,169,'dot-plot');
+  grid.slice(0,100).forEach(({dx,dy,d},i)=>{
+    const verified=i>=100-share.dots;
+    chart.append(sv('circle',{cx:90+14.6*dx,cy:84.5+14.6*dy,r:verified?3.6:3.95,
+      fill:verified?'var(--water)':'var(--amber)','fill-opacity':verified ? .90-.088*d : .95-.055*d}));
+  });
+  return chart;
+}
+function matchCard(v) {
+  const tier=v?.tiers[selectedTier], share=checkedShare(tier);
+  const card=div('plate bento match-card',cardTitle(tr('Network match','공식 대역 일치'),l(selectedTier),
+    el('span','stamp',tr('IP check','IP 확인'))));
+  if (!share) {
+    card.append(v?blankSlate('policy',tier?.total===0 && v.confirmed_zero?tr('Closed with zero','마감 0건'):tr('No measured ratio','비율 미측정'),
+      tier?.total?tr('No network checks were available.','대역 검증 결과가 없습니다.'):tr('A match rate needs observed requests.','관측한 요청이 있어야 비율을 계산합니다.'),tr('Inspect visits','방문 보기'),()=>goto('visits')):unconnected(v));
+    return card;
+  }
+  const ratio=cleanNumber(share.verified)+' / '+cleanNumber(share.total);
+  const result=div('match-copy',el('strong','',share.percent),el('b','',ratio),p(tr('in official ranges','공식 대역 내 요청')));
+  result.append(div('dot-key',el('i',''),el('span','',tr(cleanNumber(share.total-share.verified)+' others','기타 '+cleanNumber(share.total-share.verified)+'건'))));
+  const graph=chartFrame('dot-frame',l(selectedTier)+' · '+ratio+' '+tr('in official ranges','공식 대역 일치')+' · '+share.percent);
+  graph.append(percentPlot(share),result);
+  card.append(graph,arrowLink(tr('Inspect identities','신원 근거 보기'),()=>goto('visits')));
+  return card;
+}
+function changeTier(key,focusTarget) {
+  selectedTier=key;briefMode='activity';refreshBriefing(focusTarget);
+}
+function volumeCard(v) {
+  const days=timelineDays(v,selectedTier);
+  const select=el('select','purpose-select');
+  select.setAttribute('aria-label',tr('Purpose for briefing charts','브리핑 차트 목적'));
+  for (const key of tierKeys) {
+    const opt=el('option','',l(key));opt.value=key;opt.selected=key===selectedTier;
+    select.append(opt);
+  }
+  select.addEventListener('change',()=>changeTier(select.value,'.purpose-select'));
+  const card=div('plate bento daily-card',cardTitle(tr('Daily requests','일별 요청'),v?tr('Observed · KST','관측값 · 한국 시간'):tr('By purpose','목적별'),days.length?select:''));
+  if (!days.length) {card.append(unconnected(v));return card;}
+  const active=days.at(-1), max=Math.max(1,...days.map(x=>x.value||0));
+  const readout=div('readout');
+  const bars=div('capsule-bars');
+  const describe=day=>shortDate(day.date)+' · '+statusName(day.state)+' · '+cleanNumber(day.value);
+  const note=day=>{readout.textContent=describe(day);};
+  note(active);
+  for (const day of days) {
+    const h=day.value?Math.max(1.5,day.value/max*103):0;
+    const ink=day.state==='closed'?'Ink':'Warm';
+    const svg=drawing(28,110,'cap-svg');
+    if (day===days[0]) svg.append(sceneGradient('capInk','var(--water)','var(--ocean)'),sceneGradient('capWarm','var(--sand)','var(--amber)'));
+    svg.append(sv('rect',{x:4,y:2,width:20,height:106,rx:10,class:'base-cap '+day.state}));
+    if (h) svg.append(sv('rect',{x:4,y:108-h,width:20,height:h,rx:Math.min(10,h/2),fill:'url(#cap'+ink+')'}));
+    else svg.append(sv('text',{x:14,y:99,'text-anchor':'middle',class:'cap-void'},day.value===null?'—':'0'));
+    const bar=button(svg,'cap',()=>showDays(v));
+    bar.append(el('span','',day.date.slice(-2)));bar.setAttribute('aria-label',describe(day));
+    bar.addEventListener('focus',()=>note(day));bar.addEventListener('mouseenter',()=>note(day));
+    bar.addEventListener('blur',()=>note(active));bar.addEventListener('mouseleave',()=>note(active));
+    bars.append(bar);
+  }
+  card.append(div('capsule-frame',readout,bars),arrowLink(tr('Review all days','전체 날짜 확인'),()=>showDays(v)));
+  return card;
+}
+
+function kpi(scope,key) {
+  const tier=scope.data?.tiers[key];
+  const n=cleanNumber(tier?.total || (scope.data?.confirmed_zero?0:null));
+  const hint=tier?.total?checkedShare(tier)?cleanNumber(tier.verified_bot)+tr(' matched','건 일치'):tr('No checks','미검증'):
+    tier?tr('No claims','관측 없음'):tr('Not linked','미연결');
+  const contents=div('stat-copy',el('span','',l(key)),el('strong','',n+tr(tier?.total===1?' request':' requests','건')));
+  if (!tier) return div('plate stat',slab(key),contents,el('span','stat-aside',hint));
+  const node=button(slab(key),'plate stat',()=>changeTier(key,'[data-stat='+key+']'));
+  node.dataset.stat=key;node.setAttribute('aria-pressed',String(selectedTier===key && briefMode==='activity'));
+  node.append(contents,el('span','stat-aside',hint));return node;
+}
+
+function renderBriefing() {
+  const scope=scopeNow();
+  const board=div('board',activityArc(scope),decideToday(scope),flowCard(scope),matchCard(scope.data),volumeCard(scope.data),
+    ...tierKeys.slice(0,3).map(key=>kpi(scope,key)));
+  $('briefing').replaceChildren(board);
+}
+function refreshBriefing(target) {
+  renderBriefing();
+  if (target) $('briefing').querySelector(target)?.focus({preventScroll:true});
+}
+
+function updateChrome() {
+  const key=route();
+  const scope=scopeNow();
+  const v=key==='visits' && live?visits:scope.data;
+  const paired=['visits','sources'].includes(key)?null:
+    key==='policy' && scope.report && !connectedPolicy?reports[policySite]:scope.report;
+  const isSample=key==='visits' || key==='sources'?!!v?.sample:scope.demo;
+  const tasks=siteActions(scope);
+  const caption=key==='briefing'?tr('Morning briefing','오늘의 브리핑'):'AI Bot Logger';
+  const date=v?.window.end?new Intl.DateTimeFormat(lang==='ko'?'ko-KR':'en-GB',{weekday:'long',day:'numeric',month:'long',year:'numeric',timeZone:'UTC'})
+    .format(new Date(v.window.end+'T00:00:00Z')):'';
+  const state=isSample?sampleLabel():badge(v?tr('Local data','로컬 기록'):paired?tr('HTTP check','HTTP 진단'):tr('Not linked','미연결'),v?'active':'');
+  const subline=[date,paired?.host||v?.site].filter(Boolean).join(' · ');
+  const titleNode=el(key==='briefing'?'h1':'strong','mast-title',caption);
+  $('context').replaceChildren(div('title-line',titleNode,state),subline?p(subline):'');
+  $('alerts').replaceChildren(ico('bell'),tasks.length?el('span','alert-count',String(tasks.length)):'');
+  $('alerts').setAttribute('aria-label',tr('Briefing actions','브리핑 할 일')+' · '+tasks.length);
+  $('coverage').replaceChildren(v?ring(v.coverage.complete,v.coverage.target,v.coverage.complete+'/'+v.coverage.target,true):ico('calendar'),
+    el('span','',v?tr('Closed days','마감 일수'):tr('Connect','연결')));
+  $('coverage').setAttribute('aria-label',v?tr('Closed days','마감 일수')+' '+v.coverage.complete+'/'+v.coverage.target+(v.sample?tr(' · sample',' · 예시'):''):tr('Connect','연결'));
+  $('coverage').onclick=v?()=>showDays(v):live?()=>goto('visits'):showSetup;
+}
+function configureNavigation() {
+  const names={briefing:tr('Home','홈'),check:tr('Site check','진단'),visits:tr('Visits','방문'),sources:tr('Referrals','추천 유입'),policy:tr('Policy','봇 정책')};
+  for (const a of $('nav').children) a.replaceChildren(ico(a.dataset.tab,23),el('span','',names[a.dataset.tab]));
+  $('guide').replaceChildren(ico('help',22),el('span','',tr('Help','도움말')));
+  $('install').replaceChildren(ico('install',22),el('span','',tr('Set up','설치 안내')));
+  for (const id of ['install','guide']) $(id).setAttribute('aria-label',$(id).textContent);
+  $('quick').replaceChildren(ico('search',19),el('span','',tr('Check a site','사이트 진단')));
+  $('lang').replaceChildren(ico('globe',18),el('span','',tr('한국어','English')));
+  $('lang').lang=tr('ko','en');
+}
+function showHelp() {
+  briefDialog(tr('Reading the briefing','브리핑 읽는 법'),
+    el('h3','',tr('Activity','방문')),
+    p(tr('Each band covers a day in Korea time. Longer marks mean more observed requests for the selected purpose. Select a purpose below the charts or open the daily table.',
+      '아크 한 구간은 한국 시간 하루입니다. 긴 눈금은 선택한 목적의 요청이 많았다는 뜻입니다. 아래에서 목적을 바꾸거나 일별 표를 열어 보세요.')),
+    p(tr('Amber bars show open or partial days. A dash is unmeasured. IP matches are a share of observed claims, not proof of a citation.',
+      '주황색 막대는 미마감·일부 누락일입니다. —는 미측정입니다. 대역 일치는 관측한 요청 중 공식 IP의 비중이며 인용 여부는 알 수 없습니다.')),
+    el('h3','',tr('Site check','사이트 진단')),
+    p(tr('The inner number counts eight core checks. The arc groups all checks, including optional ones. A rule describes the inspected path only. It does not enforce access.',
+      '중앙은 기본 8개 항목, 아크는 선택 항목을 포함한 진단 묶음입니다. 정책은 해당 경로의 규칙이며 접근을 강제하지 않습니다.')),
+    el('h3','',tr('Evidence','근거')),
+    p(tr('Sample data is fictional. Visits cover the site. Referral marks cover the latest day only. Unmarked Direct traffic remains unidentified.',
+      '예시는 가상의 데이터입니다. 방문은 사이트 단위이며 추천 유입은 마지막 하루만 표시합니다. 표식 없는 직접 유입은 미식별입니다.')),
+    button(tr('Set up locally','설치 안내'),'primary',()=>{$('setup').close();showSetup();}));
+}
+function renderSources() {
+  const v=scopeNow().data;
+  const lead=heading(tr('Referral evidence','추천 유입 근거'),tr('Inspect link, referrer and campaign marks independently. Unmarked Direct stays unidentified.',
+    '공유 링크, 출처 헤더, 캠페인 표식을 구분합니다. 표식 없는 직접 유입은 미식별입니다.'));
+  const root=$('sources');
+  root.replaceChildren(lead);
+  if (!v) {root.append(box(unconnected(null)));return;}
+  const rows=referralPaths(v);
+  const sidebar=div('stack');
+  if (rows.length) sidebar.append(box(el('h2','',tr('Referrer-only requests','출처 헤더 단독 요청')),p(v.referral.day+' · KST · '+v.site),flowPlot(rows,true)));
+  sidebar.append(box(el('h2','',tr('How to read these marks','표식을 읽는 법')),
+    p(tr('An offered link may be opened, copied or ignored. A request may be automated. Campaign labels can be supplied by anyone.',
+      '발급한 링크는 열리거나 복사되거나 사용되지 않을 수 있습니다. 자동화된 요청도 포함될 수 있고 캠페인 표식은 누구나 붙일 수 있습니다.')),
+    arrowLink(tr('Open visit report','방문 기록 보기'),()=>goto('visits'))));
+  const ledger=referralLedger(v,'h2');
+  root.append(div('layout',ledger,sidebar));
+}
+// SPDX-License-Identifier: MIT
+// Inlined by scripts/studio/page.mjs with shared labels, policy and sample data.
+
+
+
+const $=id=>document.getElementById(id);
+const offline=initial.mode==='offline';
+const live=initial.mode==='live';
+let lang=navigator.language?.startsWith('ko')?'ko':'en';
+const tr=(en,ko)=>lang==='ko'?ko:en;
+const text=(id,value)=>{$(id).textContent=value;};
+const l=key=>label(key,lang);
+const nameOf=key=>title(key,lang);
+const el=(tag,cls='',...children)=>{
+  const node=document.createElement(tag);
+  if (cls) node.className=cls;
+  node.append(...children);
+  return node;
+};
+const div=(cls,...children)=>el('div',cls,...children);
+const p=(line,cls='')=>el('p',cls,line);
+const badge=(line,cls='')=>el('span','badge '+cls,line);
+const micro=line=>el('span','micro',line);
+const button=(line,cls,fn)=>{
+  const b=el('button',cls,line);
+  b.type='button'; b.addEventListener('click',fn); return b;
+};
+const box=(...children)=>div('panel padded',...children);
+const heading=(line,description)=>div('heading',el('h1','',line),p(description));
+const section=(line,...children)=>box(el('h2','minor',line),...children);
+const codeBlock=value=>{
+  const node=el('pre','',value);
+  node.tabIndex=0;
+  return node;
+};
+let timer;
+function copyButton(value,caption=tr('Copy','복사')) {
+  const b=button(caption,'',async ()=>{
+    try {
+      await navigator.clipboard.writeText(typeof value==='function'?value():value);
+      b.textContent=tr('Copied','복사됨');
+      setTimeout(()=>{b.textContent=caption;},1800);
+    } catch {
+      const msg=tr('Select the text and copy it manually.','본문을 선택해 직접 복사하세요.');
+      b.textContent=msg;
+      clearTimeout(timer);timer=setTimeout(()=>{b.textContent=caption;},4500);
+    }
+  });
+  return b;
+}
+function toggleGroup(items,selected,choose,desc) {
+  const group=div('tabs');
+  group.setAttribute('role','group');group.setAttribute('aria-label',desc);
+  items.forEach(([key,name])=>{
+    const b=button(name,'',()=>{
+      for (const peer of group.children) peer.setAttribute('aria-pressed',String(b===peer));
+      choose(key);
+    });
+    b.setAttribute('aria-pressed',String(key===selected));
+    group.append(b);
+  });
+  return group;
+}
+const sampleLabel=()=>badge(tr('Sample','예시'),'sample');
+let reports=initial.reports, sample=true, selected=0, visits=initial.visits;
+let busy=false, generation=0;
+let choices={}, existing='', policySite=0;
+let connectedPolicy=false;
+function resetPolicy() { choices={};existing='';policySite=0;connectedPolicy=false; }
+const route=()=>['#check','#policy','#visits','#sources'].includes(location.hash)?location.hash.slice(1):'briefing';
+let focusOnRoute=null;
+function goto(key,focusId) {
+  focusOnRoute=focusId ? {key,focusId}:null;
+  if (location.hash==='#'+key) renderPage(true);
+  else location.hash=key;
+}
+function renderHeader() {
+  document.documentElement.lang=lang;
+  text('skip',tr('Skip to content','본문으로 이동'));
+  text('version',initial.version);
+  configureNavigation();
+  text('privacy',tr('No third-party analytics · Times in KST','외부 분석 도구 없음 · 한국 시간 기준'));
+  $('nav').setAttribute('aria-label',tr('Workspace','도구'));
+  text('prompt',tr('What can AI read on your site?','AI가 내 사이트에서 무엇을 읽을까요?'));
+  text('subtitle',offline?tr('Offline demo. Prepare a local command or explore the sample. No URLs are sent.','오프라인 데모입니다. 주소를 전송하지 않고 진단 명령을 만들거나 예시를 살펴보세요.'):
+    tr('Check the initial HTML and three public files. No tracking code or page scripts.','수집기 설치 없이 초기 HTML과 공개 파일 3개를 확인합니다. 대상 페이지의 스크립트는 실행하지 않습니다.'));
+  $('url').setAttribute('aria-label',tr('Public HTTPS page','공개 HTTPS 페이지'));
+  $('url2').setAttribute('aria-label',tr('Comparison page','비교할 페이지'));
+  $('url').placeholder='https://example.com';
+  text('compare',$('other').hidden?tr('+ Compare another page','+ 다른 페이지 비교'):tr('Remove comparison','비교 해제'));
+  text('loadSample',tr('Explore sample','예시 보기'));
+  text('run',offline?tr('Get command','명령 만들기'):busy?tr('Checking…','진단 중…'):tr('Run check','진단 시작'));
+}
+function showSetup() {
+  const dialog=$('setup');
+  const title=el('h2','',tr('Start on your machine','내 컴퓨터에서 시작하기'));title.id='setupTitle';
+  const close=button(tr('Close','닫기'),'quiet',()=>dialog.close());
+  const body=div('');
+  function codeFor(key) {
+    const node=key==='node';
+    const block=node?'node scripts/serve.mjs':'docker build -t bot-logger .\ndocker run --rm -p 127.0.0.1:8787:8787 bot-logger';
+    body.replaceChildren(p(node?tr('Open the extracted project folder with Node.js 24. No npm install.','압축을 푼 프로젝트 폴더에서 Node.js 24로 실행하세요. npm 설치는 필요 없습니다.'):
+      tr('Use the project root. Publish only to the loopback interface.','프로젝트 루트에서 실행하고 로컬 주소로만 연결하세요.')),
+      codeBlock(block),div('actions',copyButton(block)),p(tr('Open http://127.0.0.1:8787. Visits are samples until you connect a collector.','http://127.0.0.1:8787 에서 확인하세요. 수집기를 연결하기 전에는 방문 기록이 예시입니다.')));
+    const liveCmd=node?'node scripts/serve.mjs init https://site.example/ai\nnode scripts/serve.mjs --live':
+      'docker run --rm -v logger-data:/data bot-logger init https://site.example/ai\ndocker run --name logger --rm -v logger-data:/data -p 127.0.0.1:8787:8787 bot-logger --live';
+    body.append(el('h3','',tr('Connect a real site','실측으로 전환')),p(tr('Stop the sample server. Replace the example URL with your own public landing. Keep the generated .bot-logger folder private.','예시 서버를 멈추고 주소를 공개 안내 페이지로 바꾸세요. 생성되는 .bot-logger 폴더는 비공개로 유지하세요.')),
+      codeBlock(liveCmd),p(tr('In another terminal, test the receiver. This does not record a visit.','다른 터미널에서 수신기를 확인하세요. 이 명령은 방문을 기록하지 않습니다.')),
+      codeBlock((node?'':'docker exec logger ')+'node scripts/serve.mjs verify'),
+      p(tr('Connect the response handler in templates/node/README.md to start collecting.','templates/node/README.md에 따라 사이트 응답을 연동해야 실제 기록이 생깁니다.')),
+      p(tr('Referral tracking is a separate opt-in. Enable only on public pages with consent.','추천 유입은 별도 선택 기능입니다. 동의받은 공개 페이지에서만 켜세요.')));
+  }
+  dialog.replaceChildren(div('spread',title,close),toggleGroup([['node','Node.js'],['docker','Docker']],'node',codeFor,tr('Runtime','실행 환경')),body);
+  codeFor('node');dialog.showModal();
+}
+
+function scoreBlock(r,i) {
+  const score=r.score;
+  const segments=div('segments');segments.setAttribute('aria-hidden','true');
+  for (let j=0;j<score.total;j++) segments.append(el('i',j<score.found?'yes':j<score.found+score.unknown?'unmeasured':''));
+  const prefix=reports.length===2?(i?tr('After','비교'):tr('Before','기존')):tr('Checked','진단 대상');
+  const amount=div('amount',score.unknown?'—':String(score.found),el('small','','/ '+score.total));
+  const src=div('sources');
+  for (const [key,rsc] of Object.entries(r.resources)) {
+    const part=el('span','',key==='html'?'HTML':key,' ',el('b','',rsc.status?String(rsc.status):'—'));
+    if (rsc.reason) part.append(' ',l(rsc.reason));
+    src.append(part);
+  }
+  return div('score',div('spread',micro(prefix),el('span','domain',r.host+(r.path==='/'?'':r.path))),
+    div('spread',amount,micro(score.unknown?l('unknown'):tr('Core checks','기본 항목'))),segments,src);
+}
+function openPolicy(i) {
+  if (policySite!==i || connectedPolicy) resetPolicy();
+  policySite=i;goto('policy');
+}
+function fixes() {
+  const panel=div('panel padded');
+  const area=div('');
+  function show(i) {
+    selected=i;updateChrome();
+    const r=reports[i];
+    area.replaceChildren();
+    const issues=r.checks.filter(c=>c.core && c.status!=='found');
+    if (issues.some(c=>c.status==='unknown')) {
+      area.append(p(tr('The page could not be measured. Check access and the response status before editing content.','페이지를 측정하지 못했습니다. 콘텐츠를 고치기 전에 접근과 응답 상태를 확인하세요.'),'issue'));
+    } else if (!issues.length) {
+      area.append(p(tr('All eight core signals were present. Check crawler permissions and monitor real requests next.','기본 단서 8개가 모두 보입니다. 다음은 접근 규칙과 실제 요청을 확인하세요.')));
+    } else {
+      issues.slice(0,3).forEach((c,n)=>area.append(div('fix',el('span','dot',String(n+1)),div('',el('strong','',nameOf(c.key)),p(actionFor(c,lang))))));
+    }
+    const blocked=r.policy.rules?.filter(b=>b.access!=='allowed');
+    if (blocked?.length) area.append(p(tr('Restricted by robots.txt','robots.txt 접근 제한')+' · '+blocked.map(b=>b.name).join(', '),'issue'));
+    area.append(button(tr('Check crawler rules','크롤러 접근 규칙 보기'),'link',()=>openPolicy(i)));
+    const draftSlot=div('');
+    const change=key=>{
+      const draft=r.drafts[key];
+      draftSlot.replaceChildren(codeBlock(draft),div('actions',copyButton(draft,tr('Copy draft','초안 복사'))));
+    };
+    const files=el('details','existing',el('summary','',tr('Review file drafts','파일 초안 검토')),
+      p(tr('Replace placeholders. Check every statement and existing file before publishing.','자리표시자를 바꾸고 사실관계와 기존 파일을 확인한 뒤 게시하세요.')),
+      toggleGroup([['llms','llms.txt'],['poppy','poppy.json']],'llms',change,tr('Draft','초안')),draftSlot);
+    change('llms');
+    area.append(files);
+  }
+  panel.append(el('h3','',tr('What to check first','먼저 살펴볼 항목')));
+  if (reports.length>1) panel.append(toggleGroup(reports.map((r,i)=>[i,r.host+(reports[0].host===reports[1].host?r.path:'')]),selected,show,tr('Choose a site','사이트 선택')));
+  else panel.append(p(reports[0].host,'micro'));
+  show(selected);
+  return div('stack',panelWith(panel,area),div('callout',el('h3','',tr('See who actually visits','실제로 찾아온 봇 보기')),
+    p(tr('A readable page is only a starting point. Inspect bot requests and referral marks separately.','진단과 실제 방문은 다릅니다. 봇 요청과 추천 유입 근거를 따로 확인하세요.')),
+    button(live?tr('View visits','방문 기록 보기'):scopeNow().data?tr('Explore sample visits','예시 방문 기록 보기'):tr('Set up locally','설치 안내'),'primary',live || scopeNow().data?()=>goto('visits'):showSetup)));
+}
+function panelWith(node,...children) {node.append(...children);return node;}
+function renderReport() {
+  const root=$('report');
+  const intro=div('pair',el('h2','',reports.length===2?tr('Page comparison','페이지 비교'):tr('Site report','진단 결과')),
+    sample?sampleLabel():badge(tr('HTTP check','HTTP 진단'),'active'));
+  const note=tr('Static evidence only. No prediction of citations or traffic.','정적 단서로 인용 여부나 유입량을 예측하지 않습니다.');
+  const matrix=div('matrix');
+  const single=reports.length===1?' single':'';
+  let lane;
+  for (const item of reports[0].checks) {
+    if (lane!==item.lane) {
+      lane=item.lane;
+      matrix.append(div('matrixRow lane'+single,el('span','',nameOf(lane)),...reports.map((_,i)=>micro(single?tr('Result','결과'):i?tr('After','비교'):tr('Before','기존')))));
+    }
+    const row=el('summary','matrixRow'+single,el('span','rowTitle',nameOf(item.key)+(item.core?' *':'')));
+    for (const r of reports) {
+      const c=r.checks.find(x=>x.key===item.key);
+      const b=badge(l(c.evidence),c.status);
+      b.setAttribute('aria-label',l(c.status)+' · '+l(c.evidence));
+      row.append(b);
+    }
+    const unavailable=reports.every(r=>r.checks.find(c=>c.key===item.key)?.status==='unknown');
+    matrix.append(el('details','',row,p(unavailable?actionFor(item,lang):actionFor({...item,status:'review'},lang))));
+  }
+  const summary=div('panel',div('scores',...reports.map(scoreBlock)),matrix,p(tr(
+    '* Eight core checks for service businesses. Other checks depend on your market. Name checks compare declarations on the page, not a global directory.',
+    '* 서비스업 기준 기본 8항목입니다. 나머지는 업종과 지역에 맞춰 보세요. 유사명 검사는 사이트 표기만 대조하며 외부 업체를 검색하지 않습니다.'),'padNote'));
+  root.replaceChildren(div('spread reportTitle',intro,p(note,'micro')),div('layout',summary,fixes()));
+}
+
+async function runCheck(event) {
+  event.preventDefault();
+  if (busy) return;
+  const urls=[$('url').value.trim()];
+  if (!$('other').hidden) urls.push($('url2').value.trim());
+  if (urls.some(raw=>/[\x00-\x20\x7f\\?#@]/.test(raw))) {
+    text('notice',l('invalid_address'));return;
+  }
+  if (offline) {
+    const command=localCommand(urls,lang);
+    if (!command) {
+      text('notice',tr('Use a public HTTPS domain and a simple path. No credentials, ports, parameters or fragments.',
+        '공개 HTTPS 도메인과 단순 경로를 사용하세요. 계정 정보·포트·쿼리·해시는 제외해 주세요.'));
+      return;
+    }
+    text('notice','');
+    briefDialog(tr('Run locally','로컬에서 실행'),p(tr('From the project folder with Node.js 24. This demo only prepares the command.',
+      '프로젝트 폴더에서 Node.js 24로 실행하세요. 이 데모는 명령만 준비합니다.')),codeBlock(command),copyButton(command),
+      button(tr('Setup guide','설치 안내'),'link',()=>{$('setup').close();showSetup();}));
+    return;
+  }
+  const token=++generation;
+  busy=true;$('check').setAttribute('aria-busy','true');$('run').disabled=true;
+  $('report').hidden=true;$('report').replaceChildren();explicitDemo=false;
+  // Clear previous site decisions even when this run fails.
+  reports=initial.reports;sample=true;selected=0;resetPolicy();
+  text('notice',tr('Reading public responses…','공개 응답을 읽고 있습니다…'));
+  renderHeader();updateChrome();
+  try {
+    const response=await fetch('/api/diagnose',{method:'POST',credentials:'omit',referrerPolicy:'no-referrer',
+      headers:{'content-type':'application/json','x-diagnosis':'1'},body:JSON.stringify({urls}),signal:AbortSignal.timeout(11500)});
+    const result=await response.json();
+    if (generation!==token) return;
+    if (!response.ok) {
+      text('notice',response.status===429?tr('Busy. Try again in a minute.','잠시 후 다시 시도하세요.'):l(result.error));
+      return;
+    }
+    reports=result.reports;sample=false;selected=0;resetPolicy();
+    text('notice','');renderReport();$('report').hidden=false;
+    renderPage();
+    if (route()==='check') $('report').focus();
+  } catch {
+    if (generation===token) text('notice',tr('No report received. Check the server and retry.','보고서를 받지 못했습니다. 서버를 확인한 뒤 다시 시도하세요.'));
+  } finally {
+    busy=false;$('check').removeAttribute('aria-busy');$('run').disabled=false;renderHeader();
+  }
+}
+function renderVisits() {
+  const root=$('visits');
+  const head=heading(tr('What reached the site?','사이트에 어떤 요청이 도착했나요?'),
+    tr('Compare crawler claims with network checks. Referral evidence is stored separately.','봇이 밝힌 이름과 공식 대역 확인 결과를 대조하세요. 추천 유입 근거는 따로 저장합니다.'));
+  root.replaceChildren(head);
+  if (!live && !scopeNow().data) {
+    root.append(box(unconnected(null)));return;
+  }
+  if (!visits) {
+    const token=el('input');token.type='password';token.required=true;token.autocomplete='off';token.spellcheck=false;
+    const submit=el('button','primary',tr('Read report','기록 조회'));
+    const msg=p('','notice');msg.setAttribute('role','status');
+    const form=el('form','login panel padded',el('h2','',tr('Private local report','비공개 로컬 보고서')),
+      p(tr('Use READ_API_TOKEN from your local configuration. Cleared after each request.','로컬 설정의 READ_API_TOKEN을 사용하세요. 요청 후 입력값은 삭제됩니다.')),
+      el('label','',tr('Read token','조회 토큰'),token),submit,msg);
+    form.addEventListener('submit',async e=>{
+      e.preventDefault();const secret=token.value;token.value='';submit.disabled=true;
+      try {
+        const r=await fetch('/api/overview',{cache:'no-store',credentials:'omit',redirect:'error',
+          headers:{authorization:'Bearer '+secret},signal:AbortSignal.timeout(6500)});
+        if (!r.ok) throw Error();
+        const data=await r.json();
+        if (data.sample!==false || !data.tiers) throw Error();
+        visits=data;resetPolicy();
+        if (sample) {$('report').hidden=true;explicitDemo=false;$('report').replaceChildren();}
+        renderPage();
+      } catch {msg.textContent=tr('Unable to read. Check the token and the receiver.','조회할 수 없습니다. 토큰과 수신기를 확인하세요.');}
+      finally {submit.disabled=false;}
+    });
+    root.append(form);return;
+  }
+  const v=visits;
+  const header=div('pair',v.sample?sampleLabel():badge(tr('Local data','로컬 기록'),'active'),
+    el('strong','',v.site),micro(v.window.start+' – '+v.window.end+' · KST'));
+  if (!v.sample) header.append(button(tr('Clear report','조회 내용 지우기'),'quiet',()=>{visits=null;resetPolicy();renderPage();}));
+  const byBot=div('botlist');
+  const grid=div('purposeGrid');
+  let claims=0;
+  for (const id of ['ai_live','ai_index','ai_training','search_engine']) {
+    const tier=v.tiers[id];
+    const entries=Object.entries(tier.by_bot_status);
+    if (entries.length) claims++;
+    const meter=el('progress','verifiedShare');
+    meter.setAttribute('aria-label',tr('Share in official range','공식 대역 일치 비중')+' · '+l(id));
+    meter.max=tier.total||1;
+    meter.value=tier.verified_bot;
+    meter.hidden=!tier.total;
+    grid.append(div('metric',el('h2','',l(id)),div('amount',tier.total?String(tier.total):v.confirmed_zero?'0':'—'),meter,
+      p(tier.total?tr('Official range','공식 대역')+' '+tier.verified_bot+' / '+tier.total:tr('No observed claims','관측한 주장 없음'),'micro')));
+    if (entries.length) byBot.append(el('h3','lane',l(id)));
+    for (const [bot,b] of entries.sort((a,b)=>b[1].claimed-a[1].claimed)) {
+      const def=initial.catalog.find(x=>x.id===bot);
+      const statuses={verified_bot:tr('In range','대역 일치'),unverified:tr('Outside range','대역 밖'),
+        spoofed_bot:tr('Conflicting identity','신원 다름'),not_checked:tr('Not checked','미확인'),
+        not_verifiable:tr('No supported check','검증 수단 없음')};
+      byBot.append(div('tokenRow',div('',el('strong','',def?.name||bot),micro(tr('Claims ','주장 ')+b.claimed+(def?.assumed?tr(' · inferred purpose',' · 추정 목적'):''))),
+        p(Object.keys(statuses).filter(k=>b[k]).map(k=>statuses[k]+' '+b[k]).join(' · '),'micro')));
+    }
+  }
+  const summary=box(header,grid,p(tr('Counts are observed requests by purpose. A dash means no confirmed count.','목적별 관측 요청 수입니다. — 는 확정된 수치가 없다는 뜻입니다.'),'padNote'),
+    div('spread',el('h2','minor',tr('Identity checks','신원 확인')),button(tr('Edit policy','정책 설정'),'link',()=>{
+      const match=reports.findIndex(r=>r.host===v.site);
+      if (match>=0 && sample===v.sample) return openPolicy(match);
+      if (!v.sample) {resetPolicy();connectedPolicy=true;}
+      goto('policy');
+    })),
+    claims?byBot:p(tr('No claims observed yet. Check your collector.','관측한 봇 요청이 없습니다. 수집기 연결을 확인하세요.')));
+  const coverage=section(tr('Collection coverage','수집 범위'),
+    p(tr('Closed days','마감 확정')+' '+v.coverage.complete+' / '+v.coverage.target),
+    p(tr('The current day is open. A closure needs the site’s own evidence and complete heartbeat slots.','오늘은 집계 중입니다. 마감에는 해당 사이트의 수신 증거와 모든 생존 기록이 필요합니다.')),
+    p(tr('Feed state','피드 상태')+' · '+v.feed,'micro'));
+  const referrals=referralLedger(v,'h2');
+  if (v.sample) coverage.firstChild.append(' ',sampleLabel());
+  root.append(div('layout',summary,div('stack',referrals,coverage,button(tr('Connect your site','내 사이트 연결 안내'),'dark',showSetup))));
+}
+
+function referralLedger(v,level) {
+  const ref=v.referral;
+  const referrals=box(el(level,'',tr('Referral evidence','추천 유입 근거')),p(ref.day+' · KST','micro'));
+  if (ref.rows) {
+    const kinds={
+      offered:tr('Link offer attempt','링크 발급 시도'),arrival:tr('Shared link opened','공유 링크 도착'),
+      arrival_referrer:tr('Link + referrer','링크 + 출처'),arrival_utm_claim:tr('Link + campaign','링크 + 캠페인'),
+      arrival_both:tr('Link + both marks','링크 + 두 표식'),both:tr('Referrer + campaign','출처 + 캠페인'),
+      referrer:tr('Referrer','출처 헤더'),utm_claim:tr('Campaign claim','캠페인 주장')};
+    for (const row of ref.rows) referrals.append(div('visitDetail',div('spread',el('strong','',kinds[row.kind]),el('strong','',String(row.n))),
+      micro([row.source,row.slot,row.hint==='none'?'none':tr('Header cue: ','헤더 단서 · ')+row.hint].filter(x=>x!=='none').join(' · '))));
+  } else referrals.append(p(({disabled:tr('Off. Enable only with permission.','꺼짐. 동의 후에만 켜세요.'),
+    unavailable:tr('Could not read the ledger.','유입 장부를 조회할 수 없습니다.'),
+    no_evidence:tr('No recorded evidence today.','오늘 기록된 근거가 없습니다.')})[ref.status]));
+  referrals.append(p(tr('Unmarked Direct stays unidentified. Anyone can reshare a link. These are requests, not unique people or conversions.','표식 없는 직접 유입은 미식별입니다. 링크는 공유될 수 있습니다. 요청 건수만 알 수 있고 사람 수나 전환은 알 수 없습니다.'),'padNote'));
+  if (v.sample) {
+    referrals.firstChild.append(' ',sampleLabel());
+  }
+  return referrals;
+}
+
+function renderPolicy() {
+  const root=$('policy');
+  const head=heading(tr('Choose crawler access','크롤러 접근 정책'),
+    tr('Write a robots.txt snippet by purpose or by bot. Nothing is published automatically.','목적별 또는 봇별로 robots.txt 조각을 만드세요. 자동으로 게시하지 않습니다.'));
+  const panel=div('panel');
+  const output=codeBlock('');
+  const feedback=div('');
+  feedback.setAttribute('role','status');
+  const copy=copyButton(()=>output.textContent,tr('Copy snippet','정책 복사'));copy.className='primary';
+  const current=el('textarea');current.rows=5;current.spellcheck=false;current.value=existing;
+  current.placeholder='User-agent: *\nDisallow: /private/';
+  current.setAttribute('aria-label',tr('Current robots.txt','기존 robots.txt'));
+  const currentPanel=el('details','existing',el('summary','',tr('Check an existing file','기존 파일과 충돌 검사')),
+    p(tr('Paste the entire current file. Checked only in this tab.','기존 파일 전체를 붙여 넣으세요. 이 탭 안에서만 검사합니다.')),current);
+  currentPanel.open=!!existing;
+  const bound=visits && !visits.sample && (connectedPolicy || (sample && !explicitDemo));
+  const unbound=!bound && $('report').hidden;
+  const isExample=sample && !bound && !unbound;
+  const file=bound || unbound ? {host:bound?visits.site:tr('Unlinked','미연결'),path:'/',policy:{rules:null},resources:{robots:{status:null}}} : reports[policySite];
+  const baseline=file.policy;
+  const options=[];
+  function update() {
+    for (const {select,bots} of options) {
+      const set=new Set(bots.map(b=>choices[b.name]||'keep'));
+      select.value=set.size===1?[...set][0]:'mixed';
+      select.classList.toggle('changed',select.value!=='keep');
+    }
+    let result;
+    try { result=preview(initial.catalog,choices,existing,file.path); }
+    catch {
+      feedback.replaceChildren(p(tr('Check file size and URL.','파일 크기와 주소를 확인하세요.'),'issue'));
+      output.textContent='';copy.disabled=true;jump.hidden=false;jump.textContent=tr('Check input','입력 확인');return;
+    }
+    const issues=result.warnings.slice();
+    if (!isExample) {
+      if (!existing.trim() && !baseline.rules && file.resources.robots.status!==404 && file.resources.robots.status!==410) {
+        issues.push({code:'unavailable'});
+      }
+      if (baseline.state==='review_extensions' && !issues.some(w=>w.code==='review_extensions')) {
+        issues.push({code:'review_extensions'});
+      }
+      for (const {name,explicit} of baseline.rules||[]) {
+        if (choices[name] && choices[name]!=='keep' && !issues.some(w=>w.bot===name)) {
+          if (explicit) issues.push({code:'existing_group',bot:name});
+          else if (baseline.wildcardRestricted && choices[name]==='allow') issues.push({code:'wildcard_loss',bot:name});
+        }
+      }
+    }
+    const safe=result.ok && !issues.length;
+    copy.disabled=!safe;
+    output.textContent=result.snippet||tr('Choose an action to preview the file.','허용·차단할 봇을 선택하세요.');
+    feedback.replaceChildren();
+    jump.hidden=!result.checks.length;
+    jump.textContent=safe?tr('View snippet','정책 보기'):tr('Check conflicts','충돌 확인');
+    if (!result.checks.length) {
+      if (existing.trim()) feedback.append(issues.length?p(l(issues[0].code),'issue'):
+        p(tr('Basic syntax checked. Select a policy to compare.','기본 문법 확인. 비교할 정책을 골라 주세요.'),'micro'));
+      return;
+    }
+    if (safe) {
+      feedback.append(badge(tr('Checked','검사 통과')+' · '+result.checks.length,'found'),
+        p(existing.trim()?tr('Checked against the pasted file.','붙여 넣은 파일과 대조했습니다.'):
+          tr('Snippet check only. Review the complete file before merging.','조각 기준 검사입니다. 병합 전에 전체 파일을 검토하세요.'),'micro'));
+    } else {
+      feedback.append(p(tr('Review conflicts before copying.','충돌을 확인한 뒤 복사하세요.'),'issue'));
+      const list=el('ul');
+      for (const w of issues.slice(0,6)) list.append(el('li','',[w.bot,w.code==='unavailable'?
+        tr('Current policy unknown. Paste the existing file.','현재 정책 미확인. 기존 파일을 붙여 넣으세요.'):l(w.code),w.line?'L'+w.line:null].filter(Boolean).join(' · ')));
+      feedback.append(list);
+    }
+  }
+  function selector(bots,desc) {
+    const select=el('select');
+    select.setAttribute('aria-label',desc);
+    for (const action of [...actions,'mixed']) {
+      const o=el('option','',l(action));o.value=action;o.disabled=action==='mixed';select.append(o);
+    }
+    select.addEventListener('change',()=>{
+      for (const bot of bots) choices[bot.name]=select.value;
+      update();
+    });
+    options.push({select,bots});return select;
+  }
+  function preset(mode) {
+    choices={};
+    if (mode==='training') for (const b of initial.catalog) if (b.tier==='ai_training') choices[b.name]='block';
+    if (mode==='search') for (const b of initial.catalog) if (['ai_live','ai_index'].includes(b.tier)) choices[b.name]='allow';
+    update();
+  }
+  const menu=div('menu',button(tr('Block training only','학습용만 차단'),'',()=>preset('training')),
+    button(tr('Allow AI search & assistants','AI 검색·비서 허용'),'',()=>preset('search')),
+    button(tr('Reset','초기화'),'quiet',()=>preset('reset')));
+  const jump=button('','policyJump dark',()=>{previewBody.focus();previewBody.scrollIntoView({block:'start'});});
+  jump.hidden=true;
+  const previewBody=section(tr('Policy preview','정책 미리보기'),p(tr('Presets replace this selection. Keep your sitemaps and other rules.','빠른 선택은 현재 선택을 바꿉니다. 기존 사이트맵과 나머지 규칙을 유지하세요.')),
+    currentPanel,feedback,div('preview',output),copy);
+  previewBody.tabIndex=-1;
+  current.addEventListener('input',()=>{existing=current.value;update();});
+  const strip=div('pair',unbound?badge(tr('Draft','초안')):isExample?sampleLabel():badge(bound?tr('Local site','로컬 사이트'):tr('Checked site','진단 사이트'),'active'),micro(file.host+file.path));
+  if (baseline.state==='review_extensions') strip.append(micro(l('review_extensions')));
+  if (bound || unbound) strip.append(micro(tr('Check your URL or paste the full existing file before copying.','주소 진단 또는 기존 파일 전체 붙여넣기 후 복사하세요.')));
+  if (!bound && !unbound && reports.length>1) strip.append(button(tr('Switch page','페이지 변경'),'quiet',()=>{
+    policySite=1-policySite;existing='';choices={};renderPolicy();updateChrome();
+  }));
+  for (const mode of modes) {
+    const bots=initial.catalog.filter(b=>b.tier===mode);
+    if (!bots.length) continue;
+    const group=el('details','policyGroup',el('summary','',l(mode)+' · '+bots.length));
+    group.open=['ai_training','ai_live'].includes(mode);
+    group.append(div('tokenRow group',el('strong','',tr('Entire group','그룹 전체')),selector(bots,l(mode))));
+    for (const bot of bots) {
+      const count=visits?.tiers[mode]?.by_bot[bot.id];
+      const rule=baseline.rules?.find(b=>b.name===bot.name);
+      const info=[rule?l(rule.access):l('unknown')];
+      if (count && visits.sample===isExample && visits.site===file.host) info.push((visits.sample?tr('sample','예시'):visits.site)+' '+count);
+      if (bot.assumed) info.push(tr('assumed purpose','목적 추정'));
+      if (bot.kind==='token') info.push(tr('never a visit','방문 봇 아님'));
+      group.append(div('tokenRow',div('',el('strong','',bot.name),micro(info.join(' · '))),selector([bot],bot.name)));
+    }
+    panel.append(group);
+  }
+  const note=p(tr('Rules express a preference, not access control. User-triggered fetches may ignore robots.txt. Google-Extended is a separate control token.','robots.txt는 접근 제어가 아닙니다. 사용자가 요청한 읽기에는 적용되지 않을 수 있습니다. Google-Extended는 별도 정책 토큰입니다.'),'micro');
+  const side=div('stack policySide',previewBody,note);
+  root.replaceChildren(head,strip,menu,div('layout policyLayout',side,jump,panel));
+  update();
+}
+
+function renderPage(focus=false) {
+  const key=route();
+  for (const a of $('nav').children) {
+    const visible=a.dataset.tab===key;
+    if (visible) a.setAttribute('aria-current','page');
+    else a.removeAttribute('aria-current');
+    $(a.dataset.tab).hidden=!visible;
+  }
+  document.title='AI Bot Logger · '+$('nav').querySelector('[aria-current]').textContent;
+  updateChrome();
+  if (key!=='briefing') $('briefing').replaceChildren();
+  if (key!=='sources') $('sources').replaceChildren();
+  if (key!=='visits') $('visits').replaceChildren();
+  if (key!=='policy') $('policy').replaceChildren();
+  if (key==='check' && !$('report').hidden) renderReport();
+  if (key==='briefing') renderBriefing();
+  if (key==='sources') renderSources();
+  if (key==='visits') renderVisits();
+  if (key==='policy') renderPolicy();
+  if (focus) {
+    window.scrollTo(0,0);
+    const target=focusOnRoute?.key===key && $(focusOnRoute.focusId);
+    focusOnRoute=null;
+    if (target && !target.hidden) target.focus();
+    else $('main').focus({preventScroll:true});
+  }
+}
+function stripSecrets() {
+  if (location.search || !['','#briefing','#check','#visits','#policy','#sources','#main'].includes(location.hash)) {
+    try { history.replaceState(null,'',location.pathname); }
+    catch { location.hash=''; }
+  }
+}
+stripSecrets();
+$('report').hidden=live;
+$('quick').addEventListener('click',()=>goto('check','url'));
+$('alerts').addEventListener('click',reviewActions);
+$('guide').addEventListener('click',showHelp);
+$('install').addEventListener('click',showSetup);
+$('lang').addEventListener('click',()=>{
+  lang=lang==='ko'?'en':'ko';renderHeader();renderPage();
+});
+$('compare').addEventListener('click',()=>{
+  $('other').hidden=!$('other').hidden;$('url2').required=!$('other').hidden;
+  $('compare').setAttribute('aria-expanded',String(!$('other').hidden));
+  if (!$('other').hidden) $('url2').focus();
+  renderHeader();
+});
+$('loadSample').addEventListener('click',()=>{
+  generation++;text('notice','');reports=initial.reports;sample=true;selected=0;resetPolicy();
+  explicitDemo=true;$('report').hidden=false;renderPage();$('report').focus();
+});
+$('diagnose').addEventListener('submit',runCheck);
+window.addEventListener('pagehide',()=>{
+  if (live) {
+    visits=null;resetPolicy();$('setup').close();
+    for (const id of ['visits','briefing','policy','context','coverage','sources','setup']) $(id).replaceChildren();
+  }
+});
+window.addEventListener('pageshow',event=>{if(event.persisted && live) renderPage();});
+window.addEventListener('hashchange',()=>{stripSecrets();if (location.hash!=='#main') renderPage(true);});
+renderHeader();renderPage();</script>
+</body>
+</html>
