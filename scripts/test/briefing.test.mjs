@@ -1,9 +1,21 @@
 // SPDX-License-Identifier: MIT
 import assert from 'node:assert/strict';
 import test from 'node:test';
+import {readFileSync} from 'node:fs';
 import {arcBand,briefingScope,checkedShare,timelineDays,localCommand} from '../../templates/studio/briefing.mjs';
 import {samplePages} from '../studio/sample.mjs';
 import {trial} from '../studio/trial.mjs';
+
+test('every public entry page supplies the same embedded tab icon without a network lookup',()=>{
+  const icons=['index.html','demo/studio.html','demo/bot-monitor.html'].map(path=>{
+    const html=readFileSync(new URL('../../docs/'+path,import.meta.url),'utf8');
+    const tags=html.match(/<link\b[^>]*rel="icon"[^>]*>/gi)||[];
+    assert.equal(tags.length,1,path);
+    assert.match(tags[0],/^<link rel="icon" type="image\/svg\+xml" href="data:image\/svg\+xml,%3Csvg[^"]+%3C%2Fsvg%3E">$/);
+    return tags[0];
+  });
+  assert.equal(new Set(icons).size,1);
+});
 
 test('scope requires a matching host and the same evidence source',()=>{
   const [report,alternate]=samplePages();

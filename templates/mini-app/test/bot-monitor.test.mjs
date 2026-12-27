@@ -167,9 +167,16 @@ test('정적: 치환 자리 3개가 설정 블록에 정확히 한 번씩 있다
   assert.equal(cfg.api_base_url, '{{API_BASE_URL}}');
 });
 
-test('정적: 외부 주소가 한 줄도 없다 (CDN·폰트·이미지·링크 0건)', () => {
+test('정적: 외부 리소스 0건, 브라우저의 기본 아이콘 요청도 막는 내장 SVG 한 개', () => {
   assert.equal(/https?:\/\//i.test(HTML), false, 'http(s):// 문자열이 있으면 외부 요청 경로가 생긴다');
-  assert.equal(/<link\b/i.test(HTML), false);
+  // Browsers request /favicon.ico over HTTP if the document omits its icon.
+  // Only the embedded rectangle and path are allowed. No external stylesheet,
+  // nested URL, script, or other active SVG content.
+  const links = HTML.match(/<link\b[^>]*>/gi) || [];
+  assert.equal(links.length, 1);
+  const icon = /^<link rel="icon" type="image\/svg\+xml" href="data:image\/svg\+xml,([^"]+)">$/.exec(links[0]);
+  assert.ok(icon);
+  assert.match(decodeURIComponent(icon[1]), /^<svg xmlns="http:\/\/www\.w3\.org\/2000\/svg" viewBox="[-\d ]+"><rect x="-?\d+" y="-?\d+" width="\d+" height="\d+" rx="\d+" fill="#[\da-f]{6}"\/><path fill="white" d="[MLHVZmlhvz\d .-]+"\/><\/svg>$/);
   assert.equal(/<img\b/i.test(HTML), false);
   assert.equal(/@import|url\(\s*['"]?https?:/i.test(HTML), false);
   assert.equal(/\bsrc\s*=\s*["']/i.test(HTML), false);
