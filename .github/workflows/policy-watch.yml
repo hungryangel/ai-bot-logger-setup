@@ -1,0 +1,58 @@
+# SPDX-License-Identifier: MIT
+# Opt-in AI crawler policy watch. Re-reads official IP feeds and crawler pages, compares them with
+# the last run (state kept in the Actions cache), and reports P0–P3 findings. It never edits rules.
+# Optional: set ENABLE_POLICY_ALERTS=true and the repository secret BOT_ALERT_WEBHOOK_URL (Slack or Discord) to get a message
+# for P0–P2 findings, with cooldown kept across runs. Without the secret the report is the output.
+name: policy-watch
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: policy-watch
+  cancel-in-progress: false
+
+jobs:
+  watch:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - name: Restore previous state
+        uses: actions/cache/restore@v4
+        with:
+          path: .policy-watch
+          key: policy-watch-${{ github.run_id }}
+          restore-keys: policy-watch-
+      - name: Run policy watch
+        id: watch
+        run: |
+          set +e
+          node scripts/policy_watch.mjs --state .policy-watch/state.json --out .policy-watch/report.json --md .policy-watch/report.md --fail-on P0
+          echo "code=$?" >> "$GITHUB_OUTPUT"
+          cat .policy-watch/report.md >> "$GITHUB_STEP_SUMMARY"
+      - name: Notify (optional webhook, cooldown kept in the same cache)
+        if: vars.ENABLE_POLICY_ALERTS == 'true'
+        env:
+          BOT_ALERT_WEBHOOK_URL: ${{ secrets.BOT_ALERT_WEBHOOK_URL }}
+        run: node scripts/bot_alert.mjs --events .policy-watch/report.json --state .policy-watch/alert-state.json
+      - name: Save state
+        if: always()
+        uses: actions/cache/save@v4
+        with:
+          path: .policy-watch
+          key: policy-watch-${{ github.run_id }}
+      - uses: actions/upload-artifact@v4
+        with:
+          name: policy-watch-report
+          path: .policy-watch/report.*
+      - name: Fail on P0
+        if: steps.watch.outputs.code != '0'
+        run: |
+          echo "::error::policy watch found P0 findings — see the job summary"
+          exit 1

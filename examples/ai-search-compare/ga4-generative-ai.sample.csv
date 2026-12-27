@@ -1,0 +1,10 @@
+# SYNTHETIC SAMPLE — invented numbers in the shape of a GA4 report CSV download. Not measured from any real property.
+# Column names differ by report language; the comparison script accepts Date/날짜, Impressions/노출수, Clicks/클릭수, CTR/클릭률.
+Date,Impressions,Clicks,CTR
+20261214,410,3,0.73%
+20261215,452,5,1.11%
+20261216,398,4,1.01%
+20261217,470,6,1.28%
+20261218,365,2,0.55%
+20261219,,,
+20261220,512,7,1.37%

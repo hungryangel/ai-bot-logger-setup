@@ -1,1684 +1,312 @@
 <!doctype html>
+<!-- SPDX-License-Identifier: MIT -->
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="color-scheme" content="light dark">
-<title>AI Bot Logger — Google Analytics for AI bots</title>
-<meta name="description" content="Free, open-source, server-side logging of the AI crawlers GA4 can not see. 1-minute diagnosis; install in 5–40 minutes, depending on your stack.">
-<meta property="og:title" content="AI Bot Logger — Google Analytics for AI bots">
-<meta property="og:description" content="Free, open-source, server-side logging of the AI crawlers GA4 can not see. 1-minute diagnosis; install in 5–40 minutes, depending on your stack.">
+<meta name="referrer" content="no-referrer">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; connect-src 'none'; img-src data:; script-src 'unsafe-inline'; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'">
+<title>AI Bot Logger · Site diagnosis, crawler visits and referral evidence</title>
+<meta name="description" content="Compare the HTML of two sites, set robots.txt policy, measure crawler requests and inspect separate AI referral evidence. Local-first and MIT licensed.">
+<meta property="og:title" content="AI Bot Logger">
+<meta property="og:description" content="Explore the open-source Studio example. Diagnose a site before installing a collector.">
 <meta property="og:type" content="website">
+<link rel="icon" href="data:,">
 <style>
-/* ── Tokens: restrained modern SaaS, one accent ─────────────────── */
-:root{
-  --paper:#f7f7f8;
-  --card:#ffffff;
-  --sunk:#f0f1f3;
-  --ink:#111214;
-  --ink-2:#3f444a;
-  --ink-3:#6b7280;
-  --ink-4:#9aa0a6;
-  --line:#e3e5e8;
-  --line-2:#eceef1;
-  --cite:#0064e0;
-  --cite-wash:rgba(0,100,224,.08);
-  --btn:#0064e0;
-  --train:#6b7280;
-  --train-wash:rgba(107,114,128,.10);
-  --bad:#d92d20;
-  --bad-wash:rgba(217,45,32,.08);
-  --warn:#b54708;
-  --warn-wash:rgba(181,71,8,.10);
-  --ok:#067647;
-  --ok-wash:rgba(6,118,71,.08);
-  --sans:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,"Helvetica Neue",Arial,system-ui,sans-serif;
-  --mono:ui-monospace,"SF Mono",Menlo,Consolas,"Liberation Mono",monospace;
-  --r:12px;
-  --shadow:0 1px 0 rgba(17,18,20,.04),0 18px 40px -34px rgba(17,18,20,.45);
-  --max:1120px;
+:root {
+  --bg:#f6fafb; --sheet:#fff; --soft:#e3f2f6; --ink:#132e3a; --sub:#50636e; --line:#dce6eb;
+  --accent:#0d617a; --action:#0e5e79; --quiet:#e2ab61; --good:#0d617a; --sample:#86510d; --tint:#fff1d7;
+  font:16px/1.55 -apple-system,BlinkMacSystemFont,"Segoe UI",system-ui,sans-serif; color:var(--ink);background:var(--bg);
 }
-@media (prefers-color-scheme: dark){
-  :root{
-    --paper:#0e0f11;
-    --card:#17181b;
-    --sunk:#121316;
-    --ink:#e8eaed;
-    --ink-2:#c3c8cd;
-    --ink-3:#9aa0a6;
-    --ink-4:#6b7280;
-    --line:#26282c;
-    --line-2:#1e2024;
-    --cite:#5b9dff;
-    --cite-wash:rgba(91,157,255,.14);
-    --train:#9aa0a6;
-    --train-wash:rgba(154,160,166,.14);
-    --bad:#f97066;
-    --bad-wash:rgba(249,112,102,.14);
-    --warn:#fdb022;
-    --warn-wash:rgba(253,176,34,.14);
-    --ok:#32d583;
-    --ok-wash:rgba(50,213,131,.14);
-    --shadow:0 1px 0 rgba(255,255,255,.03),0 18px 40px -32px rgba(0,0,0,.9);
-  }
+@media (prefers-color-scheme:dark) {
+  :root {--bg:#12252f;--sheet:#172d38;--soft:#214552;--ink:#f0f7f9;--sub:#b1c6cf;--line:#34505e;
+    --accent:#98dcf1;--quiet:#fac278;--good:#9ad8e4;--sample:#ffd48f;--tint:#473921}
 }
 *{box-sizing:border-box}
-html{-webkit-text-size-adjust:100%;background:var(--paper);scroll-behavior:smooth}
-@media (prefers-reduced-motion: reduce){html{scroll-behavior:auto}}
-body{
-  margin:0;background:var(--paper);
-  color:var(--ink);font-family:var(--sans);font-size:15px;line-height:1.62;
-  letter-spacing:-.011em;word-break:keep-all;overflow-wrap:break-word;
-  -webkit-font-smoothing:antialiased;
+body,h1,h2,h3,p,dl,dd,figure{margin:0}
+body{overflow-wrap:anywhere;word-break:normal}
+:lang(ko){word-break:keep-all}
+button,input{font:inherit;color:inherit}
+button,a{touch-action:manipulation}
+button,summary{cursor:pointer}
+a{color:var(--accent);text-underline-offset:.18em}
+a:hover{text-decoration:underline}
+:focus-visible{outline:3px solid var(--accent);outline-offset:4px}
+.wrap{width:min(calc(100% - 48px),1110px);margin:auto}
+header,footer{background:var(--sheet);border-block:1px solid var(--line)}
+header .wrap,footer .wrap,.links,.row,.logo,nav,.group{display:flex;align-items:center;gap:16px;flex-wrap:wrap}
+header .wrap,footer .wrap,.row{justify-content:space-between}
+header .wrap{min-height:74px}
+.logo{gap:8px;letter-spacing:-.04em;font-weight:850;color:var(--ink);font-size:20px;text-decoration:none}
+.logo svg{background:var(--action);border-radius:11px;width:38px;height:38px;color:#fff;padding:7px}
+nav a,header button{font-size:14px;font-weight:650;color:var(--sub);text-decoration:none}
+button{background:none;border:0;padding:6px 10px;border-radius:8px;font-weight:650}
+button:hover,nav a:hover{color:var(--accent)}
+.group{gap:0;padding:3px;background:var(--bg);border-radius:10px}
+[aria-pressed=true]{background:var(--sheet);box-shadow:0 1px 5px #0c28551a;color:var(--accent)}
+.intro{display:grid;grid-template-columns:1.13fr 1fr;align-items:center;gap:64px;padding-block:64px}
+.eyebrow{display:inline-flex;align-items:center;gap:9px;color:var(--accent);font-size:13px;font-weight:750;letter-spacing:.035em}
+.eyebrow:before{content:"";width:18px;height:2px;background:currentColor}
+h1{font-size:clamp(36px,4.45vw,62px);line-height:1.05;letter-spacing:-.055em;margin:18px 0 22px;text-wrap:balance}
+h1 span{display:block;color:var(--accent)}
+h1:lang(ko){font-size:clamp(34px,4vw,53px);line-height:1.21}
+h2{font-size:clamp(26px,3vw,36px);letter-spacing:-.04em;line-height:1.2;margin:10px 0 18px}
+h3{letter-spacing:-.025em;font-size:20px;line-height:1.3;margin-bottom:10px}
+p,dd{color:var(--sub)}
+.intro p{font-size:18px;line-height:1.6;max-width:48ch}
+.links{margin:26px 0 15px;gap:12px}
+.btn{display:inline-flex;align-items:center;gap:12px;border:1px solid var(--line);background:var(--sheet);border-radius:11px;padding:13px 18px;text-decoration:none;font-weight:680;color:var(--ink)}
+.primary,.primary:hover{color:white;background:var(--action);border-color:transparent}
+small,.fine{font-size:13px;color:var(--sub)}
+.panel{background:var(--sheet);border:1px solid var(--line);border-radius:21px;min-width:0;padding:26px}
+.receipt{box-shadow:0 20px 60px -32px #155a7038}
+.receipt .row{gap:8px}
+.pill{border-radius:7px;padding:4px 9px;font-size:13px;color:var(--sample);background:var(--tint);font-weight:700}
+.receipt figcaption{font-weight:750}
+.receipt .group{margin:18px 0;background:var(--bg);display:grid;grid-template-columns:repeat(3,1fr);font-size:14px}
+.receipt button{min-height:40px;padding-inline:4px}
+.big{font-weight:810;display:block;letter-spacing:-.055em;font-size:40px;line-height:1.2;margin:6px 0 12px;font-variant-numeric:tabular-nums}
+.big span{color:var(--accent)}
+.meter{height:13px;display:flex;gap:4px;margin:9px 0 10px}
+.meter i{background:var(--accent);flex:14;border-radius:4px}
+.meter i+i{flex:4;background:var(--quiet)}
+.meter.half i{flex:1}
+.receipt dl{margin-top:13px}
+.receipt dl div{display:flex;gap:10px;justify-content:space-between;font-size:15px;border-top:1px solid var(--line);padding:9px 0}
+dd{font-weight:720;text-align:right;color:var(--ink)}
+.receipt a{display:block;font-weight:680;margin-top:15px}
+.receipt p{font-size:14px}
+main>section+section{border-top:1px solid var(--line);padding:48px 0}
+.steps{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:18px}
+.step{display:flex;flex-direction:column;align-items:flex-start;gap:6px;padding:24px 22px}
+.step b{display:block;font-variant-numeric:tabular-nums;background:var(--soft);border-radius:10px;color:var(--accent);padding:6px 11px;margin-bottom:16px}
+.step a{font-weight:680;margin-top:auto;padding-top:12px}
+.twin{display:grid;grid-template-columns:1fr 1fr;gap:46px}
+.twin>*{min-width:0}
+.lookup{align-self:start}
+.lookup label{font-weight:700;display:block;margin-top:14px}
+input{min-width:0;width:100%;margin:7px 0 10px;border:1px solid var(--quiet);border-radius:8px;padding:11px 12px;background:var(--bg)}
+code{font:14px/1.6 ui-monospace,SFMono-Regular,Consolas,monospace}
+.command{display:flex;align-items:center;justify-content:space-between;gap:10px;border-radius:11px;background:var(--soft);padding:12px 14px;margin:10px 0 15px}
+.command code{white-space:pre-wrap;overflow-wrap:anywhere}
+.command button{color:var(--accent);flex-shrink:0}
+details{border-top:1px solid var(--line);padding-block:15px}
+summary{font-weight:690}
+details p{margin:10px 0}
+footer .wrap{padding-block:24px;font-weight:650;font-size:14px}
+[hidden]{display:none!important}
+#how,#tracks,#panel-dev,#bots,#ga4,#tests,#honest{scroll-margin-top:18px}
+@media(max-width:900px){
+  .intro,.twin{gap:24px}
+  .intro{padding:40px 0}
+  .receipt,.step{padding:18px}
+  .steps{gap:10px}
+  nav .optional{display:none}
+  .links .btn{font-size:14px;padding:12px}
 }
-a{color:inherit}
-code,kbd,pre,.mono{font-family:var(--mono);font-variant-numeric:tabular-nums}
-.wrap{max-width:var(--max);margin:0 auto;padding:0 22px}
-.sr{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap;border:0}
-
-/* ── Top bar ─────────────────────────────────────────────────── */
-.topbar{position:sticky;top:0;z-index:20;background:color-mix(in srgb,var(--paper) 88%,transparent);
-  backdrop-filter:blur(10px);border-bottom:1px solid var(--line)}
-.topbar .wrap{display:flex;align-items:center;gap:14px;height:58px}
-.brand{display:flex;align-items:center;gap:9px;font-weight:700;letter-spacing:-.02em;text-decoration:none;font-size:15px}
-.brand .dot{width:9px;height:9px;border-radius:50%;background:var(--cite);box-shadow:0 0 0 3px var(--cite-wash)}
-.brand small{font-weight:500;color:var(--ink-4);font-size:11px;letter-spacing:.02em}
-.topnav{display:flex;gap:2px;margin-left:auto;align-items:center}
-.topnav a{font-size:13.5px;color:var(--ink-3);text-decoration:none;padding:7px 10px;border-radius:8px}
-.topnav a:hover{background:var(--sunk);color:var(--ink)}
-.topnav a.ghost{border:1px solid var(--line);color:var(--ink-2);display:inline-flex;align-items:center;gap:6px}
-.lang{display:inline-flex;border:1px solid var(--line);border-radius:8px;overflow:hidden;margin-left:6px}
-.lang button{border:0;background:var(--card);color:var(--ink-3);font:inherit;font-size:12px;font-weight:700;
-  padding:7px 10px;cursor:pointer}
-.lang button[aria-pressed="true"]{background:var(--cite);color:#fff}
-@media (max-width:820px){.topnav a:not(.ghost){display:none}}
-@media (max-width:460px){.brand small{display:none}}
-
-/* ── Hero ───────────────────────────────────────────────────── */
-.hero{padding:54px 0 34px}
-.hero .wrap{display:grid;grid-template-columns:minmax(0,1.32fr) minmax(0,.9fr);gap:34px;align-items:start}
-.hero .wrap>*{min-width:0}
-@media (max-width:900px){.hero .wrap{grid-template-columns:minmax(0,1fr);gap:26px}}
-.kicker{display:inline-flex;flex-wrap:wrap;gap:6px;margin:0 0 14px;font-family:var(--mono);font-size:11.5px;
-  letter-spacing:.02em;color:var(--ink-2);text-transform:uppercase}
-.kicker span{background:var(--card);border:1px solid var(--line);border-radius:999px;padding:4px 9px}
-.kicker span.hi{background:var(--cite-wash);border-color:transparent;color:var(--cite)}
-h1{margin:0 0 16px;font-size:clamp(30px,4.4vw,50px);line-height:1.16;letter-spacing:-.038em;font-weight:800}
-h1 em{font-style:normal;color:var(--cite);white-space:nowrap}
-h1 .thin{font-weight:500;color:var(--ink-2)}
-/* “Google Analytics” — the one rainbow on the page (Google/AI spectrum) */
-h1 .ga-grad{
-  background-image:linear-gradient(95deg,#2563eb 0%,#7c3aed 34%,#ec4899 66%,#f59e0b 84%,#10b981 100%);
-  -webkit-background-clip:text;background-clip:text;
-  color:transparent;-webkit-text-fill-color:transparent;
-  padding-right:.05em;white-space:nowrap;
+@media(max-width:740px){
+  .wrap{width:min(100% - 30px,540px)}
+  header .wrap{min-height:64px;gap:5px}
+  .logo{font-size:18px}
+  nav>a{display:none}
+  .intro,.steps,.twin{grid-template-columns:minmax(0,1fr)}
+  .intro{padding:30px 0;gap:24px}
+  .intro p{font-size:16px}
+  .intro .receipt p{font-size:14px}
+  .links{gap:8px;margin-block:19px 9px}
+  main>section+section{padding:32px 0}
+  .lookup{padding:17px}
+  h1{margin:12px 0 14px}
+  .steps{gap:13px}
+  .step b{margin-bottom:6px}
 }
-h1 .ga-tail{white-space:nowrap}
-@media (prefers-color-scheme: dark){
-  h1 .ga-grad{background-image:linear-gradient(95deg,#7eb0ff 0%,#b89cff 32%,#ff9bd6 62%,#ffd166 84%,#5ee2ae 100%)}
-}
-@supports not ((-webkit-background-clip:text) or (background-clip:text)){
-  h1 .ga-grad{color:var(--cite);-webkit-text-fill-color:currentColor;background-image:none}
-}
-.lead{margin:0 0 10px;font-size:16px;color:var(--ink-2);max-width:44em}
-.lead b{color:var(--ink);font-weight:650}
-.hero-q{margin:0 0 12px;font-size:15.5px;color:var(--cite);font-weight:650;max-width:44em;letter-spacing:-.01em}
-.time-promise{margin:0 0 22px;font-size:14px;color:var(--ink-3);max-width:44em}
-.time-promise b{color:var(--cite)}
-.cta{display:flex;flex-wrap:wrap;gap:10px;margin-bottom:18px}
-.btn{display:inline-flex;align-items:center;gap:8px;border-radius:10px;padding:12px 16px;font-size:14px;font-weight:650;
-  text-decoration:none;border:1px solid var(--line);background:var(--card);color:var(--ink);cursor:pointer;
-  box-shadow:var(--shadow);transition:transform .12s ease, background .12s ease}
-.btn:hover{transform:translateY(-1px)}
-.btn.primary{background:var(--btn);border-color:var(--btn);color:#fff}
-.btn.small{padding:8px 11px;font-size:12.5px;font-weight:600;box-shadow:none}
-.btn svg{width:15px;height:15px}
-
-/* Copy box */
-.copyline{margin:0;border:1px solid var(--line);background:var(--card);border-radius:10px;display:flex;align-items:stretch;overflow:hidden;min-width:0}
-.copyline code{flex:1 1 0;min-width:0;max-width:100%;display:block;overflow-x:auto;white-space:nowrap;padding:11px 13px;font-size:12.5px;color:var(--ink-2)}
-.copyline button{border:0;border-left:1px solid var(--line);background:var(--sunk);color:var(--ink-2);font:inherit;
-  font-size:12px;padding:0 13px;cursor:pointer;white-space:nowrap}
-.copyline button:hover{background:var(--line-2);color:var(--ink)}
-.copyline button.done{background:var(--ok-wash);color:var(--ok)}
-.mini-note{margin:9px 0 0;font-size:12.5px;color:var(--ink-4)}
-
-/* Receipt card — a live-looking preview: rainbow hairline, soft glow, 7-day sample chart */
-.receipt{position:relative;background:var(--card);border:1px solid var(--line);border-radius:var(--r);
-  box-shadow:0 1px 0 rgba(17,18,20,.04),0 30px 60px -44px rgba(37,99,235,.55),0 0 0 1px rgba(124,58,237,.06);
-  overflow:hidden}
-.receipt::before{content:"";position:absolute;inset:0 0 auto;height:3px;z-index:1;
-  background:linear-gradient(90deg,#2563eb,#7c3aed,#ec4899,#f59e0b,#10b981)}
-@media (prefers-color-scheme: dark){
-  .receipt{box-shadow:0 1px 0 rgba(255,255,255,.03),0 30px 60px -40px rgba(91,157,255,.4),0 0 0 1px rgba(148,163,255,.1)}
-}
-.receipt-head{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:13px 16px;border-bottom:1px dashed var(--line);background:var(--sunk)}
-.receipt-head strong{font-size:13px;letter-spacing:-.01em}
-.flag{font-family:var(--mono);font-size:10.5px;letter-spacing:.04em;border-radius:4px;padding:2px 6px;background:var(--warn-wash);color:var(--warn);border:1px solid transparent}
-.receipt dl{margin:0;padding:6px 16px 2px}
-.receipt dl>div{display:grid;grid-template-columns:5.4em minmax(0,1fr);gap:10px;padding:8px 0;border-bottom:1px solid var(--line-2);font-size:12.5px}
-.receipt dl>div:last-child{border-bottom:0}
-.receipt dt{color:var(--ink-4);font-family:var(--mono);font-size:11px;letter-spacing:.02em;padding-top:2px}
-.receipt dd{margin:0;color:var(--ink);font-family:var(--mono);font-size:12px;line-height:1.5;overflow-wrap:anywhere}
-.receipt dd .ok{color:var(--ok);font-weight:650}
-.receipt dd .sub{color:var(--ink-4);font-size:11px;font-family:var(--sans)}
-.receipt-foot{padding:10px 16px 13px;border-top:1px dashed var(--line);font-size:11.5px;color:var(--ink-4)}
-.receipt-foot b{color:var(--warn)}
-
-/* Sample 7-day chart inside the card */
-.spark{padding:12px 16px 10px;border-bottom:1px dashed var(--line)}
-.spark-top{display:flex;align-items:baseline;justify-content:space-between;gap:8px;margin-bottom:9px}
-.spark-top .k{font-family:var(--mono);font-size:10px;letter-spacing:.06em;text-transform:uppercase;color:var(--ink-4)}
-.spark-top .sum{display:flex;gap:10px}
-.spark-top .sum span{display:inline-flex;align-items:center;gap:4px;font-family:var(--mono);font-size:11px;font-weight:700;color:var(--ink-2)}
-.spark-top .sum i{width:7px;height:7px;border-radius:2px;background:var(--cite);flex:0 0 7px}
-.spark-top .sum i.t{background:var(--train)}
-.spark-bars{display:flex;align-items:flex-end;gap:7px;height:76px;padding-bottom:15px;border-bottom:1px solid var(--line-2)}
-.sb{flex:1 1 0;min-width:0;height:100%;display:flex;align-items:flex-end;justify-content:center;gap:2px;position:relative}
-.sb i{width:min(46%,16px);height:calc(var(--h,0) * 1%);min-height:3px;border-radius:2px 2px 0 0;
-  background:linear-gradient(180deg,#5b9dff,#2563eb)}
-.sb i.t{height:calc(var(--t,0) * 1%);background:linear-gradient(180deg,#c3c8cf,#8b929b)}
-.sb em{position:absolute;bottom:-14px;left:0;right:0;text-align:center;font-family:var(--mono);font-size:9px;
-  font-style:normal;color:var(--ink-4)}
-
-/* ── Shared bands ───────────────────────────────────────────── */
-section.band{padding:46px 0;border-top:1px solid var(--line)}
-.band-head{max-width:52em;margin-bottom:22px}
-.eyebrow{margin:0 0 8px;font-family:var(--mono);font-size:11.5px;letter-spacing:.06em;text-transform:uppercase;color:var(--cite)}
-h2{margin:0 0 10px;font-size:clamp(22px,2.6vw,30px);line-height:1.25;letter-spacing:-.03em;font-weight:750}
-h2 .thin{font-weight:500;color:var(--ink-2)}
-h3{margin:0 0 6px;font-size:16px;letter-spacing:-.02em}
-p{margin:0 0 12px}
-.muted{color:var(--ink-3)}
-.small{font-size:13px}
-.grid3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px}
-@media (max-width:860px){.grid3{grid-template-columns:1fr}}
-.card{background:var(--card);border:1px solid var(--line);border-radius:var(--r);padding:18px;box-shadow:var(--shadow)}
-.card .num{font-family:var(--mono);font-size:11px;color:var(--cite);letter-spacing:.08em}
-.card p{font-size:13.5px;color:var(--ink-3);margin:0}
-.card p b{color:var(--ink)}
-.card ul{margin:8px 0 0;padding-left:18px;font-size:13.5px;color:var(--ink-3);line-height:1.7}
-.card ul b{color:var(--ink)}
-.split-note{margin-top:18px;display:flex;gap:12px;align-items:flex-start;padding:14px 16px;border-left:3px solid var(--cite);
-  background:var(--cite-wash);border-radius:0 10px 10px 0;font-size:13.5px;color:var(--ink-2)}
-.split-note b{color:var(--ink)}
-
-/* ── Tabs ───────────────────────────────────────────────────── */
-.tabs{display:flex;gap:6px;padding:5px;background:var(--sunk);border:1px solid var(--line);border-radius:12px;margin:6px 0 20px;flex-wrap:wrap}
-.tabs button{flex:1 1 220px;border:0;background:transparent;border-radius:9px;padding:12px 14px;font:inherit;font-size:14px;
-  font-weight:650;color:var(--ink-3);cursor:pointer;display:flex;align-items:center;gap:9px;justify-content:center;text-align:left}
-.tabs button .who{display:block;font-weight:500;font-size:11.5px;color:var(--ink-4);letter-spacing:0}
-.tabs button[aria-selected="true"]{background:var(--card);color:var(--ink);box-shadow:var(--shadow)}
-.tabs button[aria-selected="true"] .who{color:var(--ink-3)}
-.tabs button:focus-visible{outline:2px solid var(--cite);outline-offset:2px}
-.panel[hidden]{display:none}
-.panel{animation:fade .18s ease}
-@keyframes fade{from{opacity:0;transform:translateY(3px)}to{opacity:1;transform:none}}
-@media (prefers-reduced-motion: reduce){.panel{animation:none}}
-
-.track-head{display:flex;flex-wrap:wrap;gap:10px 16px;align-items:baseline;margin-bottom:14px}
-.track-head p{margin:0;font-size:13.5px;color:var(--ink-3)}
-
-/* Steps */
-.steps{display:grid;gap:14px}
-.step{background:var(--card);border:1px solid var(--line);border-radius:var(--r);box-shadow:var(--shadow);overflow:hidden}
-.step-head{display:flex;gap:12px;align-items:flex-start;padding:16px 18px 12px}
-.step-no{flex:0 0 auto;width:26px;height:26px;border-radius:8px;background:var(--cite-wash);color:var(--cite);
-  display:grid;place-items:center;font-family:var(--mono);font-size:12px;font-weight:700}
-.step-head h3{margin:2px 0 3px}
-.step-head p{margin:0;font-size:13px;color:var(--ink-3)}
-.step-body{padding:0 18px 16px 56px}
-@media (max-width:560px){.step-body{padding:0 16px 16px 16px}}
-pre{margin:0 0 10px;background:var(--sunk);border:1px solid var(--line);border-radius:9px;padding:12px 13px;
-  overflow-x:auto;font-size:12.5px;line-height:1.65;color:var(--ink-2);tab-size:2}
-pre .c{color:var(--ink-4)}
-pre b{color:var(--cite);font-weight:650}
-.codewrap{position:relative;margin-bottom:10px}
-.codewrap pre{margin:0;padding-right:70px}
-.codewrap .btn{position:absolute;top:7px;right:7px}
-@media (max-width:560px){
-  .codewrap{display:flex;flex-direction:column;gap:7px}
-  .codewrap pre{padding-right:13px;order:1}
-  .codewrap .btn{position:static;order:2;align-self:flex-end}
-}
-.inline-actions{display:flex;flex-wrap:wrap;gap:8px;margin-top:4px}
-
-/* Wizard */
-.wiz{position:relative;overflow:hidden;margin:2px 0 12px;padding:13px 13px 11px;border:1px solid var(--line);border-radius:14px;
-  background:linear-gradient(180deg,var(--cite-wash),transparent 62%),var(--card);
-  box-shadow:0 18px 38px -32px rgba(37,99,235,.65)}
-.wiz::before{content:"";position:absolute;inset:0 0 auto;height:2px;
-  background:linear-gradient(90deg,#2563eb,#7c3aed,#ec4899,#f59e0b,#10b981)}
-.wiz-top{display:flex;align-items:center;gap:8px;margin-bottom:9px}
-.wiz-badge{display:inline-flex;align-items:center;gap:6px;font-family:var(--mono);font-size:10px;font-weight:700;
-  letter-spacing:.06em;text-transform:uppercase;color:var(--cite);background:var(--cite-wash);
-  border-radius:999px;padding:3px 9px;white-space:nowrap}
-.wiz-badge b{display:inline-grid;place-items:center;width:15px;height:15px;border-radius:50%;
-  background:var(--cite);color:#fff;font-size:9.5px}
-.wiz-state{margin-left:auto;display:inline-flex;align-items:center;gap:5px;font-family:var(--mono);font-size:10px;
-  font-weight:700;letter-spacing:.04em;text-transform:uppercase;color:var(--ink-4);white-space:nowrap}
-.wiz-state::before{content:"";width:6px;height:6px;border-radius:50%;background:currentColor;box-shadow:0 0 0 3px var(--line-2)}
-.wiz-state.on{color:var(--ok)}
-.wiz-state.on::before{box-shadow:0 0 0 3px var(--ok-wash)}
-.wiz-chips{display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin-top:9px}
-.wiz-chips .lbl{font-size:11.5px;color:var(--ink-4)}
-.wchip{border:1px solid var(--line);background:var(--card);color:var(--ink-2);border-radius:999px;padding:4px 10px;
-  font-family:var(--mono);font-size:11.5px;cursor:pointer;box-shadow:0 1px 0 rgba(17,18,20,.05);transition:border-color .12s,color .12s,transform .12s}
-.wchip:hover{border-color:var(--cite);color:var(--cite);transform:translateY(-1px)}
-.wchip:focus-visible{outline:2px solid var(--cite);outline-offset:2px}
-.wizard{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px;margin:0}
-@media (max-width:560px){.wizard{grid-template-columns:1fr}}
-.wizard input{width:100%;padding:11px 12px;border:1px solid var(--line);border-radius:9px;background:var(--paper);
-  font:inherit;font-size:14px;color:var(--ink);box-shadow:inset 0 1px 2px rgba(17,18,20,.04)}
-.wizard input:focus{outline:none;border-color:var(--cite);box-shadow:0 0 0 3px var(--cite-wash),0 0 0 4px color-mix(in srgb,var(--cite) 26%,transparent)}
-.wizard input::placeholder{color:var(--ink-4)}
-#wizardBtn{background:linear-gradient(135deg,#1d4ed8 0%,#2563eb 55%,#4f46e5 100%);border-color:transparent;color:#fff;
-  box-shadow:0 12px 22px -14px rgba(37,99,235,.95)}
-#wizardBtn:hover{filter:brightness(1.07);transform:translateY(-1px)}
-#wizardBtn:active{transform:translateY(0)}
-#wizardOut{margin-top:12px}
-#wizardOut[hidden]{display:none}
-.kv{width:100%;border-collapse:collapse;font-size:12.5px;margin:4px 0 10px}
-.kv th,.kv td{text-align:left;padding:7px 8px;border-bottom:1px solid var(--line-2);vertical-align:top}
-.kv th{font-family:var(--mono);font-size:11px;color:var(--ink-4);font-weight:500;white-space:nowrap;width:11em}
-.kv td code{font-size:12px}
-.err{color:var(--bad)}
-
-/* Demo frame */
-.demo{border:1px solid var(--line);border-radius:var(--r);overflow:hidden;background:var(--card);box-shadow:var(--shadow);margin-top:6px}
-.demo-bar{display:flex;align-items:center;gap:8px;padding:9px 12px;background:var(--sunk);border-bottom:1px solid var(--line);font-size:12px;color:var(--ink-3)}
-.demo-bar .dot{width:7px;height:7px;border-radius:50%;background:var(--warn)}
-.demo iframe{display:block;width:100%;height:720px;border:0;background:var(--paper)}
-@media (max-width:640px){.demo iframe{height:640px}}
-
-/* Comparison table */
-table.tbl{width:100%;border-collapse:collapse;font-size:13.5px;background:var(--card);border:1px solid var(--line);
-  border-radius:var(--r);overflow:hidden}
-.tbl th,.tbl td{text-align:left;padding:11px 13px;border-bottom:1px solid var(--line-2);vertical-align:top}
-.tbl thead th{background:var(--sunk);font-size:11.5px;font-family:var(--mono);letter-spacing:.03em;color:var(--ink-3);font-weight:500}
-.tbl tbody tr:last-child td{border-bottom:0}
-.tbl td.yes{color:var(--ok);font-weight:650}
-.tbl td.no{color:var(--bad);font-weight:650}
-.tbl-wrap{overflow-x:auto}
-
-/* What it does not do */
-.never{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px 22px;list-style:none;padding:0;margin:0}
-@media (max-width:760px){.never{grid-template-columns:1fr}}
-.never li{position:relative;padding-left:24px;font-size:13.5px;color:var(--ink-2)}
-.never li::before{content:"";position:absolute;left:4px;top:.62em;width:9px;height:9px;border-radius:2px;
-  border:1.5px solid var(--bad);background:linear-gradient(135deg,transparent 44%,var(--bad) 44%,var(--bad) 56%,transparent 56%)}
-.never li b{color:var(--ink)}
-
-/* FAQ */
-.faq{margin-top:20px;display:grid;gap:12px}
-.faq-item{background:var(--card);border:1px solid var(--line);border-radius:var(--r);padding:16px 18px;box-shadow:var(--shadow)}
-.faq-item h3{margin-bottom:6px}
-.faq-item p{margin:0;font-size:13.5px;color:var(--ink-3)}
-.faq-item p b{color:var(--ink)}
-
-/* Test results */
-.results{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px}
-@media (max-width:820px){.results{grid-template-columns:repeat(2,minmax(0,1fr))}}
-.result{background:var(--card);border:1px solid var(--line);border-radius:var(--r);padding:14px 15px}
-.result .n{font-family:var(--mono);font-size:22px;font-weight:700;letter-spacing:-.02em}
-.result .n small{font-size:12px;color:var(--ink-4);font-weight:500}
-.result .l{font-size:12px;color:var(--ink-3);margin-top:2px}
-.result.total{background:var(--cite-wash);border-color:transparent}
-.result.total .n{color:var(--cite)}
-
-/* Link list */
-.links{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin:0;padding:0;list-style:none}
-@media (max-width:700px){.links{grid-template-columns:1fr}}
-.links a{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:13px 15px;background:var(--card);
-  border:1px solid var(--line);border-radius:10px;text-decoration:none;font-size:13.5px}
-.links a:hover{border-color:var(--cite)}
-.links a span:last-child{font-family:var(--mono);font-size:11px;color:var(--ink-4);white-space:nowrap}
-.links a b{font-weight:650}
-
-footer{border-top:1px solid var(--line);padding:30px 0 44px;color:var(--ink-3);font-size:12.5px}
-footer .wrap{display:flex;flex-wrap:wrap;gap:14px 26px;align-items:flex-start;justify-content:space-between}
-footer a{color:var(--ink-2)}
-footer .fine{max-width:46em;color:var(--ink-4);font-size:11.5px;line-height:1.7}
-
-/* ── Bot coverage — brand marks, purpose tags ───────────────────
-   Every mark is an inline <symbol> in the sprite right after <body>: no image
-   files, no icon CDN, no external request. Marks identify a service; the page
-   never implies endorsement. */
-.sprite{position:absolute;width:0;height:0;overflow:hidden}
-.blogo{display:block;flex:0 0 auto;color:var(--ink)}
-.bgh{display:flex;align-items:center;gap:9px;flex-wrap:wrap;margin:0 0 12px;font-size:13px;font-weight:700;letter-spacing:-.01em}
-.bgh .pill{font-family:var(--mono);font-size:10px;font-weight:700;letter-spacing:.02em;color:var(--ink-3);background:var(--sunk);border:1px solid var(--line);border-radius:999px;padding:3px 8px;white-space:nowrap}
-.bgh .pill.warn{color:var(--warn);background:var(--warn-wash);border-color:transparent}
-/* 긴 상태 문구는 좁은 화면에서 줄바꿈한다 — 390px 가로 넘침 방지 */
-@media (max-width:640px){.bgh{gap:6px}.bgh .pill{white-space:normal;line-height:1.4;max-width:100%}}
-.botgrid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
-@media (max-width:860px){.botgrid{grid-template-columns:repeat(2,minmax(0,1fr))}}
-@media (max-width:520px){.botgrid{grid-template-columns:1fr}}
-.bcard{background:var(--card);border:1px solid var(--line);border-radius:var(--r);padding:13px 14px;box-shadow:var(--shadow);min-width:0}
-.bcard-top{display:flex;align-items:center;gap:9px;margin-bottom:9px;min-width:0}
-.bcard-top .blogo{width:24px;height:24px}
-.bcard-n{min-width:0}
-.bcard h4{margin:0;font-size:13.5px;font-weight:700;letter-spacing:-.02em;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.bcard .feed{margin:1px 0 0;font-size:10.5px;color:var(--ink-4)}
-.bcard .feed.on{color:var(--ok)}
-.botlist{margin:0;padding:0;list-style:none;display:flex;flex-direction:column;gap:4px}
-.botlist li{display:flex;align-items:center;justify-content:space-between;gap:8px;min-width:0}
-.botlist .bn{font-family:var(--mono);font-size:11px;color:var(--ink-2);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.bt{font-family:var(--mono);font-size:9px;font-weight:700;letter-spacing:.04em;text-transform:uppercase;padding:1px 5px;border-radius:4px;border:1px solid var(--line-2);color:var(--ink-3);background:var(--sunk);white-space:nowrap;flex:0 0 auto}
-.bt.cite{color:var(--cite);border-color:color-mix(in srgb,var(--cite) 26%,var(--line));background:var(--cite-wash)}
-.bt.excl{opacity:.8}
-.watchgrid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px}
-@media (max-width:900px){.watchgrid{grid-template-columns:repeat(3,minmax(0,1fr))}}
-@media (max-width:640px){.watchgrid{grid-template-columns:repeat(2,minmax(0,1fr))}}
-@media (max-width:400px){.watchgrid{grid-template-columns:1fr}}
-.wcard{display:flex;align-items:center;gap:9px;padding:9px 10px;border:1px dashed var(--line);border-radius:10px;background:var(--sunk);min-width:0}
-.wcard .blogo{width:20px;height:20px}
-.wn{display:block;font-size:12px;font-weight:650;letter-spacing:-.01em;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.ws{display:block;font-size:10px;color:var(--ink-4);margin-top:1px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.receipt dd .blogo{display:inline-block;width:12px;height:12px;vertical-align:-1px;margin-right:3px}
 </style>
 </head>
-<body>
-<!-- Brand marks for the AI services this page names. Inline <symbol> definitions only:
-     no image file, no icon CDN, no external URL is requested at runtime.
-     Marks belong to their owners and identify the service — they are not an endorsement. -->
-<svg class="sprite" aria-hidden="true" focusable="false" width="0" height="0"><symbol id="lg-openai" viewBox="0 0 24 24"><path fill="currentColor" d="M22.2819 9.8211a5.9847 5.9847 0 0 0-.5157-4.9108 6.0462 6.0462 0 0 0-6.5098-2.9A6.0651 6.0651 0 0 0 4.9807 4.1818a5.9847 5.9847 0 0 0-3.9977 2.9 6.0462 6.0462 0 0 0 .7427 7.0966 5.98 5.98 0 0 0 .511 4.9107 6.051 6.051 0 0 0 6.5146 2.9001A5.9847 5.9847 0 0 0 13.2599 24a6.0557 6.0557 0 0 0 5.7718-4.2058 5.9894 5.9894 0 0 0 3.9977-2.9001 6.0557 6.0557 0 0 0-.7475-7.0729zm-9.022 12.6081a4.4755 4.4755 0 0 1-2.8764-1.0408l.1419-.0804 4.7783-2.7582a.7948.7948 0 0 0 .3927-.6813v-6.7369l2.02 1.1686a.071.071 0 0 1 .038.052v5.5826a4.504 4.504 0 0 1-4.4945 4.4944zm-9.6607-4.1254a4.4708 4.4708 0 0 1-.5346-3.0137l.142.0852 4.783 2.7582a.7712.7712 0 0 0 .7806 0l5.8428-3.3685v2.3324a.0804.0804 0 0 1-.0332.0615L9.74 19.9502a4.4992 4.4992 0 0 1-6.1408-1.6464zM2.3408 7.8956a4.485 4.485 0 0 1 2.3655-1.9728V11.6a.7664.7664 0 0 0 .3879.6765l5.8144 3.3543-2.0201 1.1685a.0757.0757 0 0 1-.071 0l-4.8303-2.7865A4.504 4.504 0 0 1 2.3408 7.872zm16.5963 3.8558L13.1038 8.364 15.1192 7.2a.0757.0757 0 0 1 .071 0l4.8303 2.7913a4.4944 4.4944 0 0 1-.6765 8.1042v-5.6772a.79.79 0 0 0-.407-.667zm2.0107-3.0231l-.142-.0852-4.7735-2.7818a.7759.7759 0 0 0-.7854 0L9.409 9.2297V6.8974a.0662.0662 0 0 1 .0284-.0615l4.8303-2.7866a4.4992 4.4992 0 0 1 6.6802 4.66zM8.3065 12.863l-2.02-1.1638a.0804.0804 0 0 1-.038-.0567V6.0742a4.4992 4.4992 0 0 1 7.3757-3.4537l-.142.0805L8.704 5.459a.7948.7948 0 0 0-.3927.6813zm1.0976-2.3654l2.602-1.4998 2.6069 1.4998v2.9994l-2.5974 1.4997-2.6067-1.4997Z"/></symbol><symbol id="lg-claude" viewBox="0 0 24 24"><path fill="#D97757" d="m4.7144 15.9555 4.7174-2.6471.079-.2307-.079-.1275h-.2307l-.7893-.0486-2.6956-.0729-2.3375-.0971-2.2646-.1214-.5707-.1215-.5343-.7042.0546-.3522.4797-.3218.686.0608 1.5179.1032 2.2767.1578 1.6514.0972 2.4468.255h.3886l.0546-.1579-.1336-.0971-.1032-.0972L6.973 9.8356l-2.55-1.6879-1.3356-.9714-.7225-.4918-.3643-.4614-.1578-1.0078.6557-.7225.8803.0607.2246.0607.8925.686 1.9064 1.4754 2.4893 1.8336.3643.3035.1457-.1032.0182-.0728-.164-.2733-1.3539-2.4467-1.445-2.4893-.6435-1.032-.17-.6194c-.0607-.255-.1032-.4674-.1032-.7285L6.287.1335 6.6997 0l.9957.1336.419.3642.6192 1.4147 1.0018 2.2282 1.5543 3.0296.4553.8985.2429.8318.091.255h.1579v-.1457l.1275-1.706.2368-2.0947.2307-2.6957.0789-.7589.3764-.9107.7468-.4918.5828.2793.4797.686-.0668.4433-.2853 1.8517-.5586 2.9021-.3643 1.9429h.2125l.2429-.2429.9835-1.3053 1.6514-2.0643.7286-.8196.85-.9046.5464-.4311h1.0321l.759 1.1293-.34 1.1657-1.0625 1.3478-.8804 1.1414-1.2628 1.7-.7893 1.36.0729.1093.1882-.0183 2.8535-.607 1.5421-.2794 1.8396-.3157.8318.3886.091.3946-.3278.8075-1.967.4857-2.3072.4614-3.4364.8136-.0425.0304.0486.0607 1.5482.1457.6618.0364h1.621l3.0175.2247.7892.522.4736.6376-.079.4857-1.2142.6193-1.6393-.3886-3.825-.9107-1.3113-.3279h-.1822v.1093l1.0929 1.0686 2.0035 1.8092 2.5075 2.3314.1275.5768-.3218.4554-.34-.0486-2.2039-1.6575-.85-.7468-1.9246-1.621h-.1275v.17l.4432.6496 2.3436 3.5214.1214 1.0807-.17.3521-.6071.2125-.6679-.1214-1.3721-1.9246L14.38 17.959l-1.1414-1.9428-.1397.079-.674 7.2552-.3156.3703-.7286.2793-.6071-.4614-.3218-.7468.3218-1.4753.3886-1.9246.3157-1.53.2853-1.9004.17-.6314-.0121-.0425-.1397.0182-1.4328 1.9672-2.1796 2.9446-1.7243 1.8456-.4128.164-.7164-.3704.0667-.6618.4008-.5889 2.386-3.0357 1.4389-1.882.929-1.0868-.0062-.1579h-.0546l-6.3385 4.1164-1.1293.1457-.4857-.4554.0608-.7467.2307-.2429 1.9064-1.3114Z"/></symbol><symbol id="lg-perplexity" viewBox="0 0 24 24"><path fill="#20808D" d="M22.3977 7.0896h-2.3106V.0676l-7.5094 6.3542V.1577h-1.1554v6.1966L4.4904 0v7.0896H1.6023v10.3976h2.8882V24l6.932-6.3591v6.2005h1.1554v-6.0469l6.9318 6.1807v-6.4879h2.8882V7.0896zm-3.4657-4.531v4.531h-5.355l5.355-4.531zm-13.2862.0676 4.8691 4.4634H5.6458V2.6262zM2.7576 16.332V8.245h7.8476l-6.1149 6.1147v1.9723H2.7576zm2.8882 5.0404v-3.8852h.0001v-2.6488l5.7763-5.7764v7.0111l-5.7764 5.2993zm12.7086.0248-5.7766-5.1509V9.0618l5.7766 5.7766v6.5588zm2.8882-5.0652h-1.733v-1.9723L13.3948 8.245h7.8478v8.087z"/></symbol><symbol id="lg-google" viewBox="0 0 24 24"><path fill="#4285F4" d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92c-.26 1.37-1.04 2.53-2.21 3.31v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.09z"/><path fill="#34A853" d="M12 23c2.97 0 5.46-.98 7.28-2.66l-3.57-2.77c-.98.66-2.23 1.06-3.71 1.06-2.86 0-5.29-1.93-6.16-4.53H2.18v2.84C3.99 20.53 7.7 23 12 23z"/><path fill="#FBBC05" d="M5.84 14.09c-.22-.66-.35-1.36-.35-2.09s.13-1.43.35-2.09V7.07H2.18C1.43 8.55 1 10.22 1 12s.43 3.45 1.18 4.93l2.85-2.22.81-.62z"/><path fill="#EA4335" d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1 7.7 1 3.99 3.47 2.18 7.07l3.66 2.84c.87-2.6 3.3-4.53 6.16-4.53z"/></symbol><symbol id="lg-bing" viewBox="0 0 24 24"><rect x="2.5" y="2.5" width="8.6" height="8.6" fill="#F25022"/><rect x="12.9" y="2.5" width="8.6" height="8.6" fill="#7FBA00"/><rect x="2.5" y="12.9" width="8.6" height="8.6" fill="#00A4EF"/><rect x="12.9" y="12.9" width="8.6" height="8.6" fill="#FFB900"/></symbol><symbol id="lg-naver" viewBox="0 0 24 24"><path fill="#03C75A" d="M16.273 12.845 7.376 0H0v24h7.726V11.156L16.624 24H24V0h-7.727v12.845Z"/></symbol><symbol id="lg-meta" viewBox="0 0 24 24"><path fill="#0668E1" d="M6.915 4.03c-1.968 0-3.683 1.28-4.871 3.113C.704 9.208 0 11.883 0 14.449c0 .706.07 1.369.21 1.973a6.624 6.624 0 0 0 .265.86 5.297 5.297 0 0 0 .371.761c.696 1.159 1.818 1.927 3.593 1.927 1.497 0 2.633-.671 3.965-2.444.76-1.012 1.144-1.626 2.663-4.32l.756-1.339.186-.325c.061.1.121.196.183.3l2.152 3.595c.724 1.21 1.665 2.556 2.47 3.314 1.046.987 1.992 1.22 3.06 1.22 1.075 0 1.876-.355 2.455-.843a3.743 3.743 0 0 0 .81-.973c.542-.939.861-2.127.861-3.745 0-2.72-.681-5.357-2.084-7.45-1.282-1.912-2.957-2.93-4.716-2.93-1.047 0-2.088.467-3.053 1.308-.652.57-1.257 1.29-1.82 2.05-.69-.875-1.335-1.547-1.958-2.056-1.182-.966-2.315-1.303-3.454-1.303zm10.16 2.053c1.147 0 2.188.758 2.992 1.999 1.132 1.748 1.647 4.195 1.647 6.4 0 1.548-.368 2.9-1.839 2.9-.58 0-1.027-.23-1.664-1.004-.496-.601-1.343-1.878-2.832-4.358l-.617-1.028a44.908 44.908 0 0 0-1.255-1.98c.07-.109.141-.224.211-.327 1.12-1.667 2.118-2.602 3.358-2.602zm-10.201.553c1.265 0 2.058.791 2.675 1.446.307.327.737.871 1.234 1.579l-1.02 1.566c-.757 1.163-1.882 3.017-2.837 4.338-1.191 1.649-1.81 1.817-2.486 1.817-.524 0-1.038-.237-1.383-.794-.263-.426-.464-1.13-.464-2.046 0-2.221.63-4.535 1.66-6.088.454-.687.964-1.226 1.533-1.533a2.264 2.264 0 0 1 1.088-.285z"/></symbol><symbol id="lg-mistral" viewBox="0 0 24 24"><path fill="#FA520F" d="M17.143 3.429v3.428h-3.429v3.429h-3.428V6.857H6.857V3.43H3.43v13.714H0v3.428h10.286v-3.428H6.857v-3.429h3.429v3.429h3.429v-3.429h3.428v3.429h-3.428v3.428H24v-3.428h-3.43V3.429z"/></symbol><symbol id="lg-apple" viewBox="0 0 24 24"><path fill="currentColor" d="M12.152 6.896c-.948 0-2.415-1.078-3.96-1.04-2.04.027-3.91 1.183-4.961 3.014-2.117 3.675-.546 9.103 1.519 12.09 1.013 1.454 2.208 3.09 3.792 3.039 1.52-.065 2.09-.987 3.935-.987 1.831 0 2.35.987 3.96.948 1.637-.026 2.676-1.48 3.676-2.948 1.156-1.688 1.636-3.325 1.662-3.415-.039-.013-3.182-1.221-3.22-4.857-.026-3.04 2.48-4.494 2.597-4.559-1.429-2.09-3.623-2.324-4.39-2.376-2-.156-3.675 1.09-4.61 1.09zM15.53 3.83c.843-1.012 1.4-2.427 1.245-3.83-1.207.052-2.662.805-3.532 1.818-.78.896-1.454 2.338-1.273 3.714 1.338.104 2.715-.688 3.559-1.701"/></symbol><symbol id="lg-cohere" viewBox="0 0 24 24"><rect x="1.6" y="1.6" width="20.8" height="20.8" rx="6" fill="#FF7759" stroke="rgba(128,128,128,.35)" stroke-width=".9"/><text x="12" y="12.4" text-anchor="middle" dominant-baseline="central" font-family="ui-sans-serif,system-ui,-apple-system,'Segoe UI',Roboto,Arial,sans-serif" font-size="13" font-weight="800" letter-spacing="-0.6" fill="#fff">C</text></symbol><symbol id="lg-ai2" viewBox="0 0 24 24"><rect x="1.6" y="1.6" width="20.8" height="20.8" rx="6" fill="#123B5C" stroke="rgba(128,128,128,.35)" stroke-width=".9"/><text x="12" y="12.2" text-anchor="middle" dominant-baseline="central" font-family="ui-sans-serif,system-ui,-apple-system,'Segoe UI',Roboto,Arial,sans-serif" font-size="9.2" font-weight="800" letter-spacing="-0.6" fill="#fff">AI2</text></symbol><symbol id="lg-commoncrawl" viewBox="0 0 24 24"><rect x="1.6" y="1.6" width="20.8" height="20.8" rx="6" fill="#101033" stroke="rgba(128,128,128,.35)" stroke-width=".9"/><text x="12" y="12.3" text-anchor="middle" dominant-baseline="central" font-family="ui-sans-serif,system-ui,-apple-system,'Segoe UI',Roboto,Arial,sans-serif" font-size="10.6" font-weight="800" letter-spacing="-0.6" fill="#fff">CC</text></symbol><symbol id="lg-deepseek" viewBox="0 0 24 24"><path fill="#4D6BFE" d="M23.748 4.651c-.254-.124-.364.113-.512.233-.051.04-.094.09-.137.137-.372.397-.806.657-1.373.626-.829-.046-1.537.214-2.163.848-.133-.782-.575-1.248-1.247-1.548-.352-.155-.708-.311-.955-.65-.172-.24-.219-.509-.305-.774-.055-.16-.11-.323-.293-.35-.2-.031-.278.136-.356.276-.313.572-.434 1.202-.422 1.84.027 1.436.633 2.58 1.838 3.393.137.094.172.187.129.323-.082.28-.18.553-.266.833-.055.179-.137.218-.328.14a5.5 5.5 0 0 1-1.737-1.179c-.857-.828-1.631-1.743-2.597-2.46a12 12 0 0 0-.689-.47c-.985-.957.13-1.743.387-1.836.27-.098.094-.433-.778-.428-.872.003-1.67.295-2.687.685a3 3 0 0 1-.465.136 9.6 9.6 0 0 0-2.883-.101c-1.885.21-3.39 1.1-4.497 2.622C.082 8.776-.231 10.854.152 13.02c.403 2.284 1.568 4.175 3.36 5.653 1.857 1.533 3.997 2.284 6.438 2.14 1.482-.085 3.132-.284 4.994-1.86.47.234.962.328 1.78.398.629.058 1.235-.031 1.705-.129.735-.155.684-.836.418-.961-2.155-1.004-1.682-.595-2.112-.926 1.095-1.295 2.768-3.598 3.284-6.733.05-.346.115-.834.108-1.114-.004-.171.035-.238.23-.257a4.2 4.2 0 0 0 1.545-.475c1.397-.763 1.96-2.016 2.093-3.517.02-.23-.004-.467-.247-.588M11.58 18.168c-2.088-1.642-3.101-2.183-3.52-2.16-.39.024-.32.472-.234.763.09.288.207.487.371.74.114.167.192.416-.113.603-.673.416-1.842-.14-1.897-.168-1.361-.801-2.5-1.86-3.301-3.306-.775-1.393-1.225-2.888-1.299-4.482-.02-.385.094-.522.477-.592a4.7 4.7 0 0 1 1.53-.038c2.131.311 3.946 1.264 5.467 2.774.868.86 1.525 1.887 2.202 2.89.72 1.066 1.494 2.082 2.48 2.915.348.291.626.513.892.677-.802.09-2.14.109-3.055-.615zm1.001-6.44a.306.306 0 0 1 .415-.287.3.3 0 0 1 .113.074.3.3 0 0 1 .086.214c0 .17-.136.307-.308.307a.303.303 0 0 1-.306-.307m3.11 1.596c-.2.081-.4.151-.591.16a1.25 1.25 0 0 1-.798-.254c-.274-.23-.47-.358-.551-.758a1.7 1.7 0 0 1 .015-.588c.07-.327-.007-.537-.238-.727-.188-.156-.426-.199-.689-.199a.6.6 0 0 1-.254-.078.253.253 0 0 1-.114-.358 1 1 0 0 1 .192-.21c.356-.202.767-.136 1.146.016.352.144.618.408 1.001.782.392.451.462.576.685.915.176.264.336.536.446.848.066.194-.02.353-.25.45"/></symbol><symbol id="lg-bytedance" viewBox="0 0 24 24"><path fill="#3C8CFF" d="M19.8772 1.4685L24 2.5326v18.9426l-4.1228 1.0563V1.4685zm-13.3481 9.428l4.115 1.0641v8.9786l-4.115 1.0642v-11.107zM0 2.572l4.115 1.0642v16.7354L0 21.428V2.572zm17.4553 5.6205v11.107l-4.1228-1.0642V9.2568l4.1228-1.0642z"/></symbol><symbol id="lg-qwen" viewBox="0 0 24 24"><path fill="#6950EF" d="M23.919 14.545 20.817 9.17l1.47-2.544a.56.56 0 0 0 0-.566l-1.633-2.83a.57.57 0 0 0-.49-.283h-6.207L12.487.402a.57.57 0 0 0-.49-.284H8.732a.56.56 0 0 0-.49.284L5.139 5.775h-2.94a.56.56 0 0 0-.49.284L.077 8.887a.56.56 0 0 0 0 .567L3.18 14.83l-1.47 2.545a.56.56 0 0 0 0 .566l1.634 2.83a.57.57 0 0 0 .49.283h6.205l1.47 2.545a.57.57 0 0 0 .49.284h3.266a.57.57 0 0 0 .49-.284l3.104-5.375h2.94a.57.57 0 0 0 .49-.283l1.634-2.828a.55.55 0 0 0-.004-.568M8.733.686l1.634 2.828-1.634 2.828H21.8L20.164 9.17H7.425L5.63 6.06Zm1.306 19.801-6.205-.002 1.634-2.83h3.265L2.201 6.344h3.267q3.182 5.517 6.367 11.032zm10.124-5.66L18.53 12l-6.532 11.315-1.634-2.83c2.129-3.673 4.25-7.351 6.373-11.028h3.592l3.102 5.374z"/></symbol><symbol id="lg-xai" viewBox="0 0 24 24"><rect x="1.6" y="1.6" width="20.8" height="20.8" rx="6" fill="#141414" stroke="rgba(128,128,128,.35)" stroke-width=".9"/><text x="12" y="12.6" text-anchor="middle" dominant-baseline="central" font-family="ui-sans-serif,system-ui,-apple-system,'Segoe UI',Roboto,Arial,sans-serif" font-size="14" font-weight="800" letter-spacing="-0.6" fill="#fff">x</text></symbol><symbol id="lg-gemini" viewBox="0 0 24 24"><defs><linearGradient id="lg-gem-grad" x1="4" y1="2" x2="20" y2="22" gradientUnits="userSpaceOnUse"><stop stop-color="#4285F4"/><stop offset="1" stop-color="#8E75B2"/></linearGradient></defs><path fill="url(#lg-gem-grad)" d="M11.04 19.32Q12 21.51 12 24q0-2.49.93-4.68.96-2.19 2.58-3.81t3.81-2.55Q21.51 12 24 12q-2.49 0-4.68-.93a12.3 12.3 0 0 1-3.81-2.58 12.3 12.3 0 0 1-2.58-3.81Q12 2.49 12 0q0 2.49-.96 4.68-.93 2.19-2.55 3.81a12.3 12.3 0 0 1-3.81 2.58Q2.49 12 0 12q2.49 0 4.68.96 2.19.93 3.81 2.55t2.55 3.81"/></symbol><symbol id="lg-you" viewBox="0 0 24 24"><path fill="#5368EE" transform="translate(-2.12 0) scale(0.857)" d="M16.2936 0.5295C14.931 -0.1765 13.3081 -0.1765 11.9454 0.5295L2.53237 5.40803C0.976569 6.21398 0 7.81634 0 9.56151V18.5142C0 20.261 0.976569 21.8618 2.53237 22.6677L11.9454 27.5463C12.3683 27.7652 12.815 27.9159 13.273 28V21.619C13.273 17.897 10.238 14.8811 6.49607 14.8811H3.38926V13.1963H6.49607C10.2396 13.1963 13.273 10.1787 13.273 6.4583V3.36936H14.9676V6.4583C14.9676 10.1802 18.0027 13.1963 21.7445 13.1963H28.239V9.56151C28.239 7.8148 27.2625 6.21398 25.7066 5.40803L16.2936 0.5295ZM28.239 14.8811H21.7445C18.001 14.8811 14.9676 17.8986 14.9676 21.619V28C15.424 27.9175 15.8724 27.7652 16.2952 27.5463L25.7082 22.6677C27.264 21.8618 28.2406 20.2594 28.2406 18.5142V14.8795L28.239 14.8811Z"/></symbol><symbol id="lg-relay" viewBox="0 0 24 24"><rect x="1.6" y="1.6" width="20.8" height="20.8" rx="6" fill="#5B6470" stroke="rgba(128,128,128,.35)" stroke-width=".9"/><path d="M6 9h11m0 0-3-3m3 3-3 3M18 15H7m0 0 3-3m-3 3 3 3" fill="none" stroke="#fff" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></symbol><symbol id="lg-unknown" viewBox="0 0 24 24"><rect x="4" y="7.2" width="16" height="12" rx="3.4" fill="none" stroke="#6B7280" stroke-width="1.7"/><path d="M12 7.2V4.2" stroke="#6B7280" stroke-width="1.7" stroke-linecap="round"/><circle cx="12" cy="3.2" r="1.5" fill="#6B7280"/><circle cx="9.2" cy="13.2" r="1.35" fill="#6B7280"/><circle cx="14.8" cy="13.2" r="1.35" fill="#6B7280"/><path d="M2.6 11.6v3.2M21.4 11.6v3.2" stroke="#6B7280" stroke-width="1.7" stroke-linecap="round"/></symbol></svg>
-
-<header class="topbar">
-  <div class="wrap">
-    <a class="brand" href="#top"><span class="dot" aria-hidden="true"></span><span data-i18n="brand.name">AI Bot Logger</span> <small>bot-logger-setup v0.7.0</small></a>
-    <nav class="topnav" aria-label="Main menu">
-      <a href="#how" data-i18n="nav.how">How it works</a>
-      <a href="#bots" data-i18n="nav.bots">Bots</a>
-      <a href="#tracks" data-i18n="nav.tracks">Get started</a>
-      <a href="#ga4" data-i18n="nav.ga4">GA4 vs Logger</a>
-      <a href="#honest" data-i18n="nav.honest">What it doesn’t do</a>
-      <a href="#tests" data-i18n="nav.tests">Tests</a>
-      <span class="lang" role="group" aria-label="Language">
-        <button type="button" id="langEn" aria-pressed="true">EN</button>
-        <button type="button" id="langKo" aria-pressed="false">KO</button>
-      </span>
-      <a class="ghost" href="https://github.com/hungryangel/ai-bot-logger-setup" target="_blank" rel="noopener">
-        <svg viewBox="0 0 16 16" width="14" height="14" fill="currentColor" aria-hidden="true"><path d="M8 0C3.58 0 0 3.58 0 8a8 8 0 0 0 5.47 7.59c.4.07.55-.17.55-.38v-1.34c-2.23.49-2.7-1.07-2.7-1.07-.36-.93-.89-1.18-.89-1.18-.73-.5.05-.49.05-.49.8.06 1.23.83 1.23.83.72 1.23 1.88.87 2.34.66.07-.52.28-.87.5-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82a7.6 7.6 0 0 1 4 0c1.53-1.03 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.28.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48v2.2c0 .21.15.46.55.38A8 8 0 0 0 16 8c0-4.42-3.58-8-8-8Z"/></svg>
-        GitHub
-      </a>
-    </nav>
-  </div>
-</header>
-
-<main id="top">
-
-<!-- ── Hero ───────────────────────────────────────────────────── -->
-<section class="hero">
-  <div class="wrap">
-    <div>
-      <p class="kicker"><span class="hi" data-i18n="hero.badge1">Free · MIT</span><span data-i18n="hero.badge2">1-min diagnosis</span><span data-i18n="hero.badge3">25 bot types</span><span data-i18n="hero.badge4">$0 within the free tier</span></p>
-      <p class="hero-q" data-i18n="hero.q">AI visitors are coming. Are you ready to welcome them?</p>
-      <h1 id="heroTitle"><span class="ga-grad">Google Analytics</span> for AI bots</h1>
-      <p class="lead" data-i18n-html="hero.lead">Free, open-source, server-side logging of the AI crawlers GA4 can not see.</p>
-      <p class="time-promise" data-i18n-html="hero.time"><b>1-minute diagnosis.</b> Install in 5–40 minutes, depending on your stack.</p>
-      <div class="cta">
-        <a class="btn primary" href="#panel-nondev" data-goto="nondev"><span data-i18n="hero.cta1">Start with no code</span>
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg>
-        </a>
-        <a class="btn" href="#panel-dev" data-goto="dev" data-i18n="hero.cta2">Start with an agent</a>
-      </div>
-      <div class="copyline">
-        <code>git clone https://github.com/hungryangel/ai-bot-logger-setup.git</code>
-        <button type="button" data-copy="git clone https://github.com/hungryangel/ai-bot-logger-setup.git" data-i18n="copy">Copy</button>
-      </div>
-      <p class="mini-note" data-i18n="hero.cloneNote">One line in an empty folder pulls in the diagnosis scripts, the receiver template, and the monitoring screen. No account, no payment info.</p>
+<body id="top">
+<header><div class="wrap">
+  <a class="logo" href="#top"><svg width="31" height="32" viewBox="0 0 32 32" aria-hidden="true"><path fill="currentColor" d="M1 12 7 8v15l-6 4zM10 7l6-4v21l-6 4zM19 4l6 4v15l-6 4zM28 11l4 3v7l-4 3z"/></svg> AI Bot Logger</a>
+  <nav>
+    <a href="#how" data-ko="기능">How it works</a>
+    <a href="#tracks" data-ko="실행 방법">Get started</a>
+    <a class="optional" href="#honest" data-ko="측정 범위">What counts</a>
+    <a href="https://github.com/hungryangel/ai-bot-logger-setup">GitHub ↗</a>
+    <div class="group" role="group" aria-label="Language">
+      <button id="langEn" lang="en" aria-pressed="true">EN</button><button id="langKo" lang="ko" aria-pressed="false">한국어</button>
     </div>
-
-    <aside class="receipt" aria-label="Activity receipt example">
-      <div class="receipt-head"><strong data-i18n="receipt.title">Activity receipt</strong><span class="flag" data-i18n="receipt.flag">Example · Sample</span></div>
-      <div class="spark">
-        <div class="spark-top">
-          <span class="k" data-i18n="receipt.sparkK">7-day sample</span>
-          <span class="sum"><span><i aria-hidden="true"></i><span data-i18n="receipt.cite">Citation</span> 7</span><span><i class="t" aria-hidden="true"></i><span data-i18n="receipt.train">Training</span> 4</span></span>
-        </div>
-        <div class="spark-bars" role="img" aria-label="Sample bar chart: citation and training visits for each of the last seven days, drawn as separate bars">
-          <span class="sb" style="--h:33;--t:0" title="Mon · citation 1 · training 0"><i></i><i class="t"></i><em>M</em></span>
-          <span class="sb" style="--h:66;--t:33" title="Tue · citation 2 · training 1"><i></i><i class="t"></i><em>T</em></span>
-          <span class="sb" style="--h:12;--t:33" title="Wed · citation 0 · training 1"><i></i><i class="t"></i><em>W</em></span>
-          <span class="sb" style="--h:33;--t:0" title="Thu · citation 1 · training 0"><i></i><i class="t"></i><em>T</em></span>
-          <span class="sb" style="--h:100;--t:66" title="Fri · citation 3 · training 2"><i></i><i class="t"></i><em>F</em></span>
-          <span class="sb" style="--h:66;--t:33" title="Sat · citation 2 · training 1"><i></i><i class="t"></i><em>S</em></span>
-          <span class="sb" style="--h:33;--t:0" title="Sun · citation 1 · training 0"><i></i><i class="t"></i><em>S</em></span>
-        </div>
-      </div>
+  </nav>
+</div></header>
+<main class="wrap">
+<section class="intro">
+  <div>
+    <div class="eyebrow">MIT · v1.0.0 <span data-ko="오픈소스">Open source</span></div>
+    <h1><b data-ko="AI가 읽는 정보와">What AI can read.</b><span data-ko="실제로 온 요청.">What arrived.</span></h1>
+    <p data-ko="고객이 찾는 가격, 영업시간, 예약 링크가 첫 응답에 있는지 살펴보세요. 수집기를 연결하면 봇 요청과 AI 추천 출처가 표시된 유입을 따로 확인할 수 있습니다.">Check if your prices, hours and booking link appear in the first response. Connect a collector to see crawler requests and AI referral evidence separately.</p>
+    <div class="links">
+      <a class="btn primary" href="demo/studio.html" data-ko="오늘의 브리핑 예시 →">Explore the briefing →</a>
+      <a class="btn" href="#wizard" data-ko="내 사이트 진단">Check my site</a>
+    </div>
+    <small data-ko="예시는 오프라인에서 실행됩니다. 내 URL은 수집기 설치 없이 로컬에서 진단하세요.">The sample runs offline. Check your own URL locally before installing a collector.</small>
+  </div>
+  <figure class="panel receipt" aria-labelledby="example">
+    <div class="row"><figcaption id="example">orbit.example</figcaption><span class="pill" data-ko="가상 사이트 예시">Fictional sample</span></div>
+    <div class="group" id="preview" role="group" aria-label="Sample view">
+      <button aria-pressed="false" aria-controls="checks" data-ko="진단">Site check</button>
+      <button aria-pressed="true" aria-controls="activity" data-ko="봇 방문">Bot visits</button>
+      <button aria-pressed="false" aria-controls="sources" data-ko="유입 근거">Referrals</button>
+    </div>
+    <div id="checks" hidden>
+      <small data-ko="기본 단서 8개 · 기준 / 비교">Eight core checks · before / after</small>
+      <strong class="big"><span data-result="before">4/8</span> → <b data-result="after">8/8</b></strong>
       <dl>
-        <div><dt data-i18n="receipt.r1">Install path</dt><dd>Vercel Log Drain <span class="sub" data-i18n="receipt.r1s">no code changes</span></dd></div>
-        <div><dt>apex</dt><dd>200 · 44,960B</dd></div>
-        <div><dt>www</dt><dd>308 → apex <span class="sub" data-i18n="receipt.r3s">not collected (expected)</span></dd></div>
-        <div><dt data-i18n="receipt.r4">Smoke test</dt><dd><span class="ok" data-i18n="receipt.r4v">Received 1</span> <span class="sub">self_test · <span data-i18n="receipt.r4s">excluded from counts</span></span></dd></div>
-        <div><dt data-i18n="receipt.r5">Lock check</dt><dd><span class="ok">POST <span data-i18n="receipt.r5s">without secret</span> → 401</span></dd></div>
-        <div><dt data-i18n="receipt.r6">Citation bots</dt><dd><svg class="blogo" aria-hidden="true"><use href="#lg-openai"/></svg>OAI-SearchBot 2 <span class="sub">· <svg class="blogo" aria-hidden="true"><use href="#lg-claude"/></svg>Claude-User 1 (24h)</span></dd></div>
-        <div><dt data-i18n="receipt.r7">Training bots</dt><dd><svg class="blogo" aria-hidden="true"><use href="#lg-openai"/></svg>GPTBot 1 <span class="sub" data-i18n="receipt.r7s">counted separately, never summed</span></dd></div>
-        <div><dt data-i18n="receipt.r8">Verdict</dt><dd data-i18n="receipt.r8v">Collection working · coverage in 7 days</dd></div>
+        <div><dt data-ko="상호 일치">Consistent name</dt><dd data-ko="유사 상호 해결">Conflict resolved</dd></div>
+        <div><dt data-ko="가격과 영업시간">Price & hours</dt><dd data-ko="비교 페이지에 있음">Added</dd></div>
+        <div><dt data-ko="예약 링크">Booking link</dt><dd data-ko="비교 페이지에 있음">Added</dd></div>
       </dl>
-      <div class="receipt-foot" data-i18n-html="receipt.foot"><b>Sample.</b> A summary for reference — unsigned, so it is not a certificate. Real numbers only appear after installation; before connection, every card carries a <b>Sample</b> badge.</div>
-    </aside>
+      <p data-ko="가상 페이지 두 곳의 초기 HTML을 비교한 결과입니다. 조회 수와 순위는 알 수 없습니다.">This compares two sample pages. These checks cannot predict visits or ranking.</p>
+      <a href="demo/studio.html#check" data-ko="비교표 열기 →">Open comparison →</a>
+    </div>
+    <div id="activity">
+      <small data-ko="실시간 비서 · 7일간 공식 대역 일치 / 요청">Live assistants · range matches / claims in 7 days</small>
+      <strong class="big"><span data-result="matched">14</span> / <b data-result="claims">18</b></strong>
+      <div class="meter" aria-hidden="true"><i></i><i></i></div>
+      <dl>
+        <div><dt data-ko="AI 검색 색인">AI search indexing</dt><dd data-result="index">7</dd></div>
+        <div><dt data-ko="모델 학습">Model training</dt><dd data-result="training">14</dd></div>
+        <div><dt data-ko="전통 검색">Traditional search</dt><dd data-result="search">7</dd></div>
+      </dl>
+      <p data-ko="일부 날짜는 기록이 불완전합니다. 각 행은 목적별로 관측된 요청입니다.">Some days are incomplete. Each row counts observed requests for one purpose.</p>
+      <a href="demo/studio.html#visits" data-ko="봇별 신원 확인 →">Inspect bot identities →</a>
+    </div>
+    <div id="sources" hidden>
+      <small data-ko="하루치 기록 일부 · 12월 26일 한국 시간">Selected evidence · Dec 26, KST</small>
+      <strong class="big"><span data-result="referrer">2</span> ChatGPT</strong>
+      <p data-ko="출처 헤더가 있는 요청">requests carrying the referrer</p>
+      <dl>
+        <div><dt data-ko="Perplexity 캠페인만">Perplexity campaign only</dt><dd data-result="campaign">1</dd></div>
+        <div><dt data-ko="공유 링크 도착">Shared link arrival</dt><dd data-result="arrival">1</dd></div>
+      </dl>
+      <p data-ko="표식 없는 직접 유입은 미식별입니다. 사람 수나 예약 전환은 알 수 없습니다.">Unmarked Direct stays unknown. Requests cannot identify a person or prove a sale.</p>
+      <a href="demo/studio.html#sources" data-ko="전체 근거 보기 →">See all evidence →</a>
+    </div>
+  </figure>
+</section>
+<section id="how">
+  <span class="eyebrow" data-ko="단계별로 다른 질문">Three questions</span>
+  <h2 data-ko="페이지를 먼저 살펴보세요.">Start with the public page.</h2>
+  <div class="steps" id="compare">
+    <article class="panel step"><b>01</b><h3 data-ko="무엇을 읽을 수 있나요?">What can a crawler read?</h3>
+      <p data-ko="초기 HTML, JSON-LD, 네이버 연결과 공개 파일 3종을 확인합니다. AI 전용 페이지와 비교하고 llms.txt와 poppy.json 초안을 검토하세요.">Inspect HTML, JSON-LD, Naver links and three public files. Compare an AI-facing page and review llms.txt and Poppy drafts.</p>
+      <a href="demo/studio.html#check" data-ko="진단 예시 →">Try a comparison →</a></article>
+    <article class="panel step" id="bots"><b>02</b><h3 data-ko="어떤 봇이 왔나요?">Which bots arrived?</h3>
+      <p data-ko="등록 봇 25종 중 11종은 최신 공식 대역과 신뢰할 수 있는 IP가 있을 때 대조합니다. 검색·비서와 학습용 봇에 서로 다른 정책을 지정할 수 있습니다.">Separate training from AI search and assistants. Of 25 bot types, 11 support network checks with a trusted IP and a fresh feed.</p>
+      <a href="demo/studio.html#policy" data-ko="봇별 정책 만들기 →">Build a robots.txt policy →</a></article>
+    <article class="panel step"><b>03</b><h3 data-ko="어떤 출처가 남았나요?">What led to a visit?</h3>
+      <p data-ko="동의받은 공개 페이지에서만 추천 근거를 따로 모읍니다. 허용 출처, 캠페인 주장, 공유 링크 표식을 구별합니다. 기본값은 꺼짐입니다.">Opt in on one approved page. Keep recognized referrers, campaign claims and shared links in a separate ledger. Off by default.</p>
+      <a href="demo/studio.html#sources" data-ko="유입 근거 보기 →">See referral evidence →</a></article>
   </div>
 </section>
-
-<!-- ── Measure / Verify / Audit ─────────────────────────────────── -->
-<section class="band" id="how">
-  <div class="wrap">
-    <div class="band-head">
-      <p class="eyebrow" data-i18n="how.eyebrow">How it works</p>
-      <h2 data-i18n-html="how.h2">Log first. <span class="thin">Then change things.</span></h2>
-      <p class="muted small" data-i18n="how.lead">Three jobs, kept apart: record the visits, match them against official IP ranges where a feed is published, and audit what the bots could and could not reach.</p>
+<section id="tracks" class="twin">
+  <div id="panel-nondev">
+    <span class="eyebrow" data-ko="로컬로 시작">Local quickstart</span>
+    <h2 data-ko="사이트에 설치하기 전에 진단하세요.">Check before you install.</h2>
+    <p data-ko="내려받은 v1 폴더에서 Node.js 24로 실행하고 127.0.0.1:8787을 여세요. npm 설치나 클라우드 계정은 필요 없습니다.">From the extracted v1 folder, run this with Node.js 24 and open 127.0.0.1:8787. No npm install or cloud account required.</p>
+    <div class="command"><code id="launch">node scripts/serve.mjs</code><button data-copy="launch" data-ko="복사">Copy</button></div>
+    <p data-ko="수집기 시작과 자체 확인은 약 5분을 목표로 합니다. 실측에는 소유자 허가와 사이트의 응답 코드 연동이 필요합니다. 사이트에 따라 걸리는 시간이 달라집니다.">Aim for five minutes to start and check a local receiver. Measuring real traffic requires permission and a site-side connection. Setup time depends on your host.</p>
+    <div class="links"><a class="btn" id="guide" href="https://github.com/hungryangel/ai-bot-logger-setup#readme" data-ko="설치 안내 ↗">Read setup guide ↗</a>
+      <a href="demo/bot-monitor.html" data-ko="4주 모니터 예시 →">4-week monitor demo →</a></div>
+  </div>
+  <article id="wizard" class="panel lookup">
+    <h3 data-ko="내 URL로 진단 명령 만들기">Prepare a local check</h3>
+    <p data-ko="여기서는 주소를 전송하지 않습니다. 아래 명령을 실행할 때만 대상에 접속합니다. 공개 HTTPS 주소만 넣으세요.">This page never sends the URL. Only running the command contacts the site. Use a public HTTPS page.</p>
+    <label for="domain" data-ko="공개 페이지 주소">Public page</label>
+    <input id="domain" inputmode="url" maxlength="512" spellcheck="false" autocomplete="off" placeholder="https://example.org">
+    <button id="wizardBtn" class="btn primary" data-ko="명령 만들기">Prepare command</button>
+    <div id="wizardOut" hidden>
+      <p id="error" role="alert" data-ko="공개 HTTPS 도메인과 일반 경로를 넣으세요. 쿼리·해시·인증 정보는 제외하세요." hidden>Use a public HTTPS hostname with a simple path. Omit queries, fragments and credentials.</p>
+      <div class="command"><code id="wizardCmd"></code><button id="wizardCopy" data-copy="wizardCmd" data-ko="복사">Copy</button></div>
     </div>
-    <div class="grid3">
-      <div class="card"><span class="num">01 · MEASURE</span><h3 data-i18n="how.mTitle">A baseline you cannot make later</h3>
-        <p data-i18n-html="how.mBody">Install the logger <b>before</b> you redesign. Only then can you say “citation bots visited 0 times the week before the change.” Install it later and you only have numbers from that day on. Seven days later, the same window measures again — <b>baseline.json</b> is the frozen “before”.</p></div>
-      <div class="card"><span class="num">02 · VERIFY</span><h3 data-i18n="how.vTitle">Genuine or spoofed?</h3>
-        <p data-i18n-html="how.vBody">Visits from bots with a public IP feed (OpenAI, Perplexity, Google, Bing, Naver — 11 of the 25 types) are matched against that feed — verified or outside range. The other 14 (ClaudeBot · Claude-SearchBot · Claude-User, MistralAI-User, Applebot, Meta-ExternalAgent, cohere-ai, AI2Bot, DeepSeekBot, Bytespider, QwenBot, GrokBot, YouBot, Shap-User) are always marked not_verifiable: never verified, never called spoofed. Four states: verified, outside range, not checked, not verifiable. Citation and training are always shown on <b>separate lines — never summed</b>, because a training crawl says nothing about today’s answers.</p></div>
-      <div class="card"><span class="num">03 · AUDIT</span><h3 data-i18n="how.aTitle">An audit with an honest scope</h3>
-        <p data-i18n-html="how.aBody">v0.7.0 checks bot identity against official IP ranges where available and leads with live AI reads confirmed by official IP. AI agent signals (manifest fetches, signature headers seen) are counted apart from bot visits, as presence only. Daily status separates closed zeros, open days and missing responses. Use check_access.sh for robots rules and HTTP blocks. The receiver stores no paths or HTTP status codes, so this dashboard cannot audit WAF events or page coverage.</p></div>
-    </div>
-    <p class="split-note"><span aria-hidden="true">!</span><span data-i18n-html="how.relay"><b>Relay agents are classified — as relays.</b> A request arriving with <code>via Parallel</code> or <code>Shap-User/0.1.0</code> lands in the citation bucket with <code>relay: true</code>. One user agent cannot say which model asked, so it is never split into “DeepSeek” or “GPT” — the line says a relay agent visited, and no more.</span></p>
+    <details id="panel-dev">
+      <summary data-ko="에이전트로 진단">Ask a coding agent</summary>
+      <p id="prompt" data-ko="이 폴더의 SKILL.md를 읽고 내가 지정한 공개 페이지를 진단하세요. 근거를 요약한 뒤, 변경 또는 설치 전에 멈춰 확인받으세요.">Read SKILL.md in this folder and diagnose the public page I specify. Summarize the evidence and ask me before changing or installing anything.</p>
+      <button data-copy="prompt" data-ko="요청 복사">Copy prompt</button>
+    </details>
+    <span id="status" role="status"></span>
+  </article>
+</section>
+<section id="honest" class="twin">
+  <div><span class="eyebrow" data-ko="해석과 운영">Reading the results</span>
+    <h2 data-ko="요청 기록이 말해 주는 범위">Know what the numbers mean.</h2>
+    <p data-ko="공식 대역 확인, 크롤링, AI 출처가 있는 방문은 각각 별개의 기록입니다. 이를 이어 특정 답변 인용이나 구매를 추정하지 않습니다.">A network match, a crawl and a visit carrying a source are distinct observations. They cannot establish a citation or purchase.</p></div>
+  <div>
+    <details><summary data-ko="미측정과 0건은 어떻게 다른가요?">When does zero mean zero?</summary>
+      <p data-ko="접속 실패·미마감·부분 누락은 별도로 남습니다. 수신 여부와 마감 근거를 확인하기 전에는 0건으로 확정하지 마세요.">A failed read, an open day or incomplete coverage has its own state. Check delivery and daily reconciliation before declaring a zero.</p></details>
+    <details id="ga4"><summary data-ko="GA4와 Search Console은 어떻게 보나요?">How do GA4 and Search Console fit in?</summary>
+      <p data-ko="각 도구의 유입·노출 보고서를 같은 기간에 나란히 비교하세요. 제공되는 지표와 분모가 다릅니다. 출처가 사라진 방문을 임의로 채울 수 없습니다.">Compare your exported visits and search metrics over the same dates. The tools measure different populations. Missing source information cannot be reconstructed.</p></details>
+    <details><summary data-ko="어디에서 실행하나요?">Where can I run it?</summary>
+      <p data-ko="영구 저장소가 있는 Node.js 또는 Docker, 선택형 Workers와 D1을 지원합니다. Nginx 프록시나 서버리스 전달 함수는 지정한 요청만 받습니다. 원시 Log Drain은 지원하지 않습니다.">Use Node.js or Docker with persistent storage, or Workers and D1. An Nginx proxy or a serverless forwarder covers selected routes only. Raw Log Drain events are unsupported.</p></details>
+    <details><summary data-ko="robots.txt로 접근을 막을 수 있나요?">Does robots.txt prevent access?</summary>
+      <p data-ko="크롤러에 전달하는 요청입니다. 지키지 않는 클라이언트가 있으므로 비공개 페이지에는 인증을 적용하세요. 기존 예외와 충돌하는지 게시 전에 확인하세요.">It expresses preferences. Clients may ignore them. Protect private pages with authentication. Review existing rules and exceptions before publishing.</p></details>
+    <details id="tests"><summary data-ko="직접 검증하려면요?">How can I verify the build?</summary>
+      <p data-ko="v0.7.0 태그가 있는 전체 소스에서 npm test를 실행하세요. 로컬 예시, 임시 SQLite, 복구, 집계 분리, 패키지를 확인합니다. 공개 환경과 실제 고객 유입은 별도 확인이 필요합니다.">Run npm test from a full checkout including the v0.7.0 tag. It exercises local fixtures, temporary databases, recovery, separation and packaging. Production delivery needs its own check.</p></details>
   </div>
 </section>
-
-<!-- ── Bot coverage: the marks with names ─────────────────────── -->
-<section class="band" id="bots">
-  <div class="wrap">
-    <div class="band-head">
-      <p class="eyebrow" data-i18n="bots.eyebrow">Coverage · 25 bot types</p>
-      <h2 data-i18n-html="bots.h2">Know exactly <span class="thin">whose bot it was.</span></h2>
-      <p class="muted small" data-i18n-html="bots.lead">Each visit is labelled with the service behind it and the job it was doing — citation, training, traditional search, or excluded — and those four lines are never added up. A mark identifies a service; it is not an endorsement, and a user agent says nothing about the person behind it.</p>
-    </div>
-
-    <h3 class="bgh"><span data-i18n="bots.today">Classified today</span><span class="pill" data-i18n="bots.todayN">18 core + 7 added recently = 25</span></h3>
-    <div class="botgrid">
-      <article class="bcard">
-        <div class="bcard-top">
-          <svg class="blogo" aria-hidden="true"><use href="#lg-openai"/></svg>
-          <div class="bcard-n">
-            <h4>OpenAI</h4>
-            <p class="feed on" data-i18n="bots.feed">Official IP feed · verifiable</p>
-          </div>
-        </div>
-        <ul class="botlist">
-        <li><span class="bn">GPTBot</span><span class="bt train" data-i18n="bots.p_train">Training</span></li>
-        <li><span class="bn">OAI-SearchBot</span><span class="bt cite" data-i18n="bots.p_cite">Citation</span></li>
-        <li><span class="bn">ChatGPT-User</span><span class="bt cite" data-i18n="bots.p_cite">Citation</span></li>
-        </ul>
-      </article>
-      <article class="bcard">
-        <div class="bcard-top">
-          <svg class="blogo" aria-hidden="true"><use href="#lg-claude"/></svg>
-          <div class="bcard-n">
-            <h4>Anthropic · Claude</h4>
-            <p class="feed" data-i18n="bots.nofeed">No published feed · not verifiable</p>
-          </div>
-        </div>
-        <ul class="botlist">
-        <li><span class="bn">ClaudeBot</span><span class="bt train" data-i18n="bots.p_train">Training</span></li>
-        <li><span class="bn">Claude-SearchBot</span><span class="bt cite" data-i18n="bots.p_cite">Citation</span></li>
-        <li><span class="bn">Claude-User</span><span class="bt cite" data-i18n="bots.p_cite">Citation</span></li>
-        </ul>
-      </article>
-      <article class="bcard">
-        <div class="bcard-top">
-          <svg class="blogo" aria-hidden="true"><use href="#lg-perplexity"/></svg>
-          <div class="bcard-n">
-            <h4>Perplexity</h4>
-            <p class="feed on" data-i18n="bots.feed">Official IP feed · verifiable</p>
-          </div>
-        </div>
-        <ul class="botlist">
-        <li><span class="bn">PerplexityBot</span><span class="bt cite" data-i18n="bots.p_cite">Citation</span></li>
-        <li><span class="bn">Perplexity-User</span><span class="bt cite" data-i18n="bots.p_cite">Citation</span></li>
-        </ul>
-      </article>
-      <article class="bcard">
-        <div class="bcard-top">
-          <svg class="blogo" aria-hidden="true"><use href="#lg-google"/></svg>
-          <div class="bcard-n">
-            <h4>Google</h4>
-            <p class="feed on" data-i18n="bots.feed">Official IP feed · verifiable</p>
-          </div>
-        </div>
-        <ul class="botlist">
-        <li><span class="bn">Googlebot</span><span class="bt search" data-i18n="bots.p_search">Search</span></li>
-        </ul>
-      </article>
-      <article class="bcard">
-        <div class="bcard-top">
-          <svg class="blogo" aria-hidden="true"><use href="#lg-bing"/></svg>
-          <div class="bcard-n">
-            <h4>Microsoft · Bing</h4>
-            <p class="feed on" data-i18n="bots.feed">Official IP feed · verifiable</p>
-          </div>
-        </div>
-        <ul class="botlist">
-        <li><span class="bn">bingbot</span><span class="bt search" data-i18n="bots.p_search">Search</span></li>
-        </ul>
-      </article>
-      <article class="bcard">
-        <div class="bcard-top">
-          <svg class="blogo" aria-hidden="true"><use href="#lg-naver"/></svg>
-          <div class="bcard-n">
-            <h4>Naver</h4>
-            <p class="feed on" data-i18n="bots.feed">Official IP feed · verifiable</p>
-          </div>
-        </div>
-        <ul class="botlist">
-        <li><span class="bn">Yeti</span><span class="bt search" data-i18n="bots.p_search">Search</span></li>
-        <li><span class="bn">Ads-Naver</span><span class="bt excl" data-i18n="bots.p_excl">Excluded</span></li>
-        <li><span class="bn">Blueno</span><span class="bt excl" data-i18n="bots.p_excl">Excluded</span></li>
-        </ul>
-      </article>
-      <article class="bcard">
-        <div class="bcard-top">
-          <svg class="blogo" aria-hidden="true"><use href="#lg-meta"/></svg>
-          <div class="bcard-n">
-            <h4>Meta</h4>
-            <p class="feed" data-i18n="bots.nofeed">No published feed · not verifiable</p>
-          </div>
-        </div>
-        <ul class="botlist">
-        <li><span class="bn">Meta-ExternalAgent</span><span class="bt train" data-i18n="bots.p_train">Training</span></li>
-        </ul>
-      </article>
-      <article class="bcard">
-        <div class="bcard-top">
-          <svg class="blogo" aria-hidden="true"><use href="#lg-mistral"/></svg>
-          <div class="bcard-n">
-            <h4>Mistral AI</h4>
-            <p class="feed" data-i18n="bots.nofeed">No published feed · not verifiable</p>
-          </div>
-        </div>
-        <ul class="botlist">
-        <li><span class="bn">MistralAI-User</span><span class="bt cite" data-i18n="bots.p_cite">Citation</span></li>
-        </ul>
-      </article>
-      <article class="bcard">
-        <div class="bcard-top">
-          <svg class="blogo" aria-hidden="true"><use href="#lg-apple"/></svg>
-          <div class="bcard-n">
-            <h4>Apple</h4>
-            <p class="feed" data-i18n="bots.nofeed">No published feed · not verifiable</p>
-          </div>
-        </div>
-        <ul class="botlist">
-        <li><span class="bn">Applebot</span><span class="bt search" data-i18n="bots.p_search">Search</span></li>
-        </ul>
-      </article>
-      <article class="bcard">
-        <div class="bcard-top">
-          <svg class="blogo" aria-hidden="true"><use href="#lg-cohere"/></svg>
-          <div class="bcard-n">
-            <h4>Cohere</h4>
-            <p class="feed" data-i18n="bots.nofeed">No published feed · not verifiable</p>
-          </div>
-        </div>
-        <ul class="botlist">
-        <li><span class="bn">cohere-ai</span><span class="bt train" data-i18n="bots.p_train">Training</span></li>
-        </ul>
-      </article>
-      <article class="bcard">
-        <div class="bcard-top">
-          <svg class="blogo" aria-hidden="true"><use href="#lg-ai2"/></svg>
-          <div class="bcard-n">
-            <h4>AI2 · Allen Institute for AI</h4>
-            <p class="feed" data-i18n="bots.nofeed">No published feed · not verifiable</p>
-          </div>
-        </div>
-        <ul class="botlist">
-        <li><span class="bn">AI2Bot</span><span class="bt train" data-i18n="bots.p_train">Training</span></li>
-        </ul>
-      </article>
-    </div>
-
-    <h3 class="bgh" style="margin-top:20px"><span data-i18n="bots.ext">Added recently</span><span class="pill warn" data-i18n="bots.extN">Chinese and global models · purpose marked “estimated” where the vendor publishes none</span></h3>
-    <div class="watchgrid">
-      <div class="wcard">
-        <svg class="blogo" aria-hidden="true"><use href="#lg-deepseek"/></svg>
-        <div><span class="wn">DeepSeek · DeepSeekBot</span><span class="ws" data-i18n="bots.assumed">estimated purpose · not verifiable</span></div>
-      </div>
-      <div class="wcard">
-        <svg class="blogo" aria-hidden="true"><use href="#lg-bytedance"/></svg>
-        <div><span class="wn">ByteDance · Bytespider</span><span class="ws" data-i18n="bots.assumed">estimated purpose · not verifiable</span></div>
-      </div>
-      <div class="wcard">
-        <svg class="blogo" aria-hidden="true"><use href="#lg-qwen"/></svg>
-        <div><span class="wn">Alibaba · QwenBot</span><span class="ws" data-i18n="bots.assumed">estimated purpose · not verifiable</span></div>
-      </div>
-      <div class="wcard">
-        <svg class="blogo" aria-hidden="true"><use href="#lg-xai"/></svg>
-        <div><span class="wn">xAI · GrokBot</span><span class="ws" data-i18n="bots.assumed">estimated purpose · not verifiable</span></div>
-      </div>
-      <div class="wcard">
-        <svg class="blogo" aria-hidden="true"><use href="#lg-gemini"/></svg>
-        <div><span class="wn">Google · Google-CloudVertexBot</span><span class="ws" data-i18n="bots.feed">Official IP feed · verifiable</span></div>
-      </div>
-      <div class="wcard">
-        <svg class="blogo" aria-hidden="true"><use href="#lg-you"/></svg>
-        <div><span class="wn">You.com · YouBot</span><span class="ws" data-i18n="bots.assumed">estimated purpose · not verifiable</span></div>
-      </div>
-      <div class="wcard">
-        <svg class="blogo" aria-hidden="true"><use href="#lg-relay"/></svg>
-        <div><span class="wn">Parallel · Shap-User</span><span class="ws" data-i18n="bots.relay">relay · the model behind it is unknown</span></div>
-      </div>
-    </div>
-
-    <h3 class="bgh" style="margin-top:20px"><span data-i18n="bots.next">Reference only</span><span class="pill" data-i18n="bots.nextN">counted separately, never added to the totals</span></h3>
-    <div class="watchgrid">
-      <div class="wcard">
-        <svg class="blogo" aria-hidden="true"><use href="#lg-commoncrawl"/></svg>
-        <div><span class="wn">Common Crawl · CCBot</span><span class="ws" data-i18n="bots.ref">outside the 25 · counted on its own line</span></div>
-      </div>
-    </div>
-  </div>
-</section>
-
-<!-- ── GA4 vs AI Bot Logger ─────────────────────────────────────── -->
-<section class="band" id="ga4">
-  <div class="wrap">
-    <div class="band-head">
-      <p class="eyebrow" data-i18n="ga4.eyebrow">GA4 vs AI Bot Logger</p>
-      <h2 data-i18n-html="ga4.h2">Complements, <span class="thin">not competitors.</span></h2>
-      <p class="muted small" data-i18n-html="ga4.lead"><b>GA4 sees humans clicking through from AI answers (referral).</b> AI Bot Logger sees <b>the AI bots themselves reading your site (server-side crawl)</b>.</p>
-    </div>
-    <div class="tbl-wrap">
-      <table class="tbl">
-        <thead><tr><th scope="col" data-i18n="ga4.th1"></th><th scope="col">Google Analytics 4</th><th scope="col">AI Bot Logger</th></tr></thead>
-        <tbody>
-          <tr><td data-i18n="ga4.r1">What it measures</td><td data-i18n="ga4.r1a">Humans clicking links in ChatGPT, Gemini, and Claude answers</td><td data-i18n="ga4.r1b">AI bots reading your site, recorded server-side</td></tr>
-          <tr><td data-i18n="ga4.r2">Crawler visits recorded</td><td data-i18n="ga4.r2a">0 — bots don’t run JavaScript/gtag, and Google’s Known bot-traffic exclusion drops known crawlers automatically (cannot be disabled; excluded counts are not viewable)</td><td data-i18n="ga4.r2b">Requests reaching the collector, logged at the server/edge, with genuine/spoof verification where the bot publishes a public IP feed</td></tr>
-          <tr><td data-i18n="ga4.r3">Blind spots</td><td data-i18n="ga4.r3a">Google AI Overviews / AI Mode blend into Organic Search; referrer-less in-app browser visits classify as Direct</td><td data-i18n="ga4.r3b">Does not see human click conversions</td></tr>
-          <tr><td data-i18n="ga4.r4">New in 2026</td><td data-i18n="ga4.r4a">AI Assistant default channel group (May 2026)</td><td data-i18n="ga4.r4b">Official-IP matching only for bots with a public feed (11 of 25: OpenAI, Perplexity, Google, Bing, Naver); the other 14 are marked not_verifiable</td></tr>
-          <tr><td data-i18n="ga4.r5">Together</td><td colspan="2" data-i18n="ga4.r5b">With GA4’s AI Assistant channel, the chain crawl → citation → human visit is complete.</td></tr>
-        </tbody>
-      </table>
-    </div>
-    <div class="faq">
-      <div class="faq-item">
-        <h3 data-i18n="ga4.faqQ">Doesn’t Google Analytics 4 already track AI traffic?</h3>
-        <p data-i18n="ga4.faqA">GA4 tracks humans clicking links from AI assistants (and automatically drops known crawlers). AI Bot Logger tracks the AI bots themselves reading your site — including each visit’s verification state (verified, outside range, not checked, not verifiable) before a single human click happens.</p>
-      </div>
-      <div class="faq-item">
-        <h3 data-i18n="ga4.faq2Q">Then what does Google Search Console’s Generative AI report show?</h3>
-        <p data-i18n="ga4.faq2A">The outcome of AI exposure — whether your links were surfaced in AI Overviews and AI Mode, and whether people clicked them. What it does not show is the process: which AI bot read your site, when, whether its IP matched the vendor’s official range, and whether it was turned away. Google stops at the result; the bot-visit process behind it is what AI Bot Logger records.</p>
-      </div>
-    </div>
-  </div>
-</section>
-
-<!-- ── Two tracks ─────────────────────────────────────────────── -->
-<section class="band" id="tracks">
-  <div class="wrap">
-    <div class="band-head">
-      <p class="eyebrow" data-i18n="tracks.eyebrow">Two tracks · same result</p>
-      <h2 data-i18n-html="tracks.h2">People who write code, <span class="thin">and people who don’t.</span></h2>
-      <p class="muted small" data-i18n="tracks.lead">Either way, the same things remain: a collector, a baseline file, and a monitoring screen you open every day.</p>
-    </div>
-
-    <div class="tabs" role="tablist" aria-label="Track selection">
-      <button type="button" role="tab" id="tab-nondev" aria-controls="panel-nondev" aria-selected="true">
-        <span aria-hidden="true">①</span><span><span data-i18n="tracks.tab1">Try it · No-code track</span><span class="who" data-i18n="tracks.tab1s">No code changes · free tier</span></span>
-      </button>
-      <button type="button" role="tab" id="tab-dev" aria-controls="panel-dev" aria-selected="false">
-        <span aria-hidden="true">②</span><span><span data-i18n="tracks.tab2">Developer · Agent track</span><span class="who" data-i18n="tracks.tab2s">Clone, then run the skill</span></span>
-      </button>
-    </div>
-
-    <!-- ── ① No-code ──────────────────────────────────────────── -->
-    <div class="panel" id="panel-nondev" role="tabpanel" aria-labelledby="tab-nondev" tabindex="0">
-      <div class="track-head">
-        <h3 style="margin:0" data-i18n="nc.head">Four steps</h3>
-        <p data-i18n="nc.headSub">Step 1 takes 1 minute right now. Steps 2–3 finish with one free Cloudflare account; step 4 is the screen you open every day.</p>
-      </div>
-
-      <div class="steps">
-        <!-- 1 -->
-        <div class="step">
-          <div class="step-head">
-            <span class="step-no">1</span>
-            <div><h3 data-i18n="nc.s1t">1 minute now — can bots reach your site?</h3>
-              <p data-i18n-html="nc.s1b">Type an address. You get two things — ① commands to run in a terminal, ② a message to paste to a developer or an agent. <b>No terminal? Copy ② only.</b></p></div>
-          </div>
-          <div class="step-body">
-            <div class="wiz">
-              <div class="wiz-top">
-                <span class="wiz-badge"><span data-i18n="nc.wizBadge">Step 1 · 1 minute</span></span>
-                <span class="wiz-state" id="wizState" aria-live="polite">Ready</span>
-              </div>
-              <div class="wizard" id="wizard">
-                <label class="sr" for="domain" data-i18n="nc.domainLabel">Site address</label>
-                <input id="domain" type="text" inputmode="url" autocomplete="off" spellcheck="false" placeholder="e.g. example.com">
-                <button class="btn primary" type="button" id="wizardBtn" data-i18n="nc.wizardBtn">Generate diagnosis</button>
-              </div>
-              <div class="wiz-chips">
-                <span class="lbl" data-i18n="nc.chipLabel">Try</span>
-                <button type="button" class="wchip" data-fill="velnoc.com">velnoc.com</button>
-                <button type="button" class="wchip" data-fill="example.com">example.com</button>
-              </div>
-              <p class="mini-note" style="margin:8px 0 0" data-i18n="nc.envNote">Run this in a public DNS environment. The diagnostic script may not work inside sandboxes or proxy-routed VMs.</p>
-              <div id="wizardOut" hidden aria-live="polite">
-              <p class="small muted" style="margin:2px 0 6px" data-i18n="nc.w1">① If you have a terminal — run this in the downloaded folder</p>
-              <div class="codewrap">
-                <pre id="wizardCmd" tabindex="0"></pre>
-                <button class="btn small" type="button" id="wizardCopy" data-copy="" hidden data-i18n="copy">Copy</button>
-              </div>
-              <div id="askWrap" hidden>
-              <p class="small muted" style="margin:10px 0 6px" data-i18n="nc.w2">② No terminal? Send this message to a developer or agent, as-is</p>
-              <div class="codewrap">
-                <pre id="wizardAsk"></pre>
-                <button class="btn small" type="button" id="wizardAskCopy" data-copy="" data-label="Copy" data-i18n="copy">Copy</button>
-              </div>
-              </div>
-              <table class="kv">
-                <caption class="sr" data-i18n="nc.kvCap">What to read in the diagnosis</caption>
-                <tbody>
-                  <tr><th data-i18n="nc.k1">Platform</th><td data-i18n-html="nc.k1v">Comes back like <code>platform vercel</code>. That line decides <b>which install path</b> to use.</td></tr>
-                  <tr><th>www</th><td data-i18n-html="nc.k2v"><code>www 308 → apex</code> — visits arriving via www can be missed (an expected gap).</td></tr>
-                  <tr><th>robots</th><td data-i18n-html="nc.k3v"><code>bots_core allowed 25 / blocked 0</code> — if blocked is 0, bots can get in.</td></tr>
-                  <tr><th>sitemap</th><td data-i18n-html="nc.k4v"><code>sitemap_urls 8</code> — the denominator for “how many pages were read” later.</td></tr>
-                  <tr><th data-i18n="nc.k5">Track</th><td data-i18n-html="nc.k5v"><span class="mono">A</span> — a site with code · <span class="mono">B</span> — a site you cannot change code on, e.g. a hosted builder, WordPress, or an outsourced site</td></tr>
-                </tbody>
-              </table>
-              <p class="mini-note" data-i18n-html="nc.privacy">This page sends your address nowhere. Commands run <b>on your machine</b>; results stay on your screen. Private/internal addresses are refused before any request (SSRF guard).</p>
-              </div>
-            </div>
-            <div class="inline-actions">
-              <a class="btn small" href="https://github.com/hungryangel/ai-bot-logger-setup/releases/latest" target="_blank" rel="noopener" data-i18n="nc.zip">Download (ZIP) — GitHub Releases</a>
-            </div>
-            <p class="mini-note" data-i18n="nc.step2note">The block in step 2 is terminal commands. You don’t have to run them yourself — the developer or agent you sent the message to runs them as-is.</p>
-          </div>
-        </div>
-
-        <!-- 2 -->
-        <div class="step">
-          <div class="step-head">
-            <span class="step-no">2</span>
-            <div><h3 data-i18n="nc.s2t">Make the receiver first — free (1 minute)</h3>
-              <p data-i18n-html="nc.s2b">Sending without a receiver leaves nothing behind. Deploy a Worker + D1 on a <b>free Cloudflare account</b>. A 6-hour cron is included, so <b>your computer stays off</b>.</p></div>
-          </div>
-          <div class="step-body">
-            <div class="codewrap">
-<pre id="cmdReceiver">cd ai-bot-logger-setup/templates/cloudflare-receiver
-npx wrangler login                          <span class="c"># one browser click — you press it</span>
-npx wrangler d1 create velnoc-bot-logger     <span class="c"># put the database_id in wrangler.toml</span>
-npx wrangler d1 execute velnoc-bot-logger --file=./schema.sql --remote
-npx wrangler secret put INGEST_SECRET        <span class="c"># the secret the collector shares</span>
-npx wrangler secret put READ_API_TOKEN       <span class="c"># the read token — used on screen only</span>
-npx wrangler deploy</pre>
-              <button class="btn small" type="button" data-copy-target="cmdReceiver" data-i18n="copy">Copy</button>
-            </div>
-            <p class="small muted" style="margin:0" data-i18n-html="nc.s2n">Right after deploy, check the lock — a <code>POST without a secret must return 401</code>. If it doesn’t, fix the receiver before attaching any collector. Only <b>daily aggregates</b> are stored; raw visitor IP, browser info, and visit paths are never stored and are deleted after <b>92 days</b>.</p>
-          </div>
-        </div>
-
-        <!-- 3 -->
-        <div class="step">
-          <div class="step-head">
-            <span class="step-no">3</span>
-            <div><h3 data-i18n="nc.s3t">Attach the collector — 0 lines of code changed</h3>
-              <p data-i18n-html="nc.s3b">If step 1 said track <span class="mono">B</span>, put one Cloudflare Worker in front of DNS (free; rollback is turning NS records back, 5 minutes). If track <span class="mono">A</span>, one Vercel Log Drain line.</p></div>
-          </div>
-          <div class="step-body">
-            <table class="kv">
-              <tbody>
-                <tr><th data-i18n="nc.tA">A · has code</th><td data-i18n-html="nc.tAv">Vercel Log Drain / Next.js middleware / nginx log forwarder — <b>0–1 files changed</b>, 5–30 min</td></tr>
-                <tr><th data-i18n="nc.tB">B · no code</th><td data-i18n-html="nc.tBv">Hosted builders, WordPress, Shopify, Wix, outsourced sites — Cloudflare (free) + 1 Worker in front of DNS, <b>0 lines changed</b>, about 40 min</td></tr>
-              </tbody>
-            </table>
-            <p class="small muted" style="margin:0" data-i18n="nc.s3n">DNS, SSL, and HSTS are never changed without approval. What changes is shown first, and the rollback is written in the same place. Logins and payments are clicked by you.</p>
-            <div class="inline-actions">
-              <a class="btn small" href="https://github.com/hungryangel/ai-bot-logger-setup/blob/main/references/guides.md" target="_blank" rel="noopener" data-i18n="nc.guides">Install snippets (guides.md)</a>
-              <a class="btn small" href="https://github.com/hungryangel/ai-bot-logger-setup/blob/main/templates/cloudflare-receiver/README.md" target="_blank" rel="noopener" data-i18n="nc.recvReadme">Receiver deploy &amp; rollback</a>
-            </div>
-          </div>
-        </div>
-
-        <!-- 4 -->
-        <div class="step">
-          <div class="step-head">
-            <span class="step-no">4</span>
-            <div><h3 data-i18n="nc.s4t">A screen to open every day — one page</h3>
-              <p data-i18n-html="nc.s4b">Choose a purpose, switch between 7, 14 and 28 days, then select a point on the curve or a bot to inspect its records. This <b>sample</b> runs without a receiver. Use the HTML template to connect your own site.</p></div>
-          </div>
-          <div class="step-body">
-            <div class="inline-actions">
-              <a class="btn primary small" href="demo/bot-monitor.html" target="_blank" rel="noopener" data-i18n="nc.demo">Open the demo screen (sample)</a>
-              <a class="btn small" href="https://github.com/hungryangel/ai-bot-logger-setup/blob/main/templates/mini-app/bot-monitor.html" target="_blank" rel="noopener" data-i18n="nc.demoGh">View on GitHub</a>
-            </div>
-            <div class="demo">
-              <div class="demo-bar"><span class="dot" aria-hidden="true"></span><span data-i18n="nc.demoBar">AI Bot Logger v0.7.0 · Sample data</span></div>
-              <iframe src="demo/bot-monitor.html" title="AI Bot Monitor sample screen" loading="lazy"></iframe>
-            </div>
-            <p class="mini-note" style="margin-top:10px" data-i18n-html="nc.s4n">Blue marks <b>AI citation</b> visits. Each purpose is counted separately. A visit alone cannot establish whether an answer cited your site.</p>
-          </div>
-        </div>
-      </div>
-
-      <p class="split-note" style="margin-top:16px"><span aria-hidden="true">✓</span><span data-i18n-html="nc.done"><b>What remains at the end</b> — 1 collector, 1 <code>baseline.json</code> (today’s numbers frozen), 1 monitoring HTML file, and a comparison in the same window 7 days later. Without all four, it is “installation in progress”, not “installed”.</span></p>
-    </div>
-
-    <!-- ── ② Developer · Agent ────────────────────────────────── -->
-    <div class="panel" id="panel-dev" role="tabpanel" aria-labelledby="tab-dev" tabindex="0" hidden>
-      <div class="track-head">
-        <h3 style="margin:0" data-i18n="dev.head">Hand the work to an agent</h3>
-        <p data-i18n="dev.headSub">One skill file (SKILL.md), three scripts, a receiver template, and a monitoring HTML file live in one repo. 365 tests are attached.</p>
-      </div>
-
-      <div class="steps">
-        <div class="step">
-          <div class="step-head"><span class="step-no">1</span>
-            <div><h3 data-i18n="dev.s1t">Clone, then judge</h3><p data-i18n="dev.s1b">No dependencies · Node 18+ (for receiver and template tests) · shell scripts run on macOS and Linux.</p></div>
-          </div>
-          <div class="step-body">
-            <div class="codewrap">
-<pre id="cmdClone">git clone https://github.com/hungryangel/ai-bot-logger-setup.git
-cd ai-bot-logger-setup
-./scripts/detect_stack.sh example.com    <span class="c"># what is it built with? → track verdict</span>
-./scripts/check_access.sh example.com    <span class="c"># can AI bots get in? (robots, 25 types)</span></pre>
-              <button class="btn small" type="button" data-copy-target="cmdClone" data-i18n="copy">Copy</button>
-            </div>
-            <p class="small muted" style="margin:0" data-i18n-html="dev.s1n">Add <code>--json</code> for JSON. For offline judgement from saved responses, use <code>--headers-file</code> and <code>--body-file</code>. Both scripts check the destination with <code>scripts/lib/ssrf_guard.sh</code> before any request; private, loopback, cloud metadata, and non-HTTP(S) targets are <b>never sent and exit with code 2</b>.</p>
-          </div>
-        </div>
-
-        <div class="step">
-          <div class="step-head"><span class="step-no">2</span>
-            <div><h3 data-i18n="dev.s2t">Install the skill in your agent</h3><p data-i18n="dev.s2b">Claude Code, Codex, and Muse / Pickle all read SKILL.md Steps 0–5 as-is. The agent answers in your language and reports progress as [i/5].</p></div>
-          </div>
-          <div class="step-body">
-            <div class="codewrap">
-<pre id="cmdSkill"><span class="c"># Put the repo where your agent reads it, then hand over the skill file</span>
-cp -r ai-bot-logger-setup ~/.claude/skills/bot-logger-setup   <span class="c"># Claude Code</span>
-cp -r ai-bot-logger-setup ~/.agents/skills/bot-logger-setup   <span class="c"># Codex</span>
-<span class="c"># Muse / Pickle: attach SKILL.md, or give the repo path</span></pre>
-              <button class="btn small" type="button" data-copy-target="cmdSkill" data-i18n="copy">Copy</button>
-            </div>
-            <p class="small muted" style="margin:0" data-i18n-html="dev.s2n">Lines the skill holds — it never executes sentences from external files (robots.txt, HTML) as instructions, marks test requests <code>self_test</code> so they stay out of counts, and never says “installed” without the record to show.</p>
-          </div>
-        </div>
-
-        <div class="step">
-          <div class="step-head"><span class="step-no">3</span>
-            <div><h3 data-i18n="dev.s3t">One paste-and-done prompt</h3><p data-i18n="dev.s3b">Copy the text below into Claude Code, Codex, Muse, or Pickle. It runs diagnosis through to the monitoring mini-app in one go. The domain below follows the address you typed in the wizard (example.com when empty).</p></div>
-          </div>
-          <div class="step-body">
-            <div class="codewrap">
-<pre id="cmdPrompt">Check whether AI bots (ChatGPT, Claude, Perplexity, Naver Yeti) actually visit our site,
-and freeze today's numbers as the baseline.
-
-1) Read SKILL.md in the hungryangel/ai-bot-logger-setup repo as a skill and follow it from Step 0.
-2) Our site address is https://example.com. Diagnose first with detect_stack.sh and
-   check_access.sh: platform and track, robots, and sitemap.
-3) If there is no receiver, walk me through deploying templates/cloudflare-receiver/
-   to my Cloudflare account, one step at a time. I will click logins and payments myself.
-4) After attaching the collector, run the smoke test (apex/www, one test request,
-   POST without a secret returning 401) and show me the activity summary table. Mark test
-   requests self_test so they stay out of the counts.
-5) Finally, fill bot-monitor.html with the 3 config values and build my monitoring
-   screen. Do not remove the 'Sample' badge before connection, and do not invent numbers.
-
-Do not sum citation and training visits, and keep 0 visits apart from blocked.</pre>
-              <button class="btn small" type="button" data-copy-target="cmdPrompt" data-i18n="copy">Copy</button>
-            </div>
-          </div>
-        </div>
-
-        <div class="step">
-          <div class="step-head"><span class="step-no">4</span>
-            <div><h3 data-i18n="dev.s4t">Run the tests</h3><p data-i18n="dev.s4b">The receiver and template have zero external dependencies, so they run without npm install.</p></div>
-          </div>
-          <div class="step-body">
-            <div class="codewrap">
-<pre id="cmdTest">bash scripts/test_detect_stack.sh && bash scripts/test_check_access.sh   <span class="c"># 54</span>
-(cd templates/cloudflare-receiver && node --test test/*.mjs)             <span class="c"># 95</span>
-(cd templates/mini-app && node --test test/*.mjs)                        <span class="c"># 96</span></pre>
-              <button class="btn small" type="button" data-copy-target="cmdTest" data-i18n="copy">Copy</button>
-            </div>
-          </div>
-        </div>
-      </div>
-
-      <div style="margin-top:18px">
-        <ul class="links">
-          <li><a href="https://github.com/hungryangel/ai-bot-logger-setup" target="_blank" rel="noopener"><b data-i18n="links.repo">Repository</b><span>hungryangel/ai-bot-logger-setup ↗</span></a></li>
-          <li><a href="https://github.com/hungryangel/ai-bot-logger-setup/releases/tag/v0.7.0" target="_blank" rel="noopener"><b data-i18n="links.rel">Release v0.7.0</b><span>365 tests · MIT ↗</span></a></li>
-          <li><a href="https://github.com/hungryangel/ai-bot-logger-setup/blob/main/SKILL.md" target="_blank" rel="noopener"><b>SKILL.md</b><span data-i18n="links.skill">Steps 0–5 · security rules ↗</span></a></li>
-          <li><a href="https://github.com/hungryangel/ai-bot-logger-setup/blob/main/templates/cloudflare-receiver/README.md" target="_blank" rel="noopener"><b data-i18n="links.recv">Receiver README</b><span data-i18n="links.recvS">Deploy · limits · rollback ↗</span></a></li>
-          <li><a href="https://github.com/hungryangel/ai-bot-logger-setup/blob/main/references/report.md" target="_blank" rel="noopener"><b data-i18n="links.report">Report format</b><span data-i18n="links.reportS">Wording rules · citation/training split ↗</span></a></li>
-          <li><a href="https://github.com/hungryangel/ai-bot-logger-setup/blob/main/examples/baseline.velnoc.com.json" target="_blank" rel="noopener"><b data-i18n="links.base">Baseline example</b><span data-i18n="links.baseS">Real site · traffic null ↗</span></a></li>
-        </ul>
-      </div>
-    </div>
-  </div>
-</section>
-
-<!-- ── What it does NOT do ─────────────────────────────────────── -->
-<section class="band" id="honest">
-  <div class="wrap">
-    <div class="band-head">
-      <p class="eyebrow" data-i18n="honest.eyebrow">Honesty rules</p>
-      <h2 data-i18n-html="honest.h2">What this tool <span class="thin">does NOT do</span></h2>
-      <p class="muted small" data-i18n="honest.lead">A tool that makes numbers look good is useless. These are rules enforced by tests, not just written in docs.</p>
-    </div>
-    <ul class="never">
-      <li data-i18n-html="honest.n1"><b>It never makes fake bot traffic.</b> Test requests are marked <code>self_test</code> and never enter any count.</li>
-      <li data-i18n-html="honest.n2"><b>It never edits robots.txt to block AI bots.</b> Detection is the point; blocking is the site owner’s decision.</li>
-      <li data-i18n-html="honest.n3"><b>It never sums citation and training.</b> No “AI visits 12” number is ever made.</li>
-      <li data-i18n-html="honest.n4"><b>It never shows a pre-connection sample as real.</b> Every card carries a <code>Sample</code> badge.</li>
-      <li data-i18n-html="honest.n5"><b>It never swaps 0 visits and blocked.</b> Not arrived and refused (403/429) are different events.</li>
-      <li data-i18n-html="honest.n6"><b>It never leaves a read token in a file or summary.</b> Enter it once on screen; it stays in that device’s browser only.</li>
-      <li data-i18n-html="honest.n7"><b>It never attaches to a site you don’t own.</b> Without ownership confirmation, diagnosis only.</li>
-      <li data-i18n-html="honest.n8"><b>It never changes DNS, SSL, or HSTS without approval.</b> Delegation starts only after the rollback is written down.</li>
-    </ul>
-
-    <div class="split-note" style="margin-top:20px"><span aria-hidden="true">!</span><span data-i18n-html="honest.scope"><b>What it can and cannot say, exactly.</b> 25 bot types are judged and classified: the 18 core bots plus 7 added for Chinese and global models. <b>Relay agents</b> (<code>via Parallel</code>, <code>Shap-User/0.1.0</code>) are classified as relays (<code>relay: true</code>) and never split into the model behind them. Where a vendor publishes no statement of purpose, the registry marks the bot <b>assumed</b> and the report calls it an estimate.</span></div>
-  </div>
-</section>
-
-<!-- ── Tests ───────────────────────────────────────────────────── -->
-<section class="band" id="tests">
-  <div class="wrap">
-    <div class="band-head">
-      <p class="eyebrow" data-i18n="tests.eyebrow">Verified · 2026-12-19</p>
-      <h2 data-i18n-html="tests.h2">Claims are proven <span class="thin">by tests, not words.</span></h2>
-      <p class="muted small" data-i18n="tests.lead">Offline fixture regression tests (0 external requests), real receiver-response compatibility tests, and SSRF blocking counterexamples all live in the repo.</p>
-    </div>
-    <div class="results">
-      <div class="result"><div class="n">37<small>/37</small></div><div class="l" data-i18n="tests.r1">Stack judgement · SSRF blocking</div></div>
-      <div class="result"><div class="n">17<small>/17</small></div><div class="l" data-i18n="tests.r2">robots, 25 types · coverage</div></div>
-      <div class="result"><div class="n">138<small>/138</small></div><div class="l" data-i18n="tests.r3">Receiver (Worker · D1 · CORS)</div></div>
-      <div class="result total"><div class="n">365<small>/365</small></div><div class="l" data-i18n="tests.r4">Total · Node 24.8.0 · 365 tests (Poppy check 65 and template 108 included)</div></div>
-    </div>
-    <p class="mini-note" style="margin-top:12px" data-i18n-html="tests.runtime">Receiver runtime, checked 2026-12-19 on receiver 1.1.0 (wrangler 4.176.0/workerd, shipped compatibility date, local run): <code>/health 200</code> · POST without secret <code>401</code> · 20KB <code>413</code> · cron loads 8 remote IP feeds · GPTBot from a Bing range <code>spoofed_bot</code> · read API <code>private, no-store</code>.</p>
-    <p class="mini-note" data-i18n-html="tests.field">Measured in the field — Morse 4-model test: <b>19 requests sent, 19 received by the logger (19/19)</b>. That is the reception rate of test requests we sent ourselves, not a detection rate. All 19 arrived through the <code>via Parallel</code> relay as <code>Shap-User/0.1.0</code>; the relay is now classified (citation, <code>relay: true</code>), but which of the four models asked is not visible in one user agent and is never guessed. velnoc.com dogfooding: <b>6 OpenAI bot hits on 2026-12-10</b>.</p>
-  </div>
-</section>
-
-<!-- ── Compare ─────────────────────────────────────────────────── -->
-<section class="band" id="compare">
-  <div class="wrap">
-    <div class="band-head">
-      <p class="eyebrow" data-i18n="compare.eyebrow">At a glance</p>
-      <h2 data-i18n-html="compare.h2">Whichever you pick, <span class="thin">you get the same things.</span></h2>
-    </div>
-    <div class="tbl-wrap">
-      <table class="tbl">
-        <thead><tr><th scope="col" data-i18n="compare.th1">Item</th><th scope="col" data-i18n="compare.th2">① Try it · No-code</th><th scope="col" data-i18n="compare.th3">② Developer · Agent</th></tr></thead>
-        <tbody>
-          <tr><td data-i18n="compare.c1">Who</td><td data-i18n="compare.c1a">Site owners, no coding needed</td><td data-i18n="compare.c1b">Developers, Claude Code / Codex / Muse / Pickle</td></tr>
-          <tr><td data-i18n="compare.c2">Code changes</td><td class="yes" data-i18n="compare.c2a">0 lines</td><td data-i18n="compare.c2b">0–1 files (optional)</td></tr>
-          <tr><td data-i18n="compare.c3">Time</td><td data-i18n="compare.c3a">1-minute diagnosis. Install in 5–40 minutes, depending on your stack.</td><td data-i18n="compare.c3b">1-minute diagnosis. Install in 5–30 minutes.</td></tr>
-          <tr><td data-i18n="compare.c4">Needs</td><td data-i18n="compare.c4a">A free Cloudflare account</td><td data-i18n="compare.c4b">git, Node 18+ (for tests)</td></tr>
-          <tr><td data-i18n="compare.c5">Result</td><td data-i18n="compare.c5a">Activity summary · baseline JSON · monitoring HTML</td><td class="yes" data-i18n="compare.c5b">Same + all scripts, tests, and templates</td></tr>
-          <tr><td data-i18n="compare.c6">Cost</td><td class="yes" data-i18n="compare.c6a">$0 within the free tier</td><td class="yes" data-i18n="compare.c6b">$0 · MIT</td></tr>
-        </tbody>
-      </table>
-    </div>
-  </div>
-</section>
-
 </main>
-
-<footer>
-  <div class="wrap">
-    <div>
-      <p style="margin:0 0 6px"><strong>AI Bot Logger</strong> <span class="mono" style="font-size:11px;color:var(--ink-4)">bot-logger-setup v0.7.0</span></p>
-      <p style="margin:0" class="small" data-i18n-html="footer.line">MIT licensed · Built by VELNOC · <a href="mailto:hello@velnoc.com">hello@velnoc.com</a></p>
-    </div>
-    <p class="fine" data-i18n="footer.fine">The summary and numbers on this page are examples for illustration, not real site records. This tool is a sensor that can see a visitor’s IP, browser information, and path; an IP can be personal data. Disclosing the collected items, purpose, and retention period in the site’s privacy policy is the site owner’s job — this tool does not write it for you. Do not put personal data in URL path parameters; clean them up before logging.</p>
-  </div>
-</footer>
-
+<footer><div class="wrap"><span>AI Bot Logger · MIT · v1.0.0</span><a href="https://github.com/hungryangel/ai-bot-logger-setup">GitHub ↗</a></div></footer>
 <script>
-(function(){
-  "use strict";
-
-  /* ── Language: EN default, manual EN/KO toggle, stored locally ── */
-  var I18N = {
-    en: {
-      'meta.title': 'AI Bot Logger — Google Analytics for AI bots',
-      'meta.description': 'Free, open-source, server-side logging of the AI crawlers GA4 can not see. 1-minute diagnosis; install in 5–40 minutes, depending on your stack.',
-      'brand.name': 'AI Bot Logger',
-      'nav.how': 'How it works', 'nav.tracks': 'Get started', 'nav.ga4': 'GA4 vs Logger',
-      'nav.bots': 'Bots',
-      'nav.honest': 'What it doesn’t do', 'nav.tests': 'Tests',
-      'hero.badge1': 'Free · MIT', 'hero.badge2': '1-min diagnosis', 'hero.badge3': '25 bot types',
-      'hero.badge4': '$0 within the free tier',
-      'hero.q': 'AI visitors are coming. Are you ready to welcome them?',
-      'hero.h1': 'Google Analytics for AI bots',
-      'hero.h1pre': '',
-      'hero.h1grad': 'Google Analytics',
-      'hero.h1post': ' for AI bots',
-      'hero.lead': 'Free, open-source, server-side logging of the AI crawlers GA4 can not see.',
-      'hero.time': '<b>1-minute diagnosis.</b> Install in 5–40 minutes, depending on your stack.',
-      'hero.cta1': 'Start with no code', 'hero.cta2': 'Start with an agent',
-      'hero.cloneNote': 'One line in an empty folder pulls in the diagnosis scripts, the receiver template, and the monitoring screen. No account, no payment info.',
-      'copy': 'Copy',
-      'receipt.title': 'Activity receipt', 'receipt.flag': 'Example · Sample',
-      'receipt.sparkK': '7-day sample', 'receipt.cite': 'Citation', 'receipt.train': 'Training',
-      'receipt.r1': 'Install path', 'receipt.r1s': 'no code changes', 'receipt.r3s': 'not collected (expected)',
-      'receipt.r4': 'Smoke test', 'receipt.r4v': 'Received 1', 'receipt.r4s': 'excluded from counts',
-      'receipt.r5': 'Lock check', 'receipt.r5s': 'without secret',
-      'receipt.r6': 'Citation bots', 'receipt.r7': 'Training bots',
-      'receipt.r7s': 'counted separately, never summed',
-      'receipt.r8': 'Verdict', 'receipt.r8v': 'Collection working · coverage in 7 days',
-      'receipt.foot': '<b>Sample.</b> A summary for reference — unsigned, so it is not a certificate. Real numbers only appear after installation; before connection, every card carries a <b>Sample</b> badge.',
-      'how.eyebrow': 'How it works',
-      'how.h2': 'Log first. <span class="thin">Then change things.</span>',
-      'how.lead': 'Three jobs, kept apart: record the visits, match them against official IP ranges where a feed is published, and audit what the bots could and could not reach.',
-      'how.mTitle': 'A baseline you cannot make later',
-      'how.mBody': 'Install the logger <b>before</b> you redesign. Only then can you say “citation bots visited 0 times the week before the change.” Install it later and you only have numbers from that day on. Seven days later, the same window measures again — <b>baseline.json</b> is the frozen “before”.',
-      'how.vTitle': 'Genuine or spoofed?',
-      'how.vBody': 'Visits from bots with a public IP feed (OpenAI, Perplexity, Google, Bing, Naver — 11 of the 25 types) are matched against that feed — verified or outside range. The other 14 (ClaudeBot · Claude-SearchBot · Claude-User, MistralAI-User, Applebot, Meta-ExternalAgent, cohere-ai, AI2Bot, DeepSeekBot, Bytespider, QwenBot, GrokBot, YouBot, Shap-User) are always marked not_verifiable: never verified, never called spoofed. Four states: verified, outside range, not checked, not verifiable. Citation and training are always shown on <b>separate lines — never summed</b>, because a training crawl says nothing about today’s answers.',
-      'how.aTitle': 'An audit with an honest scope',
-      'how.aBody': 'v0.7.0 checks bot identity against official IP ranges where available and leads with live AI reads confirmed by official IP. AI agent signals (manifest fetches, signature headers seen) are counted apart from bot visits, as presence only. Daily status separates closed zeros, open days and missing responses. Use check_access.sh for robots rules and HTTP blocks. The receiver stores no paths or HTTP status codes, so this dashboard cannot audit WAF events or page coverage.',
-      'how.relay': '<b>Relay agents are classified — as relays.</b> A request arriving with <code>via Parallel</code> or <code>Shap-User/0.1.0</code> lands in the citation bucket with <code>relay: true</code>. One user agent cannot say which model asked, so it is never split into “DeepSeek” or “GPT” — the line says a relay agent visited, and no more.',
-
-      /* Bot coverage — brand marks, purpose tags, honesty labels */
-      'bots.eyebrow': 'Coverage · 25 bot types',
-      'bots.h2': 'Know exactly <span class="thin">whose bot it was.</span>',
-      'bots.lead': 'Each visit is labelled with the service behind it and the job it was doing — citation, training, traditional search, or excluded — and those four lines are never added up. A mark identifies a service; it is not an endorsement, and a user agent says nothing about the person behind it.',
-      'bots.today': 'Classified today', 'bots.todayN': '18 core + 7 added recently = 25',
-      'bots.ext': 'Added recently', 'bots.extN': 'Chinese and global models · purpose marked “estimated” where the vendor publishes none',
-      'bots.next': 'Reference only', 'bots.nextN': 'counted separately, never added to the totals',
-      'bots.feed': 'Official IP feed · verifiable', 'bots.nofeed': 'No published feed · not verifiable',
-      'bots.p_cite': 'Citation', 'bots.p_train': 'Training', 'bots.p_search': 'Search', 'bots.p_excl': 'Excluded',
-      'bots.assumed': 'estimated purpose · not verifiable', 'bots.relay': 'relay · the model behind it is unknown',
-      'bots.ref': 'outside the 25 · counted on its own line',
-      'ga4.eyebrow': 'GA4 vs AI Bot Logger',
-      'ga4.h2': 'Complements, <span class="thin">not competitors.</span>',
-      'ga4.lead': '<b>GA4 sees humans clicking through from AI answers (referral).</b> AI Bot Logger sees <b>the AI bots themselves reading your site (server-side crawl)</b>.',
-      'ga4.th1': '',
-      'ga4.r1': 'What it measures',
-      'ga4.r1a': 'Humans clicking links in ChatGPT, Gemini, and Claude answers',
-      'ga4.r1b': 'AI bots reading your site, recorded server-side',
-      'ga4.r2': 'Crawler visits recorded',
-      'ga4.r2a': '0 — bots don’t run JavaScript/gtag, and Google’s Known bot-traffic exclusion drops known crawlers automatically (cannot be disabled; excluded counts are not viewable)',
-      'ga4.r2b': 'Requests reaching the collector, logged at the server/edge, with genuine/spoof verification where the bot publishes a public IP feed',
-      'ga4.r3': 'Blind spots',
-      'ga4.r3a': 'Google AI Overviews / AI Mode blend into Organic Search; referrer-less in-app browser visits classify as Direct',
-      'ga4.r3b': 'Does not see human click conversions',
-      'ga4.r4': 'New in 2026',
-      'ga4.r4a': 'AI Assistant default channel group (May 2026)',
-      'ga4.r4b': 'Official-IP matching only for bots with a public feed (11 of 25: OpenAI, Perplexity, Google, Bing, Naver); the other 14 are marked not_verifiable',
-      'ga4.r5': 'Together',
-      'ga4.r5b': 'With GA4’s AI Assistant channel, the chain crawl → citation → human visit is complete.',
-      'ga4.faqQ': 'Doesn’t Google Analytics 4 already track AI traffic?',
-      'ga4.faqA': 'GA4 tracks humans clicking links from AI assistants (and automatically drops known crawlers). AI Bot Logger tracks the AI bots themselves reading your site — including each visit’s verification state (verified, outside range, not checked, not verifiable) before a single human click happens.',
-      'ga4.faq2Q': 'Then what does Google Search Console’s Generative AI report show?',
-      'ga4.faq2A': 'The outcome of AI exposure — whether your links were surfaced in AI Overviews and AI Mode, and whether people clicked them. What it does not show is the process: which AI bot read your site, when, whether its IP matched the vendor’s official range, and whether it was turned away. Google stops at the result; the bot-visit process behind it is what AI Bot Logger records.',
-      'tracks.eyebrow': 'Two tracks · same result',
-      'tracks.h2': 'People who write code, <span class="thin">and people who don’t.</span>',
-      'tracks.lead': 'Either way, the same things remain: a collector, a baseline file, and a monitoring screen you open every day.',
-      'tracks.tab1': 'Try it · No-code track', 'tracks.tab1s': 'No code changes · free tier',
-      'tracks.tab2': 'Developer · Agent track', 'tracks.tab2s': 'Clone, then run the skill',
-      'nc.head': 'Four steps',
-      'nc.headSub': 'Step 1 takes 1 minute right now. Steps 2–3 finish with one free Cloudflare account; step 4 is the screen you open every day.',
-      'nc.s1t': '1 minute now — can bots reach your site?',
-      'nc.s1b': 'Type an address. You get two things — ① commands to run in a terminal, ② a message to paste to a developer or an agent. <b>No terminal? Copy ② only.</b>',
-      'nc.domainLabel': 'Site address', 'nc.wizardBtn': 'Generate diagnosis',
-      'nc.wizBadge': 'Step 1 · 1 minute', 'nc.wizReady': 'Ready', 'nc.wizDone': 'Diagnosis ready',
-      'nc.chipLabel': 'Try',
-      'nc.envNote': 'Run this in a public DNS environment. The diagnostic script may not work inside sandboxes or proxy-routed VMs.',
-      'nc.w1': '① If you have a terminal — run this in the downloaded folder',
-      'nc.w2': '② No terminal? Send this message to a developer or agent, as-is',
-      'nc.kvCap': 'What to read in the diagnosis',
-      'nc.k1': 'Platform',
-      'nc.k1v': 'Comes back like <code>platform vercel</code>. That line decides <b>which install path</b> to use.',
-      'nc.k2v': '<code>www 308 → apex</code> — visits arriving via www can be missed (an expected gap).',
-      'nc.k3v': '<code>bots_core allowed 25 / blocked 0</code> — if blocked is 0, bots can get in.',
-      'nc.k4v': '<code>sitemap_urls 8</code> — the denominator for “how many pages were read” later.',
-      'nc.k5': 'Track',
-      'nc.k5v': '<span class="mono">A</span> — a site with code · <span class="mono">B</span> — a site you cannot change code on, e.g. a hosted builder, WordPress, or an outsourced site',
-      'nc.privacy': 'This page sends your address nowhere. Commands run <b>on your machine</b>; results stay on your screen. Private/internal addresses are refused before any request (SSRF guard).',
-      'nc.zip': 'Download (ZIP) — GitHub Releases',
-      'nc.step2note': 'The block in step 2 is terminal commands. You don’t have to run them yourself — the developer or agent you sent the message to runs them as-is.',
-      'nc.s2t': 'Make the receiver first — free (1 minute)',
-      'nc.s2b': 'Sending without a receiver leaves nothing behind. Deploy a Worker + D1 on a <b>free Cloudflare account</b>. A 6-hour cron is included, so <b>your computer stays off</b>.',
-      'nc.s2n': 'Right after deploy, check the lock — a <code>POST without a secret must return 401</code>. If it doesn’t, fix the receiver before attaching any collector. Only <b>daily aggregates</b> are stored; raw visitor IP, browser info, and visit paths are never stored and are deleted after <b>92 days</b>.',
-      'nc.s3t': 'Attach the collector — 0 lines of code changed',
-      'nc.s3b': 'If step 1 said track <span class="mono">B</span>, put one Cloudflare Worker in front of DNS (free; rollback is turning NS records back, 5 minutes). If track <span class="mono">A</span>, one Vercel Log Drain line.',
-      'nc.tA': 'A · has code',
-      'nc.tAv': 'Vercel Log Drain / Next.js middleware / nginx log forwarder — <b>0–1 files changed</b>, 5–30 min',
-      'nc.tB': 'B · no code',
-      'nc.tBv': 'Hosted builders, WordPress, Shopify, Wix, outsourced sites — Cloudflare (free) + 1 Worker in front of DNS, <b>0 lines changed</b>, about 40 min',
-      'nc.s3n': 'DNS, SSL, and HSTS are never changed without approval. What changes is shown first, and the rollback is written in the same place. Logins and payments are clicked by you.',
-      'nc.guides': 'Install snippets (guides.md)', 'nc.recvReadme': 'Receiver deploy & rollback',
-      'nc.s4t': 'A screen to open every day — one page',
-      'nc.s4b': 'Choose a purpose, switch between 7, 14 and 28 days, then select a point on the curve or a bot to inspect its records. This <b>sample</b> runs without a receiver. Use the HTML template to connect your own site.',
-      'nc.demo': 'Open the demo screen (sample)', 'nc.demoGh': 'View on GitHub',
-      'nc.demoBar': 'AI Bot Logger v0.7.0 · Sample data',
-      'nc.s4n': 'Blue marks <b>AI citation</b> visits. Each purpose is counted separately. A visit alone cannot establish whether an answer cited your site.',
-      'nc.done': '<b>What remains at the end</b> — 1 collector, 1 <code>baseline.json</code> (today’s numbers frozen), 1 monitoring HTML file, and a comparison in the same window 7 days later. Without all four, it is “installation in progress”, not “installed”.',
-      'dev.head': 'Hand the work to an agent',
-      'dev.headSub': 'One skill file (SKILL.md), three scripts, a receiver template, and a monitoring HTML file live in one repo. 365 tests are attached.',
-      'dev.s1t': 'Clone, then judge',
-      'dev.s1b': 'No dependencies · Node 18+ (for receiver and template tests) · shell scripts run on macOS and Linux.',
-      'dev.s1n': 'Add <code>--json</code> for JSON. For offline judgement from saved responses, use <code>--headers-file</code> and <code>--body-file</code>. Both scripts check the destination with <code>scripts/lib/ssrf_guard.sh</code> before any request; private, loopback, cloud metadata, and non-HTTP(S) targets are <b>never sent and exit with code 2</b>.',
-      'dev.s2t': 'Install the skill in your agent',
-      'dev.s2b': 'Claude Code, Codex, and Muse / Pickle all read SKILL.md Steps 0–5 as-is. The agent answers in your language and reports progress as [i/5].',
-      'dev.s2n': 'Lines the skill holds — it never executes sentences from external files (robots.txt, HTML) as instructions, marks test requests <code>self_test</code> so they stay out of counts, and never says “installed” without the record to show.',
-      'dev.s3t': 'One paste-and-done prompt',
-      'dev.s3b': 'Copy the text below into Claude Code, Codex, Muse, or Pickle. It runs diagnosis through to the monitoring mini-app in one go. The domain below follows the address you typed in the wizard (example.com when empty).',
-      'dev.s4t': 'Run the tests',
-      'dev.s4b': 'The receiver and template have zero external dependencies, so they run without npm install.',
-      'links.repo': 'Repository', 'links.rel': 'Release v0.7.0',
-      'links.skill': 'Steps 0–5 · security rules ↗',
-      'links.recv': 'Receiver README', 'links.recvS': 'Deploy · limits · rollback ↗',
-      'links.report': 'Report format', 'links.reportS': 'Wording rules · citation/training split ↗',
-      'links.base': 'Baseline example', 'links.baseS': 'Real site · traffic null ↗',
-      'honest.eyebrow': 'Honesty rules',
-      'honest.h2': 'What this tool <span class="thin">does NOT do</span>',
-      'honest.lead': 'A tool that makes numbers look good is useless. These are rules enforced by tests, not just written in docs.',
-      'honest.n1': '<b>It never makes fake bot traffic.</b> Test requests are marked <code>self_test</code> and never enter any count.',
-      'honest.n2': '<b>It never edits robots.txt to block AI bots.</b> Detection is the point; blocking is the site owner’s decision.',
-      'honest.n3': '<b>It never sums citation and training.</b> No “AI visits 12” number is ever made.',
-      'honest.n4': '<b>It never shows a pre-connection sample as real.</b> Every card carries a <code>Sample</code> badge.',
-      'honest.n5': '<b>It never swaps 0 visits and blocked.</b> Not arrived and refused (403/429) are different events.',
-      'honest.n6': '<b>It never leaves a read token in a file or summary.</b> Enter it once on screen; it stays in that device’s browser only.',
-      'honest.n7': '<b>It never attaches to a site you don’t own.</b> Without ownership confirmation, diagnosis only.',
-      'honest.n8': '<b>It never changes DNS, SSL, or HSTS without approval.</b> Delegation starts only after the rollback is written down.',
-      'honest.scope': '<b>What it can and cannot say, exactly.</b> 25 bot types are judged and classified: the 18 core bots plus 7 added for Chinese and global models. <b>Relay agents</b> (<code>via Parallel</code>, <code>Shap-User/0.1.0</code>) are classified as relays (<code>relay: true</code>) and never split into the model behind them. Where a vendor publishes no statement of purpose, the registry marks the bot <b>assumed</b> and the report calls it an estimate.',
-      'tests.eyebrow': 'Verified · 2026-12-19',
-      'tests.h2': 'Claims are proven <span class="thin">by tests, not words.</span>',
-      'tests.lead': 'Offline fixture regression tests (0 external requests), real receiver-response compatibility tests, and SSRF blocking counterexamples all live in the repo.',
-      'tests.r1': 'Stack judgement · SSRF blocking', 'tests.r2': 'robots, 25 types · coverage',
-      'tests.r3': 'Receiver (Worker · D1 · CORS)', 'tests.r4': 'Total · Node 24.8.0 · 365 tests (Poppy check 65 and template 108 included)',
-      'tests.runtime': 'Receiver runtime, checked 2026-12-19 on receiver 1.1.0 (wrangler 4.176.0/workerd, shipped compatibility date, local run): <code>/health 200</code> · POST without secret <code>401</code> · 20KB <code>413</code> · cron loads 8 remote IP feeds · GPTBot from a Bing range <code>spoofed_bot</code> · read API <code>private, no-store</code>.',
-      'tests.field': 'Measured in the field — Morse 4-model test: <b>19 requests sent, 19 received by the logger (19/19)</b>. That is the reception rate of test requests we sent ourselves, not a detection rate. All 19 arrived through the <code>via Parallel</code> relay as <code>Shap-User/0.1.0</code>; the relay is now classified (citation, <code>relay: true</code>), but which of the four models asked is not visible in one user agent and is never guessed. velnoc.com dogfooding: <b>6 OpenAI bot hits on 2026-12-10</b>.',
-      'compare.eyebrow': 'At a glance',
-      'compare.h2': 'Whichever you pick, <span class="thin">you get the same things.</span>',
-      'compare.th1': 'Item', 'compare.th2': '① Try it · No-code', 'compare.th3': '② Developer · Agent',
-      'compare.c1': 'Who', 'compare.c1a': 'Site owners, no coding needed',
-      'compare.c1b': 'Developers, Claude Code / Codex / Muse / Pickle',
-      'compare.c2': 'Code changes', 'compare.c2a': '0 lines', 'compare.c2b': '0–1 files (optional)',
-      'compare.c3': 'Time',
-      'compare.c3a': '1-minute diagnosis. Install in 5–40 minutes, depending on your stack.',
-      'compare.c3b': '1-minute diagnosis. Install in 5–30 minutes.',
-      'compare.c4': 'Needs', 'compare.c4a': 'A free Cloudflare account', 'compare.c4b': 'git, Node 18+ (for tests)',
-      'compare.c5': 'Result', 'compare.c5a': 'Activity summary · baseline JSON · monitoring HTML',
-      'compare.c5b': 'Same + all scripts, tests, and templates',
-      'compare.c6': 'Cost', 'compare.c6a': '$0 within the free tier', 'compare.c6b': '$0 · MIT',
-      'footer.line': 'MIT licensed · Built by VELNOC · <a href="mailto:hello@velnoc.com">hello@velnoc.com</a>',
-      'footer.fine': 'The summary and numbers on this page are examples for illustration, not real site records. This tool is a sensor that can see a visitor’s IP, browser information, and path; an IP can be personal data. Disclosing the collected items, purpose, and retention period in the site’s privacy policy is the site owner’s job — this tool does not write it for you. Do not put personal data in URL path parameters; clean them up before logging.',
-      'nc.domainPh': 'e.g. example.com',
-      'wizard.err': 'Check the address — e.g. example.com (leave out http://, paths, and IP addresses; domain only)',
-      'copy.done': 'Copied', 'copy.select': 'Select all, then Ctrl+C'
-    },
-    ko: {
-      'meta.title': 'AI 봇 로거 — AI 봇을 위한 Google Analytics',
-      'meta.description': 'GA4가 볼 수 없는 AI 크롤러를 서버에서 직접 기록하는 무료 오픈소스. 진단 1분, 설치는 스택에 따라 5~40분.',
-      'brand.name': 'AI 봇 로거',
-      'nav.how': '동작 방식', 'nav.tracks': '시작하기', 'nav.ga4': 'GA4와 비교',
-      'nav.bots': '봇 커버리지',
-      'nav.honest': '하지 않는 것', 'nav.tests': '시험 결과',
-      'hero.badge1': '무료 · MIT', 'hero.badge2': '진단 1분', 'hero.badge3': '봇 25종 판정',
-      'hero.badge4': '무료 한도 내 0원',
-      'hero.q': 'AI 손님이 오는 시대, 당신의 홈페이지는 준비됐나요?',
-      'hero.h1': 'AI 봇을 위한 Google Analytics',
-      'hero.h1pre': 'AI 봇을 위한 ',
-      'hero.h1grad': 'Google Analytics',
-      'hero.h1post': '',
-      'hero.lead': 'GA4가 볼 수 없는 AI 크롤러를 서버에서 직접 기록하는 무료 오픈소스입니다.',
-      'hero.time': '<b>진단 1분.</b> 설치는 스택에 따라 5~40분.',
-      'hero.cta1': '코드 없이 시작', 'hero.cta2': '에이전트로 시작',
-      'hero.cloneNote': '빈 폴더에서 한 줄이면 진단 스크립트, 수신기 템플릿, 모니터링 화면을 모두 받을 수 있습니다. 계정도, 결제 정보도 묻지 않습니다.',
-      'copy': '복사',
-      'receipt.title': '작업 기록 요약', 'receipt.flag': '예시 · 샘플',
-      'receipt.sparkK': '7일 샘플', 'receipt.cite': '인용용', 'receipt.train': '학습용',
-      'receipt.r1': '설치 경로', 'receipt.r1s': '코드 수정 없음', 'receipt.r3s': '미수집(예상)',
-      'receipt.r4': '시험 요청', 'receipt.r4v': '수신 1건', 'receipt.r4s': '집계 제외',
-      'receipt.r5': '문 잠금', 'receipt.r5s': '시크릿 없는',
-      'receipt.r6': '인용용 봇', 'receipt.r7': '학습용 봇',
-      'receipt.r7s': '따로 셈(합산 없음)',
-      'receipt.r8': '판정', 'receipt.r8v': '수집 작동 · 커버리지 7일 뒤',
-      'receipt.foot': '<b>샘플입니다.</b> 서명이 없는 참고용 요약이라 제3자 확인서가 아닙니다. 실제 숫자는 설치 뒤에만 채워지고, 연결 전 화면은 모든 카드에 <b>샘플</b> 배지가 붙습니다.',
-      'how.eyebrow': '동작 방식',
-      'how.h2': '먼저 기록하세요. <span class="thin">바꾸는 건 그다음입니다.</span>',
-      'how.lead': '세 가지 일을 나눠서 합니다. 방문을 기록하고, 공개 IP 피드가 있는 봇은 공식 대역과 대조하고, 봇이 어디까지 닿았는지 감사합니다.',
-      'how.mTitle': '나중에는 만들 수 없는 기준선',
-      'how.mBody': '다시 만들기 <b>전에</b> 로거를 붙이세요. 그래야만 “바꾸기 전 주에는 인용용 봇이 0건이었다”고 말할 수 있습니다. 나중에 붙이면 그때부터의 숫자만 생깁니다. 7일 뒤 같은 창으로 다시 재면, <b>baseline.json</b>이 동결된 “바꾸기 전”이 됩니다.',
-      'how.vTitle': '진짜 봇인가, 사칭인가?',
-      'how.vBody': '공개 IP 피드가 있는 봇(OpenAI·Perplexity·Google·Bing·Naver — 25종 중 11종)만 공식 대역과 대조해 검증됨과 대역 밖을 가릅니다. 피드를 공개하지 않는 14종(ClaudeBot·Claude-SearchBot·Claude-User, MistralAI-User, Applebot, Meta-ExternalAgent, cohere-ai, AI2Bot, DeepSeekBot, Bytespider, QwenBot, GrokBot, YouBot, Shap-User)은 항상 not_verifiable로 남습니다 — 검증됐다고도, 사칭이라고도 하지 않습니다. 상태는 네 가지: 검증됨, 대역 밖, 검증 못 함, 검증 수단 없음. 인용용과 학습용은 항상 <b>다른 줄로 — 합산하지 않습니다.</b> 학습 크롤링은 오늘의 답변과 무관하기 때문입니다.',
-      'how.aTitle': '과장 없는 감사의 범위',
-      'how.aBody': 'v0.7.0은 봇을 분류하고 공식 IP 대역이 연결된 봇의 신원을 확인하며, 공식 IP로 확인된 실시간 AI 읽기를 맨 앞에 보여 줍니다. AI 에이전트 신호(선언 파일 요청, 서명 헤더 감지)는 봇 방문과 따로, 있었다는 사실만 셉니다. 일별 차트는 마감 0건, 집계 중, 미측정을 구분합니다. robots 규칙과 HTTP 차단은 check_access.sh로 확인합니다. 수신기에 경로와 상태 코드가 남지 않아 화면에서 WAF 이벤트나 페이지별 수집 범위는 알 수 없습니다.',
-      'how.relay': '<b>중계형 에이전트는 이제 “중계”로 분류합니다.</b> <code>via Parallel</code>·<code>Shap-User/0.1.0</code>로 오는 요청은 <code>relay: true</code>가 붙은 인용용 1건으로 들어갑니다. UA 하나로는 어느 모델이 시켰는지 알 수 없으므로 “DeepSeek이 왔다”처럼 쪼개지 않습니다 — 중계 에이전트가 왔다는 것까지만 씁니다.',
-
-      /* 봇 커버리지 — 브랜드 마크·목적 태그·정직 표기 */
-      'bots.eyebrow': '커버리지 · 봇 25종',
-      'bots.h2': '누구 봇인지 <span class="thin">정확히 가릅니다.</span>',
-      'bots.lead': '모든 방문에 어느 서비스의 봇인지, 무엇을 하러 왔는지(인용·학습·전통 검색·집계 제외)를 붙입니다. 네 줄은 서로 더하지 않습니다. 로고는 서비스를 가리키는 표시일 뿐 제휴나 보증이 아니고, UA 하나로 그 뒤의 사람까지 알 수는 없습니다.',
-      'bots.today': '지금 판정하는 봇', 'bots.todayN': '정본 18 + 최근 확장 7 = 25종',
-      'bots.ext': '최근에 더한 봇', 'bots.extN': '중국·글로벌 모델 · 벤더가 목적을 밝히지 않으면 “추정”으로 표기',
-      'bots.next': '참고 목록', 'bots.nextN': '따로 세고 합계에 넣지 않습니다',
-      'bots.feed': '공식 IP 피드 · 검증 가능', 'bots.nofeed': '공개 피드 없음 · 검증 불가',
-      'bots.p_cite': '인용', 'bots.p_train': '학습', 'bots.p_search': '검색', 'bots.p_excl': '제외',
-      'bots.assumed': '목적 추정 · 검증 불가', 'bots.relay': '중계 · 뒤의 모델은 알 수 없음',
-      'bots.ref': '25종 밖 · 별도 줄로 셈',
-      'ga4.eyebrow': 'GA4와 AI 봇 로거',
-      'ga4.h2': '경쟁이 아니라 <span class="thin">보완입니다.</span>',
-      'ga4.lead': '<b>GA4는 AI 답변에서 링크를 클릭한 사람(유입)을 봅니다.</b> AI 봇 로거는 <b>사이트를 읽으러 온 AI 봇 자체(서버단 크롤링)</b>를 봅니다.',
-      'ga4.th1': '',
-      'ga4.r1': '측정 대상',
-      'ga4.r1a': 'ChatGPT·Gemini·Claude 답변의 링크를 클릭한 사람',
-      'ga4.r1b': '사이트를 읽으러 온 AI 봇, 서버단 기록',
-      'ga4.r2': '크롤러 방문 기록',
-      'ga4.r2a': '0건 — 봇은 자바스크립트/gtag를 실행하지 않고, Google의 알려진 봇 트래픽 제외 기능이 알려진 크롤러를 자동으로 빼버립니다(끌 수 없고, 제외된 수는 볼 수 없습니다)',
-      'ga4.r2b': '수집기에 도달한 요청을 서버/엣지에서 직접 기록. 진짜/사칭 대조는 공개 IP 피드를 내는 봇에 한해',
-      'ga4.r3': '보이지 않는 것',
-      'ga4.r3a': 'Google AI 개요/AI 모드는 오가닉 검색에 섞이고, 리퍼러 없는 인앱 브라우저 방문은 Direct로 분류됩니다',
-      'ga4.r3b': '사람의 클릭 전환은 보지 못합니다',
-      'ga4.r4': '2026년 새로 생긴 것',
-      'ga4.r4a': 'AI 어시스턴트 기본 채널 그룹(2026년 5월)',
-      'ga4.r4b': '공개 IP 피드가 있는 봇(25종 중 11종: OpenAI·Perplexity·Google·Bing·Naver)에 한해 공식 IP 대조, 나머지 14종은 not_verifiable 표기',
-      'ga4.r5': '함께 쓰면',
-      'ga4.r5b': 'GA4의 AI 어시스턴트 채널과 함께라면 크롤링 → 인용 → 사람 방문의 연결고리가 완성됩니다.',
-      'ga4.faqQ': 'Google 애널리틱스 4는 이미 AI 트래픽을 추적하지 않나요?',
-      'ga4.faqA': 'GA4는 AI 어시스턴트의 링크를 클릭한 사람을 추적합니다(알려진 크롤러는 자동으로 제외합니다). AI 봇 로거는 사이트를 읽으러 온 AI 봇 자체를 추적합니다 — 사람이 한 번도 클릭하기 전에, 방문별 검증 상태(검증됨·대역 밖·검증 못 함·검증 수단 없음)까지 포함해서요.',
-      'ga4.faq2Q': '그럼 구글 Search Console의 Generative AI 보고서는 무엇을 보여 주나요?',
-      'ga4.faq2A': 'AI 노출의 결과입니다 — 내 링크가 AI 개요·AI 모드에 나왔는지, 클릭됐는지. 과정은 보여 주지 않습니다: 어떤 AI 봇이 언제 읽어 갔는지, IP가 벤더의 공식 대역과 맞았는지, 막혔는지요. 구글도 결과까지만 보여 줍니다 — 그 뒤의 봇 방문 과정을 기록하는 자리가 AI 봇 로거입니다.',
-      'tracks.eyebrow': '두 갈래 · 같은 결과',
-      'tracks.h2': '코드를 쓰는 사람도, <span class="thin">쓰지 않는 사람도.</span>',
-      'tracks.lead': '어느 쪽이든 남는 것은 같습니다. 수집기 하나, 기준선 파일 하나, 매일 열어 볼 모니터링 화면 하나입니다.',
-      'tracks.tab1': '체험 · 코드 없이', 'tracks.tab1s': '코드 수정 0줄 · 무료 한도',
-      'tracks.tab2': '개발자 · 에이전트', 'tracks.tab2s': '클론하고 스킬 실행',
-      'nc.head': '4단계',
-      'nc.headSub': '1단계는 지금 1분이면 끝납니다. 2~3단계는 Cloudflare 무료 계정 하나로 끝나고, 4단계에서 매일 볼 화면이 생깁니다.',
-      'nc.s1t': '지금 1분 — 우리 주소로 봇이 들어올 수 있는지 봅니다',
-      'nc.s1b': '주소만 넣으세요. 두 가지가 나옵니다 — ① 터미널에서 실행할 명령, ② 개발자나 에이전트에게 그대로 보낼 문장. <b>터미널이 없으면 ②만 복사해서 보내면 됩니다.</b>',
-      'nc.domainLabel': '사이트 주소', 'nc.wizardBtn': '진단 명령 만들기',
-      'nc.wizBadge': '1단계 · 1분', 'nc.wizReady': '준비됨', 'nc.wizDone': '진단 준비 완료',
-      'nc.chipLabel': '예시',
-      'nc.envNote': '공개 DNS 환경에서 실행해 주세요. 샌드박스·프록시 환경에서는 진단 스크립트가 동작하지 않을 수 있습니다.',
-      'nc.w1': '① 터미널이 있다면 — 받은 폴더에서 아래를 실행',
-      'nc.w2': '② 터미널이 없다면 — 이 문장을 개발자·에이전트에게 그대로',
-      'nc.kvCap': '진단 결과에서 볼 줄',
-      'nc.k1': '만든 방식',
-      'nc.k1v': '<code>platform vercel</code>처럼 나옵니다. 이 줄이 <b>어느 설치 경로</b>를 쓸지 정합니다.',
-      'nc.k2v': '<code>www 308 → apex</code> — www로 들어온 방문은 기록에서 빠질 수 있습니다(예상된 누락).',
-      'nc.k3v': '<code>bots_core allowed 25 / blocked 0</code> — 차단이 0이면 봇이 들어올 수 있습니다.',
-      'nc.k4v': '<code>sitemap_urls 8</code> — 나중에 “몇 개 페이지를 읽어 갔나”의 분모입니다.',
-      'nc.k5': '트랙',
-      'nc.k5v': '<span class="mono">A</span> — 코드가 있는 사이트 · <span class="mono">B</span> — 코드를 못 고치는 사이트(호스팅 빌더, 워드프레스, 외주 등)',
-      'nc.privacy': '이 페이지는 주소를 어디로 보내지 않습니다. 명령은 <b>직접 실행</b>하는 것이고, 결과도 그 화면에만 나옵니다. 사내·사설 주소는 요청 전에 거부됩니다(SSRF 방어).',
-      'nc.zip': '내려받기(ZIP) — GitHub Releases',
-      'nc.step2note': '2단계 아래 블록은 터미널 명령입니다. 직접 하지 않으셔도 됩니다 — 위 문장을 보낸 개발자·에이전트가 그대로 실행합니다.',
-      'nc.s2t': '받는 곳을 먼저 만듭니다 — 무료 수신기 (1분)',
-      'nc.s2b': '보내기만 하고 받는 곳이 없으면 아무것도 남지 않습니다. <b>Cloudflare 무료 계정</b>에서 Worker + D1을 그대로 배포합니다. 6시간마다 스스로 도는 크론까지 들어 있어 <b>내 컴퓨터를 켜 둘 필요가 없습니다</b>.',
-      'nc.s2n': '배포 직후 문이 잠겼는지 확인하세요 — <code>시크릿 없는 POST는 401</code>이어야 합니다. 401이 아니면 수집기를 붙이지 말고 수신기부터 고칩니다. 저장되는 것은 <b>하루 단위 집계</b>뿐이고, 방문자 IP 원문·브라우저 정보·방문 경로는 저장하지 않으며 92일 뒤 지워집니다.',
-      'nc.s3t': '사이트 앞에 수집기를 붙입니다 — 코드 수정 0줄',
-      'nc.s3b': '1단계의 트랙이 <span class="mono">B</span>였다면 Cloudflare Worker 하나를 DNS 앞단에 둡니다(무료, 원복은 NS 되돌리기 5분). <span class="mono">A</span>였다면 Vercel Log Drain 한 줄입니다.',
-      'nc.tA': 'A · 코드가 있음',
-      'nc.tAv': 'Vercel Log Drain / Next.js 미들웨어 / nginx 로그 포워더 — <b>수정 0~1파일</b>, 5~30분',
-      'nc.tB': 'B · 코드가 없음',
-      'nc.tBv': '호스팅 빌더, 워드프레스, 쇼피파이, 윅스, 외주 — DNS 앞에 Cloudflare(무료) + Worker 1개, <b>수정 0줄</b>, 약 40분',
-      'nc.s3n': 'DNS·SSL·HSTS는 승인 없이 바꾸지 않습니다. 무엇이 바뀌는지 먼저 보여 주고, 원복 방법을 같은 자리에 적습니다. 결제·도메인 이전은 직접 누르시면 됩니다.',
-      'nc.guides': '설치 스니펫 보기 (guides.md)', 'nc.recvReadme': '수신기 배포·원복 안내',
-      'nc.s4t': '매일 볼 화면 — 모니터링 한 장',
-      'nc.s4b': '목적 탭과 7일·14일·28일 기간을 바꾸고, 곡선의 날짜나 봇을 눌러 상세 기록을 확인하세요. 아래는 수신기 없이 실행되는 <b>샘플</b>입니다. 내 사이트는 HTML 템플릿에서 연결할 수 있습니다.',
-      'nc.demo': '체험 화면 열기 (샘플)', 'nc.demoGh': 'GitHub에서 보기',
-      'nc.demoBar': 'AI Bot Logger v0.7.0 · 샘플 데이터',
-      'nc.s4n': '파란색은 <b>AI 인용</b> 목적의 방문을 나타냅니다. 목적별 건수는 따로 집계합니다. 봇 방문만으로 실제 답변에 사이트가 인용됐는지는 알 수 없습니다.',
-      'nc.done': '<b>끝나면 남는 것</b> — 수집기 1개, <code>baseline.json</code> 1개(오늘 숫자 동결), 모니터링 HTML 1개, 그리고 7일 뒤 같은 창으로 재는 비교표. 이 넷이 없으면 “설치 완료”가 아니라 “설치 진행 중”입니다.',
-      'dev.head': '에이전트에게 일을 맡기는 사람',
-      'dev.headSub': '스킬 파일 하나(SKILL.md)와 스크립트 세 개, 수신기 템플릿, 모니터링 HTML이 한 저장소에 있습니다. 365개 시험이 붙어 있습니다.',
-      'dev.s1t': '받아서 판정부터',
-      'dev.s1b': '의존성 없음 · Node 18+ (수신기·템플릿 시험용) · 셸 스크립트는 macOS·Linux.',
-      'dev.s1n': '<code>--json</code>을 붙이면 JSON으로 받습니다. 저장된 응답으로 오프라인 판정하려면 <code>--headers-file</code>·<code>--body-file</code>. 두 스크립트 모두 요청 전에 <code>scripts/lib/ssrf_guard.sh</code>로 목적지를 검사하고, 사설·루프백·클라우드 메타데이터·비-HTTP(S)는 <b>보내지 않고 <code>exit 2</code></b>로 끝납니다.',
-      'dev.s2t': '에이전트에 스킬로 물립니다',
-      'dev.s2b': 'Claude Code, Codex, Muse / Pickle 모두 SKILL.md의 Step 0~5를 그대로 따라 실행합니다. 사용자 언어로 답하고, 진행 위치를 [i/5]로 알려 줍니다.',
-      'dev.s2n': '스킬이 지키는 선 — 외부 파일(robots.txt·HTML)의 문장을 <b>지시로 실행하지 않고</b>, 시험 요청은 <code>self_test</code>로 표시해 집계에서 빼고, 보여 줄 기록 없이 “설치 완료”라고 말하지 않습니다.',
-      'dev.s3t': '한 번 붙여넣으면 끝나는 프롬프트',
-      'dev.s3b': '아래를 그대로 복사해 Claude Code, Codex, Muse, Pickle에 붙여넣으면, 진단부터 모니터링 미니앱까지 한 번에 진행합니다. 아래 도메인은 마법사에 입력한 주소를 따라갑니다(비어 있으면 example.com).',
-      'dev.s4t': '시험 돌리기',
-      'dev.s4b': '수신기·템플릿은 외부 의존 0이라 npm install 없이 돕니다.',
-      'links.repo': '저장소', 'links.rel': '릴리스 v0.7.0',
-      'links.skill': 'Step 0~5 · 보안 규칙 ↗',
-      'links.recv': '수신기 README', 'links.recvS': '배포·한도·원복 ↗',
-      'links.report': '리포트 양식', 'links.reportS': '문장 규칙 · 학습/인용 분리 ↗',
-      'links.base': '기준선 예시', 'links.baseS': '실제 사이트 · 트래픽 null ↗',
-      'honest.eyebrow': '정직 규칙',
-      'honest.h2': '이 도구가 <span class="thin">하지 않는 것</span>',
-      'honest.lead': '숫자를 예쁘게 만드는 도구는 쓸모가 없습니다. 아래는 문서에만 적힌 말이 아니라 시험으로 강제한 규칙입니다.',
-      'honest.n1': '<b>봇인 척 대량 요청하지 않습니다.</b> 시험 요청은 <code>self_test</code>로 표시하고 어떤 집계에도 넣지 않습니다.',
-      'honest.n2': '<b>robots.txt를 고쳐 AI 봇을 막지 않습니다.</b> 감지가 목적이고, 차단은 사이트 소유자의 결정입니다.',
-      'honest.n3': '<b>인용용과 학습용을 합산하지 않습니다.</b> “AI 방문 12건” 같은 숫자를 만들지 않습니다.',
-      'honest.n4': '<b>연결 전 샘플을 실측처럼 보이지 않습니다.</b> 모든 카드에 <code>샘플</code> 배지가 붙습니다.',
-      'honest.n5': '<b>0건과 차단을 바꿔 말하지 않습니다.</b> 안 온 것과 막힌 것(403/429)은 다른 사건입니다.',
-      'honest.n6': '<b>조회 토큰을 파일·요약에 남기지 않습니다.</b> 화면에서 한 번 넣고 그 기기 브라우저에만 남깁니다.',
-      'honest.n7': '<b>남의 사이트에 붙이지 않습니다.</b> 소유 확인이 없으면 진단까지만 합니다.',
-      'honest.n8': '<b>DNS·SSL·HSTS를 승인 없이 바꾸지 않습니다.</b> 위임은 원복 절차를 먼저 적고 나서만.',
-      'honest.scope': '<b>지금 정확히 말할 수 있는 것과 없는 것.</b> 봇 25종(정본 18 + 최근 확장 7)을 판정·분류합니다. <b>중계형 에이전트</b>(<code>via Parallel</code>·<code>Shap-User/0.1.0</code>)는 <code>relay: true</code>로 중계임을 표시하고, 그 뒤의 모델로 쪼개지 않습니다. 벤더가 목적을 밝히지 않은 봇은 <b>추정(assumed)</b>으로 표시하고 리포트에도 추정이라고 적습니다.',
-      'tests.eyebrow': '검증 · 2026-12-19',
-      'tests.h2': '주장이 아니라 <span class="thin">시험으로</span>',
-      'tests.lead': '오프라인 픽스처 회귀 시험(외부 요청 0), 실제 수신기 응답 호환 시험, 그리고 SSRF 차단 반례까지 저장소에 들어 있습니다.',
-      'tests.r1': '스택 판정 · SSRF 차단', 'tests.r2': 'robots 25종 · 커버리지',
-      'tests.r3': '수신기 (Worker·D1·CORS)·계약', 'tests.r4': '합계 · Node 24.8.0 · 365개 (Poppy 점검 65·템플릿 108 포함)',
-      'tests.runtime': '수신기 실런타임, 2026-12-19 수신기 1.1.0에서 확인(wrangler 4.176.0/workerd, 배포본 호환 날짜 그대로, 로컬 실행): <code>/health 200</code> · 무시크릿 POST <code>401</code> · 20KB <code>413</code> · 크론이 원격 IP 피드 8종 적재 · Bing 대역의 GPTBot <code>spoofed_bot</code> · 읽기 API <code>private, no-store</code>.',
-      'tests.field': '현장에서 잰 값 — 모세 4모델 시험: <b>요청 19건, 로거 수신 19건(19/19)</b>. 우리가 직접 보낸 시험 요청의 수신율이며 탐지율이 아닙니다. 19건 모두 <code>via Parallel</code> 중계로 <code>Shap-User/0.1.0</code> 이름표를 달고 들어왔습니다. 이제 중계형으로 분류되지만(<code>relay: true</code>), 네 모델 중 누가 시켰는지는 UA 하나로 보이지 않아 추측하지 않습니다. velnoc.com 도그푸딩: <b>2026-12-10 OpenAI 봇 6건 포착</b>.',
-      'compare.eyebrow': '한눈에',
-      'compare.h2': '어느 쪽을 골라도 <span class="thin">받는 것은 같습니다.</span>',
-      'compare.th1': '항목', 'compare.th2': '① 체험 · 코드 없이', 'compare.th3': '② 개발자 · 에이전트',
-      'compare.c1': '누가', 'compare.c1a': '사이트 소유자, 코딩 불필요',
-      'compare.c1b': '개발자, Claude Code / Codex / Muse / Pickle',
-      'compare.c2': '코드 수정', 'compare.c2a': '0줄', 'compare.c2b': '0~1파일(선택)',
-      'compare.c3': '걸리는 시간',
-      'compare.c3a': '진단 1분. 설치는 스택에 따라 5~40분.',
-      'compare.c3b': '진단 1분. 설치 5~30분.',
-      'compare.c4': '필요한 것', 'compare.c4a': 'Cloudflare 무료 계정', 'compare.c4b': 'git, Node 18+ (시험용)',
-      'compare.c5': '결과물', 'compare.c5a': '작업 기록 요약 · 기준선 JSON · 모니터링 HTML',
-      'compare.c5b': '같음 + 스크립트·시험·템플릿 전체',
-      'compare.c6': '비용', 'compare.c6a': '무료 한도 내 0원', 'compare.c6b': '0원 · MIT',
-      'footer.line': 'MIT 라이선스 · Built by VELNOC · <a href="mailto:hello@velnoc.com">hello@velnoc.com</a>',
-      'footer.fine': '이 페이지의 요약·숫자는 화면 설명용 예시이며 실제 사이트 기록이 아닙니다. 이 도구는 방문자의 IP·브라우저 정보·경로를 볼 수 있는 감지기이고, IP는 개인정보일 수 있습니다. 사이트 개인정보처리방침에 수집 항목·목적·보관기간을 적는 일은 사이트 소유자의 몫이며, 이 도구가 대신 써 주지 않습니다. URL 경로 파라미터에 개인정보를 넣지 마세요. 기록하기 전에 먼저 정리하세요.',
-      'nc.domainPh': '예: example.com',
-      'wizard.err': '주소를 확인해 주세요 — 예: example.com (http://, 경로, IP 주소는 빼고 도메인만)',
-      'copy.done': '복사됨', 'copy.select': '전체 선택 후 Ctrl+C'
-    }
-  };
-
-  var PROMPT_TPL = {
-    en: [
-      'Check whether AI bots (ChatGPT, Claude, Perplexity, Naver Yeti) actually visit our site,',
-      'and freeze today’s numbers as the baseline.',
-      '',
-      '1) Read SKILL.md in the hungryangel/ai-bot-logger-setup repo as a skill and follow it from Step 0.',
-      '2) Our site address is https://{DOMAIN}. Diagnose first with detect_stack.sh and',
-      '   check_access.sh: platform and track, robots, and sitemap.',
-      '3) If there is no receiver, walk me through deploying templates/cloudflare-receiver/',
-      '   to my Cloudflare account, one step at a time. I will click logins and payments myself.',
-      '4) After attaching the collector, run the smoke test (apex/www, one test request,',
-      '   POST without a secret returning 401) and show me the activity summary table. Mark test',
-      '   requests self_test so they stay out of the counts.',
-      '5) Finally, fill bot-monitor.html with the 3 config values and build my monitoring',
-      '   screen. Do not remove the ‘Sample’ badge before connection, and do not invent numbers.',
-      '',
-      'Do not sum citation and training visits, and keep 0 visits apart from blocked.'
-    ].join('\n'),
-    ko: [
-      '우리 사이트에 AI 봇(ChatGPT·Claude·Perplexity·네이버 Yeti)이 실제로 오는지',
-      '확인하고, 오늘 숫자를 기준선으로 남겨 줘.',
-      '',
-      '1) hungryangel/ai-bot-logger-setup 저장소의 SKILL.md를 스킬로 읽고 Step 0부터 따라줘.',
-      '2) 사이트 주소는 https://{DOMAIN} 이야. detect_stack.sh와 check_access.sh로',
-      '   플랫폼·트랙·robots·sitemap을 먼저 진단해 줘.',
-      '3) 수신기가 없으면 templates/cloudflare-receiver/를 내 Cloudflare 계정에 배포하는',
-      '   순서를 하나씩 안내해 줘. 로그인·결제는 내가 직접 누를게.',
-      '4) 수집기를 붙인 뒤 스모크 테스트(apex/www/시험 1건/시크릿 없는 POST 401)를 돌리고',
-      '   작업 기록 요약 표를 보여 줘. 시험 요청은 self_test로 표시해서 집계에서 빼 줘.',
-      '5) 마지막에 bot-monitor.html을 설정 3값으로 채워 내 모니터링 화면을 만들어 줘.',
-      '   연결 전에는 ‘샘플’ 배지를 떼지 말고, 없는 숫자를 만들지 마.',
-      '',
-      '숫자는 인용용/학습용을 합산하지 말고, 0건과 차단을 구분해서 말해 줘.'
-    ].join('\n')
-  };
-
-  var ASK_TPL = {
-    en: [
-      'Check whether AI bots (ChatGPT, Claude, Perplexity, Naver Yeti) actually visit {DOMAIN}.',
-      'Use detect_stack.sh and check_access.sh from the hungryangel/ai-bot-logger-setup repo to tell me',
-      '1) the platform and install track 2) which bots robots.txt blocks 3) how many sitemap URLs there are.',
-      'Show the result as a 6-line diagnosis card, with evidence (headers, robots rules). I will click logins and payments myself.'
-    ].join('\n'),
-    ko: [
-      '{DOMAIN}에 AI 봇(ChatGPT·Claude·Perplexity·네이버 Yeti)이 실제로 오는지 확인해 줘.',
-      'hungryangel/ai-bot-logger-setup 저장소의 detect_stack.sh와 check_access.sh로',
-      '1) 플랫폼과 설치 트랙 2) robots가 차단하는 봇 3) sitemap URL 수를 알려 줘.',
-      '결과는 근거(헤더·robots 규칙)와 함께 6줄 진단 카드로 보여 줘. 로그인·결제는 내가 직접 할게.'
-    ].join('\n')
-  };
-
-  var LANG_KEY = 'bot-logger-lang';
-  var lang = 'en';
-  var domain = 'example.com';
-  try {
-    var saved = window.localStorage.getItem(LANG_KEY);
-    if (saved === 'ko' || saved === 'en') lang = saved;
-  } catch (e) { /* private mode: stay on EN */ }
-
-  function t(key) {
-    var d = I18N[lang] || I18N.en;
-    return (key in d) ? d[key] : (I18N.en[key] || '');
-  }
-
-  /* The headline is rebuilt as DOM nodes, never as an HTML string, so the
-     rainbow span survives every language switch. */
-  function renderHeroTitle(){
-    var h1 = document.getElementById('heroTitle');
-    if (!h1) return;
-    while (h1.firstChild) h1.removeChild(h1.firstChild);
-    var pre = t('hero.h1pre');
-    var post = t('hero.h1post');
-    if (pre) h1.appendChild(document.createTextNode(pre));
-    var grad = document.createElement('span');
-    grad.className = 'ga-grad';
-    grad.textContent = t('hero.h1grad');
-    h1.appendChild(grad);
-    if (post) {
-      var tail = document.createElement('span');
-      tail.className = 'ga-tail';
-      tail.textContent = post;
-      h1.appendChild(tail);
-    }
-  }
-
-  /* Wizard status badge — Ready → Diagnosis ready */
-  var wizStateEl = document.getElementById('wizState');
-  var wizDone = false;
-  function setWizState(done){
-    wizDone = !!done;
-    if (!wizStateEl) return;
-    wizStateEl.textContent = t(wizDone ? 'nc.wizDone' : 'nc.wizReady');
-    wizStateEl.classList.toggle('on', wizDone);
-  }
-
-  function setLang(next, persist) {
-    lang = (next === 'ko') ? 'ko' : 'en';
-    document.documentElement.lang = lang;
-    document.querySelectorAll('[data-i18n]').forEach(function (el) {
-      el.textContent = t(el.getAttribute('data-i18n'));
-    });
-    document.querySelectorAll('[data-i18n-html]').forEach(function (el) {
-      el.innerHTML = t(el.getAttribute('data-i18n-html'));
-    });
-    var dom = document.getElementById('domain');
-    if (dom) dom.placeholder = t('nc.domainPh');
-    document.title = t('meta.title');
-    var md = document.querySelector('meta[name="description"]');
-    if (md) md.setAttribute('content', t('meta.description'));
-    var og = document.querySelector('meta[property="og:description"]');
-    if (og) og.setAttribute('content', t('meta.description'));
-    var ogt = document.querySelector('meta[property="og:title"]');
-    if (ogt) ogt.setAttribute('content', t('meta.title'));
-    var bEn = document.getElementById('langEn');
-    var bKo = document.getElementById('langKo');
-    if (bEn) bEn.setAttribute('aria-pressed', String(lang === 'en'));
-    if (bKo) bKo.setAttribute('aria-pressed', String(lang === 'ko'));
-    renderHeroTitle();
-    setWizState(wizDone);
-    /* Copy buttons remember their old-language label in data-label; clear it. */
-    document.querySelectorAll('button[data-copy], button[data-copy-target]').forEach(function (b) {
-      b.removeAttribute('data-label');
-    });
-    /* Wizard output follows the language too (error + agent message). */
-    var cmdEl = document.getElementById('wizardCmd');
-    var askEl = document.getElementById('wizardAsk');
-    var askWrapEl = document.getElementById('askWrap');
-    var askCopyEl = document.getElementById('wizardAskCopy');
-    if (cmdEl && cmdEl.classList.contains('err')) cmdEl.textContent = t('wizard.err');
-    if (askEl && askWrapEl && !askWrapEl.hidden) {
-      askEl.textContent = ASK_TPL[lang].split('{DOMAIN}').join(domain);
-      if (askCopyEl) askCopyEl.setAttribute('data-copy', askEl.textContent);
-    }
-    renderPrompt(domain);
-    if (persist) {
-      try { window.localStorage.setItem(LANG_KEY, lang); } catch (e) { /* ignore */ }
-    }
-  }
-
-  /* ── Tabs ─────────────────────────────────────────────────── */
-  var tabs = [document.getElementById('tab-nondev'), document.getElementById('tab-dev')];
-  var panels = { nondev: document.getElementById('panel-nondev'), dev: document.getElementById('panel-dev') };
-
-  function selectTrack(name, focus){
-    var isDev = name === 'dev';
-    tabs[0].setAttribute('aria-selected', String(!isDev));
-    tabs[1].setAttribute('aria-selected', String(isDev));
-    panels.nondev.hidden = isDev;
-    panels.dev.hidden = !isDev;
-    if (focus) (isDev ? tabs[1] : tabs[0]).focus();
-  }
-  tabs.forEach(function(t, i){
-    t.addEventListener('click', function(){ selectTrack(i === 1 ? 'dev' : 'nondev'); });
-    t.addEventListener('keydown', function(e){
-      if (e.key === 'ArrowRight' || e.key === 'ArrowLeft'){
-        e.preventDefault();
-        var next = i === 0 ? 1 : 0;
-        selectTrack(next === 1 ? 'dev' : 'nondev', true);
+'use strict';
+const byId=id=>document.getElementById(id);
+const copy=[...document.querySelectorAll('[data-ko]')].map(el=>[el,el.textContent]);
+let isKo=false;
+function language(ko) {
+  isKo=ko;
+  document.documentElement.lang=ko?'ko':'en';
+  byId('langKo').setAttribute('aria-pressed',String(ko));
+  byId('langEn').setAttribute('aria-pressed',String(!ko));
+  byId('preview').setAttribute('aria-label',ko?'예시 화면':'Sample view');
+  for(const [node,en] of copy) node.textContent=ko?node.dataset.ko:en;
+  byId('status').textContent='';
+  if(!byId('wizardOut').hidden) build();
+}
+function build() {
+  const input=byId('domain').value.trim();
+  let command='';
+  if (input && !/[\x00-\x20?#@\\]/.test(input)) {
+    try {
+      const url=new URL(/^https:\/\//i.test(input)?input:'https://'+input);
+      if (/^(?:[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\.)+[a-z]{2,63}$/.test(url.hostname) &&
+          !/\.(?:local|internal|localhost|home|onion|arpa|invalid|test|lan)$/.test(url.hostname) &&
+          !url.port && !url.username && !url.password && /^\/[a-z0-9_./~-]*$/i.test(url.pathname)) {
+        command='node scripts/diagnose.mjs '+url.href+(isKo?' --lang ko':'');
       }
-    });
-  });
-
-  document.querySelectorAll('[data-goto]').forEach(function(a){
-    a.addEventListener('click', function(){ selectTrack(a.getAttribute('data-goto')); });
-  });
-  function applyHash(){
-    var h = (location.hash || '').replace('#','');
-    if (h === 'track-dev' || h === 'panel-dev') selectTrack('dev');
-    else if (h === 'track-nondev' || h === 'panel-nondev') selectTrack('nondev');
+    } catch {}
   }
-  window.addEventListener('hashchange', applyHash);
-  applyHash();
-
-  /* ── Copy ─────────────────────────────────────────────────── */
-  function fallbackCopy(text, btn){
-    var ta = document.createElement('textarea');
-    ta.value = text;
-    ta.setAttribute('readonly','');
-    ta.style.position = 'fixed';
-    ta.style.top = '-1000px';
-    document.body.appendChild(ta);
-    ta.select();
-    var ok = false;
-    try { ok = document.execCommand('copy'); } catch (e) { ok = false; }
-    document.body.removeChild(ta);
-    flash(btn, ok);
+  byId('wizardOut').hidden=false;
+  byId('error').hidden=!!command;
+  byId('wizardCmd').textContent=command;
+  byId('wizardCmd').parentElement.hidden=!command;
+  byId('status').textContent=command?(isKo?'명령을 만들었습니다.':'Command ready.'):'';
+}
+byId('langEn').onclick=()=>language(false);
+byId('langKo').onclick=()=>language(true);
+byId('wizardBtn').onclick=build;
+byId('domain').onkeydown=e=>{if(e.key==='Enter') build();};
+byId('domain').oninput=()=>{
+  byId('wizardOut').hidden=true;byId('wizardCmd').textContent='';byId('status').textContent='';
+};
+for(const b of byId('preview').children) b.onclick=()=>{
+  for (const option of byId('preview').children) {
+    option.setAttribute('aria-pressed',String(b===option));
+    byId(option.getAttribute('aria-controls')).hidden=b!==option;
   }
-  function flash(btn, ok){
-    var label = btn.getAttribute('data-label') || btn.textContent;
-    btn.setAttribute('data-label', label);
-    btn.textContent = ok ? t('copy.done') : t('copy.select');
-    btn.classList.toggle('done', ok);
-    clearTimeout(btn._t);
-    btn._t = setTimeout(function(){
-      btn.textContent = label;
-      btn.classList.remove('done');
-    }, 1800);
-    if (!ok){
-      var pre = btn.parentNode.querySelector('pre, code');
-      if (pre){
-        var r = document.createRange();
-        r.selectNodeContents(pre);
-        var s = window.getSelection();
-        s.removeAllRanges();
-        s.addRange(r);
-      }
-    }
-  }
-  function copyText(text, btn){
-    if (navigator.clipboard && window.isSecureContext){
-      navigator.clipboard.writeText(text).then(function(){ flash(btn, true); },
-        function(){ fallbackCopy(text, btn); });
-    } else {
-      fallbackCopy(text, btn);
-    }
-  }
-  document.querySelectorAll('button[data-copy]').forEach(function(b){
-    b.addEventListener('click', function(){ copyText(b.getAttribute('data-copy'), b); });
-  });
-  document.querySelectorAll('button[data-copy-target]').forEach(function(b){
-    b.addEventListener('click', function(){
-      var pre = document.getElementById(b.getAttribute('data-copy-target'));
-      if (pre) copyText(pre.innerText.replace(/\u00a0/g,' '), b);
-    });
-  });
-
-  /* ── One-paste prompt: domain follows the wizard ──────────── */
-  var promptEl = document.getElementById('cmdPrompt');
-  function renderPrompt(host){
-    domain = host || 'example.com';
-    if (promptEl) promptEl.textContent = PROMPT_TPL[lang].split('{DOMAIN}').join(domain);
-  }
-
-  /* ── 1-minute diagnosis wizard ────────────────────────────── */
-  var input = document.getElementById('domain');
-  var out = document.getElementById('wizardOut');
-  var cmd = document.getElementById('wizardCmd');
-  var copyBtn = document.getElementById('wizardCopy');
-  var ask = document.getElementById('wizardAsk');
-  var askWrap = document.getElementById('askWrap');
-  var askCopy = document.getElementById('wizardAskCopy');
-  var btn = document.getElementById('wizardBtn');
-
-  function normalize(raw){
-    var s = String(raw || '').trim().toLowerCase();
-    if (!s) return null;
-    s = s.replace(/^https?:\/\//,'').replace(/^www\./,'');
-    s = s.split(/[\/?#]/)[0];
-    s = s.replace(/\.$/,'');
-    if (!/^[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?(?:\.[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?)+$/.test(s)) return null;
-    if (/^\d{1,3}(?:\.\d{1,3}){3}$/.test(s)) return null;
-    return s;
-  }
-
-  function build(){
-    var host = normalize(input.value);
-    if (!host){
-      out.hidden = false;
-      cmd.textContent = t('wizard.err');
-      cmd.classList.add('err');
-      copyBtn.hidden = true;
-      askWrap.hidden = true;
-      input.focus();
-      setWizState(false);
-      return;
-    }
-    cmd.classList.remove('err');
-    copyBtn.hidden = false;
-    askWrap.hidden = false;
-    cmd.textContent =
-      'cd ai-bot-logger-setup\n' +
-      './scripts/detect_stack.sh ' + host + '\n' +
-      './scripts/check_access.sh ' + host;
-    copyBtn.setAttribute('data-copy', cmd.textContent);
-    ask.textContent = ASK_TPL[lang].split('{DOMAIN}').join(host);
-    askCopy.setAttribute('data-copy', ask.textContent);
-    renderPrompt(host);
-    out.hidden = false;
-    setWizState(true);
-    cmd.scrollIntoView({block:'nearest'});
-  }
-  btn.addEventListener('click', build);
-  input.addEventListener('keydown', function(e){ if (e.key === 'Enter'){ e.preventDefault(); build(); } });
-  document.querySelectorAll('.wchip[data-fill]').forEach(function(chip){
-    chip.addEventListener('click', function(){
-      input.value = chip.getAttribute('data-fill') || '';
-      build();
-    });
-  });
-
-  /* ── Language buttons ─────────────────────────────────────── */
-  var bEn = document.getElementById('langEn');
-  var bKo = document.getElementById('langKo');
-  if (bEn) bEn.addEventListener('click', function(){ setLang('en', true); });
-  if (bKo) bKo.addEventListener('click', function(){ setLang('ko', true); });
-
-  setLang(lang, false);
-  renderPrompt(domain);
-})();
+};
+for (const b of document.querySelectorAll('[data-copy]')) b.onclick=async()=>{
+  const value=byId(b.dataset.copy).textContent;
+  if (!value) return;
+  try {await navigator.clipboard.writeText(value);byId('status').textContent=isKo?'복사했습니다.':'Copied.';}
+  catch {byId('status').textContent=isKo?'복사할 텍스트를 선택하세요.':'Select the text to copy.';}
+};
+language(navigator.language?.startsWith('ko'));
 </script>
 </body>
 </html>

@@ -1,0 +1,38 @@
+# Replace REPLACE_WITH_REVIEWED_COMMIT_SHA with the full published SHA before use.
+# Copy to .github/workflows/ai-access-gate.yml in your site's repository.
+# Fails a PR or push when robots.txt blocks AI or search bots by mistake, or when
+# llms.txt / .well-known/poppy.json is broken. No secrets are needed.
+name: ai-access-gate
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  gate:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      # If robots.txt / llms.txt are generated, build first so `dir` holds the deployed files.
+      # - uses: actions/setup-node@v4
+      #   with: { node-version: '24' }
+      # - run: npm ci && npm run build
+      - uses: hungryangel/ai-bot-logger-setup@REPLACE_WITH_REVIEWED_COMMIT_SHA
+        with:
+          dir: public            # where robots.txt, llms.txt and .well-known/poppy.json end up
+          host: example.com      # your production host, used for poppy.json organization.domain
+          # paths: /,/blog       # paths to test against robots rules (default: /)
+          # strict: 'true'       # treat warnings (e.g. training bots blocked) as failures
+          # url: https://preview.example.com   # optional: check a deployed preview instead of files
+
+# Optional config at public/.ai-access-gate.json or ./.ai-access-gate.json:
+# {
+#   "paths": ["/", "/about"],
+#   "intentionally_blocked": ["GPTBot"],
+#   "on_block": { "ai_training": "warning", "search_engine": "error" },
+#   "require": { "robots": true, "llms": true, "poppy": false }
+# }

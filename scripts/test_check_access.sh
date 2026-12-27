@@ -84,6 +84,10 @@ expect "긴 규칙 우선(/shop/free)" "allowed 25 / blocked 0"   "${CHECK}" exa
 expect "짧은 규칙 적용(/shop/x)"   "blocked         GPTBot" "${CHECK}" example.com --paths /shop/x --robots-file "${FIX}/robots-longest-match.txt" --sitemap-file "${FIX}/sitemap-small.xml"
 expect "\$ 앵커(끝 일치만 차단)"  "allowed 25 / blocked 0" "${CHECK}" example.com --paths "/manual.pdf?x=1" --robots-file "${FIX}/robots-longest-match.txt" --sitemap-file "${FIX}/sitemap-small.xml"
 expect "특정 봇 그룹이 *를 이긴다"  "allowed 1 / blocked 24"  "${CHECK}" example.com --robots-file "${FIX}/robots-specific-group.txt" --sitemap-file "${FIX}/sitemap-small.xml"
+# v0.8.0: 이름이 맞는 그룹에 일치 규칙이 없으면 허용이다(* 그룹으로 넘어가지 않는다, RFC 9309 §2.2.1)
+expect "특정 그룹 안 무일치 → 허용"  "allowed 1 / blocked 24"  "${CHECK}" example.com --paths /blog --robots-file "${FIX}/robots-specific-nomatch.txt" --sitemap-file "${FIX}/sitemap-small.xml"
+# RFC 9309 §2.2: 주석·빈 줄은 연속 user-agent 줄을 끊지 않는다(GPTBot·ClaudeBot 둘 다 차단)
+expect "주석 사이 UA 그룹 유지"      "blocked         GPTBot ClaudeBot" "${CHECK}" example.com --robots-file "${FIX}/robots-comment-gap.txt" --sitemap-file "${FIX}/sitemap-small.xml"
 
 echo
 echo "== 2. 사이트맵·커버리지·차단 계수"

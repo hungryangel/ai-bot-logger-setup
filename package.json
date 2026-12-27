@@ -1,0 +1,31 @@
+{
+  "name": "ai-bot-logger-setup",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Check public site content, review crawler policy, and measure bot visits separately from AI referral evidence.",
+  "license": "MIT",
+  "engines": {
+    "node": ">=24"
+  },
+  "scripts": {
+    "test": "npm run test:shell && npm run test:scripts && npm --prefix templates/cloudflare-receiver test && npm --prefix templates/mini-app test && node templates/mini-app/sync-demo.mjs --check && node scripts/sync-studio.mjs --check && node scripts/evidence_lint.mjs && node scripts/build_agensi_zip.mjs --check",
+    "test:shell": "bash scripts/test_check_access.sh && bash scripts/test_check_poppy.sh && bash scripts/test_detect_stack.sh",
+    "test:scripts": "node --test --test-concurrency=1 'scripts/test/*.test.mjs'",
+    "gate": "node scripts/ci_gate.mjs",
+    "policy-watch": "node scripts/policy_watch.mjs --state .policy-watch/state.json",
+    "agensi:zip": "node scripts/build_agensi_zip.mjs",
+    "diagnose": "node scripts/diagnose.mjs",
+    "robots": "node scripts/robots.mjs",
+    "start": "node scripts/serve.mjs",
+    "test:chrome": "node scripts/test/studio.chrome.mjs",
+    "test:proxy": "node scripts/test/nginx-vector.integration.mjs"
+  },
+  "dependencies": {},
+  "devDependencies": {},
+  "bin": {
+    "diagnose": "scripts/diagnose.mjs",
+    "robots-policy": "scripts/robots.mjs",
+    "ai-bot-logger": "scripts/serve.mjs"
+  }
+}

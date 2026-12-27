@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { webcrypto } from 'node:crypto';
 import vm from 'node:vm';
-import { demoFromTemplate, TEMPLATE_PATH, DEMO_PATH } from '../sync-demo.mjs';
+import { demoFromTemplate, versionProblems, TEMPLATE_PATH, DEMO_PATH } from '../sync-demo.mjs';
 import { createDom, fire, textOf } from './helpers/dom-shim.mjs';
 
 const template = readFileSync(TEMPLATE_PATH, 'utf8');
@@ -121,6 +121,10 @@ test('공개 데모는 템플릿에서 생성한 HTML과 일치한다', () => {
   const { version } = JSON.parse(readFileSync(new URL('../package.json', import.meta.url), 'utf8'));
   assert.ok(template.includes('<meta name="application-name" content="AI Bot Logger v' + version + '">'));
   assert.ok(template.includes('>AI Bot Logger v' + version + '</p>'));
+  // v0.8.0: 미니앱 버전 표기 세 곳이 루트 package.json 과 같다(0.7.0 유물 방지)
+  const root = JSON.parse(readFileSync(new URL('../../../package.json', import.meta.url), 'utf8')).version;
+  assert.deepEqual(versionProblems(template, { version }, root), []);
+  assert.equal(versionProblems(template.replace(/AI Bot Logger v[\d.]+</, 'AI Bot Logger v0.7.0<'), { version }, root).length, 1);
   assert.ok(demo === demoFromTemplate(template), 'node sync-demo.mjs 로 데모를 갱신하세요');
   assert.equal(JSON.parse(script(demo, 'bot-monitor-config')).demo_mode, true);
 });

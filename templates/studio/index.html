@@ -1,0 +1,109 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<!--CSP-->
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="color-scheme" content="light dark">
+<meta name="referrer" content="no-referrer">
+<meta name="robots" content="noindex,nofollow">
+<title>AI Bot Logger · Morning briefing</title>
+<!--STYLE-->
+</head>
+<body>
+<a class="skip" href="#main" id="skip">Skip to content</a>
+<div class="workspace">
+<aside class="rail">
+  <a class="mark" href="#briefing" aria-label="AI Bot Logger">
+    <svg width="31" height="32" viewBox="0 0 32 32" aria-hidden="true">
+      <path fill="currentColor" d="M1 12 7 8v15l-6 4zM10 7l6-4v21l-6 4zM19 4l6 4v15l-6 4zM28 11l4 3v7l-4 3z"/>
+    </svg>
+  </a>
+  <nav id="nav" aria-label="Workspace">
+    <a href="#briefing" data-tab="briefing">Home</a>
+    <a href="#check" data-tab="check">Site check</a>
+    <a href="#visits" data-tab="visits">Visits</a>
+    <a href="#sources" data-tab="sources">Referrals</a>
+    <a href="#policy" data-tab="policy">Policy</a>
+  </nav>
+  <div class="rail-tools">
+    <button id="coverage" type="button"></button>
+    <button id="guide" type="button"></button>
+    <button id="install" type="button"></button>
+  </div>
+</aside>
+<div class="canvas">
+<header class="mast">
+  <div class="context" id="context"></div>
+  <div class="utilities">
+    <button id="quick" type="button"></button>
+    <button id="alerts" type="button" aria-haspopup="dialog"></button>
+    <button id="lang" type="button" lang="ko">한국어</button>
+  </div>
+</header>
+<main id="main" tabindex="-1">
+  <section id="briefing"></section>
+  <section id="check" hidden>
+    <div class="hero">
+      <div class="entry">
+        <h1 id="prompt">What can AI read on your site?</h1>
+        <p id="subtitle"></p>
+        <form id="diagnose">
+          <div class="search">
+            <div class="fields">
+              <label><svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><circle cx="12" cy="12" r="9"/><ellipse cx="12" cy="12" rx="4" ry="9"/><path d="M3 12h18"/></svg>
+                <input id="url" maxlength="1800" required autocomplete="off" autocapitalize="off" inputmode="url" spellcheck="false" placeholder="https://example.com">
+              </label>
+              <label id="other" hidden><svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="M3 8h17l-4-4m5 12H4l4 4"/></svg>
+                <input id="url2" maxlength="1800" autocomplete="off" autocapitalize="off" inputmode="url" spellcheck="false" placeholder="https://ai.example.com">
+              </label>
+            </div>
+            <button id="run" class="primary">Run check</button>
+          </div>
+          <div class="inline"><button class="link" type="button" id="compare" aria-controls="other" aria-expanded="false"></button><button class="link" type="button" id="loadSample"></button></div>
+        </form>
+        <p id="notice" role="status" class="notice"></p>
+      </div>
+      <svg class="scanner" viewBox="0 0 352 219" aria-hidden="true" fill="none" stroke-linecap="round" stroke-linejoin="round">
+        <defs>
+          <pattern id="mesh" width="13" height="13" patternUnits="userSpaceOnUse"><circle cx="2" cy="2" r="1" fill="currentColor" opacity=".28"/></pattern>
+          <linearGradient id="beam" x1="0" y1="0" x2="0" y2="1"><stop stop-color="currentColor" stop-opacity="0"/><stop offset="1" stop-color="currentColor" stop-opacity=".2"/></linearGradient>
+        </defs>
+        <path fill="url(#mesh)" d="M0 21h346v180H0z"/>
+        <g stroke="currentColor" stroke-width="1.8">
+          <path d="M12 164h48q10 0 10-10v-22h44M44 60h52m154-16h41q9 0 9 10v21h38m-126 81h43q10 0 10 10v20h36" stroke-dasharray="4 5"/>
+          <circle cx="14" cy="164" r="4" class="paper"/><circle cx="338" cy="75" r="4" class="paper"/><circle cx="300" cy="186" r="4" class="paper"/>
+          <g transform="rotate(8 164 110)">
+            <rect x="102" y="22" width="135" height="166" rx="12" fill="currentColor" opacity=".14"/>
+            <rect x="93" y="16" width="135" height="166" rx="12" class="paper"/>
+            <path d="M93 43h135"/>
+            <path d="M107 30h1m7 0h1m7 0h1" stroke-width="4"/>
+            <path d="M113 65h51" stroke-width="8"/>
+            <path d="M112 82h92m-92 13h73m-73 13h92m-92 13h48m-48 13h92m-92 13h60" opacity=".52" stroke-width="4"/>
+            <g id="sweep"><path d="M93 74h135v54H93z" fill="url(#beam)" stroke="none"/><path d="M82 128h157" stroke-width="3"/><circle cx="82" cy="128" r="3" fill="currentColor"/></g>
+          </g>
+          <rect x="31" y="36" width="53" height="42" rx="11" class="paper"/>
+          <path d="m49 50-7 7 7 7m17-14 7 7-7 7m-11 2 6-18" stroke-width="2.7"/>
+          <g transform="rotate(-7 256 132)">
+            <path d="M248 150h18v19l17-19h8a12 12 0 0 0 12-12v-28a12 12 0 0 0-12-12h-66a12 12 0 0 0-12 12v28a12 12 0 0 0 12 12Z" fill="currentColor"/>
+            <path d="M255 98V87m-11 32v9m23-9v9" stroke="var(--paper)" stroke-width="6"/>
+            <path d="M255 98V87" stroke-width="3"/><circle cx="255" cy="84" r="4" fill="currentColor"/>
+          </g>
+        </g>
+      </svg>
+    </div>
+    <div id="report" tabindex="-1"></div>
+  </section>
+  <section id="visits" hidden></section>
+  <section id="sources" hidden></section>
+  <section id="policy" hidden></section>
+</main>
+<footer><span>AI Bot Logger <span id="version"></span> · MIT</span><span id="privacy"></span></footer>
+</div>
+</div>
+<dialog id="setup" aria-labelledby="setupTitle"></dialog>
+<div class="toast" id="toast" role="status"></div>
+<noscript>The local command works without browser scripts. Run node scripts/diagnose.mjs https://example.org</noscript>
+<!--APP-->
+</body>
+</html>

@@ -107,16 +107,16 @@ function read(app, env, query = '') {
   );
 }
 
-test('sqlite: schema.sql이 그대로 적용되고 일곱 표가 생긴다', { skip }, async () => {
+test('sqlite: schema.sql이 그대로 적용되고 아홉 표가 생긴다', { skip }, async () => {
   const env = await sqliteEnv();
   const tables = env.DB._raw()
     .prepare("SELECT name FROM sqlite_master WHERE type='table' ORDER BY name")
     .all()
     .map((r) => r.name);
-  for (const t of ['bot_daily_counts', 'ip_feeds', 'rate_actors', 'reconcile_daily', 'receiver_heartbeats', 'receiver_heartbeat_slots', 'signal_daily_counts']) {
+  for (const t of ['bot_daily_counts', 'ip_feeds', 'rate_actors', 'reconcile_daily', 'receiver_heartbeats', 'receiver_heartbeat_slots', 'signal_daily_counts','rate_migrations','rate_scoped']) {
     assert.ok(tables.includes(t), `${t} 표가 없다`);
   }
-  assert.equal(tables.length, 7);
+  assert.equal(tables.length, 9);
 });
 
 test('sqlite: 신호 장부가 실제 엔진에서 누적·합산·정리된다', { skip }, async () => {

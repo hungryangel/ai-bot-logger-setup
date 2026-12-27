@@ -1,10 +1,10 @@
-# Cloudflare 수신기 — 무료 24시간 봇 출입 기록소 (Worker + D1 + 6시간 크론)
+# Cloudflare 수신기 1.2.0 · Worker + D1 + 6시간 크론
 
 AI 봇 출입 감지기의 **수신기·DB·정리 크론**을 통째로 담은 템플릿이다.
-맥북이나 상시 켜 둔 서버 없이, Cloudflare 무료 플랜에서 24시간 돈다. 설치비 0원.
+v1.0.0에서 선택 가능한 관리형 경로다. 계정과 사용량 한도를 먼저 확인한다. 호스팅 계정 없이 쓰려면 [Node·SQLite 또는 Docker](../node/README.md)를 참고한다.
 
 ```text
-   수집기(Worker·Drain·nginx)                이 템플릿(Cloudflare)
+   수집기(단건 이벤트)                이 템플릿(Cloudflare)
    ──────────────────────  POST /api/ingest  ───────────────────────────
    x-bot-logger-secret  ───────────────────▶ ① 시크릿 검증(틀리면 401)
    velnoc.bot_event.v1  ───────────────────▶ ② 16KB 상한·스키마 검증
@@ -14,23 +14,25 @@ AI 봇 출입 감지기의 **수신기·DB·정리 크론**을 통째로 담은 
    대시보드·리포트      ◀── GET /v1/sites/:slug/bot-activity (Bearer)
 ```
 
-## 1분 배포
+## 승인된 별도 환경에 새로 설치
+
+**기존 DB에 아래 신규 설치 순서를 적용하지 않는다.** 업그레이드에는 [격리 및 복구 목록](../../docs/release/v0.8.0-remote-checklist.md)을 사용한다. 예시는 Wrangler를 미리 확인한 경우다. 배포·DB 작업은 계정과 대상 이름을 다시 보고 승인받은 범위에서만 진행한다.
 
 ```sh
 cd templates/cloudflare-receiver
 npx wrangler login                                   # 브라우저에서 1회
 npx wrangler d1 create velnoc-bot-logger             # 출력된 database_id를 wrangler.toml에 붙여 넣는다
 npx wrangler d1 execute velnoc-bot-logger --file=./schema.sql --remote
-openssl rand -hex 32                                 # 수집 시크릿 (화면에 남기지 않는다)
-npx wrangler secret put INGEST_SECRET                # 위에서 만든 값
-npx wrangler secret put READ_API_TOKEN               # 조회 토큰 (openssl rand -hex 32 하나 더)
+# 안전한 비밀 관리 도구에서 서로 다른 두 값을 생성하고 입력한다.
+npx wrangler secret put INGEST_SECRET
+npx wrangler secret put READ_API_TOKEN
 npx wrangler deploy
 ```
 
 배포 주소가 `https://velnoc-bot-logger.<계정>.workers.dev`로 나온다. 바로 네 줄로 확인한다.
 
 ```sh
-BASE=https://velnoc-bot-logger.<계정>.workers.dev
+BASE=https://collector.example  # 직접 관리하는 시험 수신기와 승인된 테스트 사이트로 바꾼다.
 curl -sS $BASE/health                                             # {"ok":true,...} 200
 curl -sS -o /dev/null -w '%{http_code}\n' -X POST \
   -H 'content-type: application/json' -d '{}' $BASE/api/ingest    # 401  ← 문이 잠겼는가
@@ -42,7 +44,7 @@ curl -sS -H "authorization: Bearer $READ_API_TOKEN" \
   "$BASE/v1/sites/example-com/bot-activity?days=1" | head -c 400   # 200 / schema_version 1.0
 ```
 
-**401이 첫 줄에서 나오지 않으면 설치를 멈춘다.** 인증 없는 수집 엔드포인트는 누구나 로그를 심고 저장소를 채울 수 있는 문이다.
+**무인증 POST가 401을 반환하지 않으면 설치를 멈춘다.** 자체 시험의 200은 저장과 집계를 하지 않았다는 뜻이다. 사이트에서 실제로 전송되는지는 따로 확인한다. 인증 없는 수집 엔드포인트는 누구나 로그를 심고 저장소를 채울 수 있는 문이다.
 
 ### 첫 6시간은 `not_checked`가 정상이다
 
@@ -127,7 +129,7 @@ v0.7 수집기는 선택 필드 `signals`를 더 보낼 수 있다(`../../refere
 - **`reconcile_status`는 네 값이다** — `complete`(수신기가 온전히 살아 있었고 **그 사이트의 수집 증거가 그날 있고** 버린 줄이 0) / `receiver_alive`(수신기는 살았지만 그 사이트의 수집 증거가 없는 날 — 0이 아니라 **미확인**) / `partial_missing`(일부 시간 무음이거나 버린 줄이 있음) / `not_closed`(닫을 근거가 없음: 설치 전·크론 누락·아직 안 끝난 오늘). **`complete`인 날의 0만 확정 0**이다. `reconcile_days`가 날짜별 집계, `reconcile[]`가 날짜별 근거(`reason`·`coverage`·`beats`·`site_collection_evidence`)다.
 - **하트비트만으로는 complete가 아니다**(2026-12-11 교차 레드팀 P0). `beats`는 그날 채워진 6시간 크론 **칸**(UTC 0·6·12·18시 — 같은 칸에 몰아 찍은 호출은 1회) 수이고, 그 위에 **그 사이트로 들어온 수집 건수**가 있어야 `complete`다. 사이트별 주기 증거(수집기 하트비트 표)는 v1.0 과제이며, 그 전까지 수집이 0건인 날은 `receiver_alive`로 남는다.
 - `window_closed`는 **창의 지난 날이 전부 `complete`**인지다(partial·receiver_alive는 닫힘이 아니다). `confirmed_zero`는 그 기간 총계가 0인지, `confirmed_zero_reason`은 왜 아닌지(`counts_present`·`day_not_closed`·`partial_missing`·`no_site_collection_evidence`·`no_closed_day`·`verified`)다. 오늘은 아직 끝나지 않은 날이라 창 판정에서 빼고 `reconcile[]`에만 `day_open`으로 남긴다(`window.closed_until`이 판정이 본 마지막 날). **`window.closed_days`는 판정 대상 지난 날 수**이고 `reconcile_days.target`과 같은 값이다 — 창 `days`와 다르다(위 예: `days` 7, 오늘 제외 `closed_days` 6, `reconcile_days.not_closed` 1).
-- `rate_limited_lines`는 행위자 하루 한도(429)로 받지 못한 줄 수다. `rate_actors`에 사이트 열이 없어 **사이트별로 가르지 못한다**(계정 단위 손실).
+- `rate_limited_lines`는 봇 한도 손실이다. 수신기 1.2.0에서는 날짜별 `rate_scope`를 먼저 본다. `site`는 사이트별, `account_unassigned`는 전환 전 계정 공통 손실이다. `mixed_unknown`은 분리 불가능하므로 원인이나 수량을 추정하지 않는다. 신호 손실은 별도다.
 
 ### v0.7에서 더한 응답 키 (수신기 1.1.0 · `schema_version`은 `1.0` 그대로)
 
@@ -259,6 +261,15 @@ v0.7 수집기는 선택 필드 `signals`를 더 보낼 수 있다(`../../refere
    - 그 외(수집 증거 있고 손실 0) → `complete`
 4. **92일 정리** — 집계·대사·행위자·하트비트·신호에서 경계일 이전 행 삭제, 만료된 지 7일 넘은 피드 삭제.
 
+## v0.7 수신기(1.1.0)를 v0.8.0(수신기 1.2.0)으로 올리기 — 사이트별 한도
+
+- 하루 한도를 사이트·차선(봇 · IP 없는 줄 · 신호만 온 요청)별로 센다. 새 선택 변수: `RATE_SITE_PER_DAY`(기본 5000) · `RATE_ACCOUNT_PER_LANE`(10000) · `RATE_MISSING_PER_DAY`(기본 `RATE_LIMIT_PER_DAY`).
+- `schema.sql`을 다시 적용하면 `rate_migrations`·`rate_scoped`·`rate_site_window`·`guard_incomplete_close`·`guard_incomplete_insert`가 생긴다. 기존 표와 행은 그대로이고 두 번 적용해도 같다. 마이그레이션 전 계정 단위 손실은 `legacy`로 한 번 얼려 두고 사이트별로 나누지 않는다(`rate_scope: "account_unassigned"`).
+- 수집 중 D1 장애로 관측을 모르는 날은 `partial_missing`(`observation_unknown`)이다. 사이트 단위 손실이 있는 날은 v0.7.0 크론으로 되돌려도 트리거가 거짓 `complete` 마감을 막는다.
+- 원래 v0.7.0 단독 재배포는 금지한다. 복귀할 때는 `rollback/v070-compat.mjs`로 호환판을 만들고 INSERT·UPDATE 보호와 읽기 응답을 확인한다. `unknown`을 한도 손실에 더하지 않는다.
+- 로컬 재생: `sh test/replay-v070.sh`(로컬 `v0.7.0` 태그 필요) — 구 수신기 → 마이그레이션 2회 → 1.2.0 → 다시 구 수신기 순서로 같은 SQLite DB에서 돌린다.
+- 원격 D1·배포 점검 목록: [`docs/release/v0.8.0-remote-checklist.md`](../../docs/release/v0.8.0-remote-checklist.md). 이 버전은 Cloudflare 계정에 배포해 확인하지 않았다.
+
 ## v0.6.x 수신기를 v0.7(수신기 1.1.0)로 올리기
 
 기존 표는 고치지 않는다. 새 표 하나(`signal_daily_counts`)만 더한다.
@@ -318,18 +329,15 @@ CREATE TABLE IF NOT EXISTS receiver_heartbeat_slots (
 
 올린 뒤 첫 크론부터 칸이 쌓인다. **그 이전 날짜는 칸 기록이 없어 `not_closed`로 남는다** — 그날의 0을 확정 0으로 읽지 않는다. 올린 뒤에는 하트비트만으로 `complete`가 되지 않으므로, 수집이 0건인 날은 `receiver_alive`(미확인)로 표시된다. 이전에 `expires_at = NULL`로 저장된 정적 피드는 다음 크론이 `as_of + 14일` 만료로 다시 쓴다. (열이 `rate_limited_lines`·`receiver_heartbeats` 없는 v0.5.1 DB도 이 한 번으로 올라간다. 한도 초과 손실 수는 버려지고 다음 크론이 `rate_actors`에서 다시 계산한다.)
 
-## 비용 (2026-12-10 문서 확인)
+## 운영 한도 확인
 
-| 항목 | 무료 한도 | 이 템플릿의 사용량 |
-| --- | --- | --- |
-| Workers 요청 | 100,000/일 | 수집 1건 = 1요청 (+봇이 아닌 요청은 Worker 라우트에 걸리면 계산됨) |
-| D1 rows written | 100,000/일 | 수집 1건 ≈ 2행(행위자 + 집계) → **약 5만 건/일**. 신호가 있는 요청은 신호 이름표마다 1행이 더 붙는다(`SIGNAL_LEDGER=off`로 끌 수 있다) |
-| D1 rows read | 5,000,000/일 | 수집 1건 ≈ 9행(피드 8 + 행위자 1) → 5만 건에서 45만 |
-| D1 저장 | 5 GB | 하루 18봇 × 5상태 × 사이트 수 행 수준 — 수년치도 MB 단위 |
+수신기 1.2.0에서는 건당 고정 행 수로 일일 허용량을 추정하지 않는다. 먼저 격리 DB에서 대표 요청과 한도 초과, 크론을 실행한다. 실제 사용량을 현재 계정 한도 및 다른 사이트의 부하와 대조한다.
 
-봇 방문은 하루 수백~수천 건 규모라 한도에 닿지 않는다. 넘기면 Workers Paid($5/월)로 올리거나 `RATE_LIMIT_PER_DAY`를 낮춘다.
-
-**공개 읽기를 켜면 위 표에 항목이 하나 더 붙는다.** 공개 조회 1회는 D1 읽기 5질의(집계·대사·하트비트·피드·신호 — 신호 장부를 끄면 4질의)를 쓰고, Workers 요청도 1건 센다. 60초 데이터센터 캐시가 같은 곳의 반복 조회를 줄이지만 **전역 상한은 아니다** — 다른 데이터센터에서 들어오면 다시 읽는다. 예산은 `캐시 미스 수 × 조회당 4질의의 실측 rows_read 합 (Workers 요청 수는 별도)`으로 계산하고, 계정 분리·끄기·정적 스냅샷을 먼저 검토한다. 이 항목은 실측 전에는 '가능성'으로만 말한다.
+- Workers는 라우트에 들어오는 일반 요청, 수신 요청, 공개 읽기와 예약 작업을 구분해 본다.
+- D1은 조회·변경한 행 수를 본다. 한도 예약, 인덱스 갱신, 신호 수, 피드, 마감, 오래된 행 삭제로 요청마다 비용이 다르다.
+- 하루 한도는 사이트·차선별 계수와 계정별 상한을 함께 적용한다. 한 사이트가 자신의 한도 안에 있더라도 공유 자원을 소진할 수 있다.
+- 공개 읽기는 기본 꺼짐이다. 데이터센터 캐시와 인스턴스별 속도 제한으로 계정 전체 상한을 강제할 수 없다. 읽기 부하를 격리할 수 없으면 정적 예시를 쓴다.
+- 한도와 가격은 계정에서 재확인한다. [Workers 한도](https://developers.cloudflare.com/workers/platform/limits/)와 [D1 요금 및 행 계산](https://developers.cloudflare.com/d1/platform/pricing/)을 참고한다.
 
 ## 시험
 
@@ -337,7 +345,7 @@ CREATE TABLE IF NOT EXISTS receiver_heartbeat_slots (
 npm test        # node --test (외부 의존 0, 네트워크 0)
 ```
 
-- 도구 요건: **Node 22.5 이상** (검증: **Node 24.8.0**). `test/sqlite.parity.test.mjs`는 `node:sqlite`를 쓰므로 22.5 미만에서는 그 파일만 skip된다(138 → 127). `package.json`의 `engines`와 같은 값이다.
+- v1 전체 시험은 Git 이력과 `v0.7.0` 태그가 있는 소스 저장소에서 Node.js 24로 수행한다. `test/isolation.test.mjs`와 `test/rollback-v070.test.mjs`는 한도 격리와 구버전 복귀를 확인한다. 아래 표는 당시 수신기 1.1.0의 부분 기록이다.
 
 | 파일 | 무엇을 보나 | 결과 (2026-12-19, Node 24.8.0) |
 | --- | --- | --- |
@@ -379,7 +387,7 @@ READ_CORS_ORIGINS = "https://velnoc.com"  # 그 페이지가 열리는 출처
 
 ```sh
 npx wrangler deploy
-BASE=https://velnoc-bot-logger.<계정>.workers.dev
+BASE=https://collector.example  # 직접 관리하는 시험 수신기와 승인된 테스트 사이트로 바꾼다.
 curl -sS -o /dev/null -w 'public %{http_code}\n' "$BASE/v1/sites/velnoc-com/bot-activity?days=1"      # 200
 curl -sS -o /dev/null -w 'other  %{http_code}\n' "$BASE/v1/sites/other-site/bot-activity?days=1"      # 401
 ```

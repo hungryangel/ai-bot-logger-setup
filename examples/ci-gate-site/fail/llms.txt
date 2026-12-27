@@ -1,0 +1,6 @@
+Example Clinic pages
+
+## Pages
+
+- About: https://example.com/about
+- [Booking](https://example.com/booking)

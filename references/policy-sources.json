@@ -1,0 +1,24 @@
+{
+  "schema": "velnoc.policy_sources.v1",
+  "as_of": "2026-12-24",
+  "review_after_days": 90,
+  "note": "Official pages and IP feeds that policy_watch.mjs re-reads on each run. The IP feeds are the same ones the receiver uses (templates/cloudflare-receiver/src/feeds.mjs) and are added automatically. The document URLs below were written on 2026-12-24 without being fetched from this build (offline). The first real run records the status and measured_at for each one. A page that moved shows up as a finding; it is never treated as a pass.",
+  "ignore_tokens": [
+    "Googlebot-Image", "Googlebot-Video", "Googlebot-News", "Storebot-Google", "AdsBot-Google", "AdsBot-Google-Mobile",
+    "Mediapartners-Google", "APIs-Google", "Google-InspectionTool", "GoogleOther", "GoogleOther-Image", "GoogleOther-Video",
+    "FeedFetcher-Google", "Google-Read-Aloud", "Google-Site-Verification", "Google-Safety",
+    "AdIdxBot", "BingPreview", "MicrosoftPreview", "Applebot-Extended",
+    "FacebookExternalHit", "Meta-ExternalFetcher", "WebBot", "UserAgent", "MyBot", "YourBot", "ExampleBot"
+  ],
+  "sources": [
+    { "id": "doc-openai-bots", "kind": "doc_page", "operator": "OpenAI", "url": "https://platform.openai.com/docs/bots", "expect_tokens": ["GPTBot", "OAI-SearchBot", "ChatGPT-User"] },
+    { "id": "doc-anthropic-crawlers", "kind": "doc_page", "operator": "Anthropic", "url": "https://support.claude.com/en/articles/8896518-does-anthropic-crawl-data-from-the-web-and-how-can-site-owners-block-the-crawler", "expect_tokens": ["ClaudeBot", "Claude-SearchBot", "Claude-User"] },
+    { "id": "doc-perplexity-bots", "kind": "doc_page", "operator": "Perplexity", "url": "https://docs.perplexity.ai/guides/bots", "expect_tokens": ["PerplexityBot", "Perplexity-User"] },
+    { "id": "doc-google-crawlers", "kind": "doc_page", "operator": "Google", "url": "https://developers.google.com/search/docs/crawling-indexing/overview-google-crawlers", "expect_tokens": ["Googlebot", "Google-Extended"] },
+    { "id": "doc-bing-crawlers", "kind": "doc_page", "operator": "Microsoft", "url": "https://www.bing.com/webmasters/help/which-crawlers-does-bing-use-8c184ec0", "expect_tokens": ["bingbot"] },
+    { "id": "doc-apple-applebot", "kind": "doc_page", "operator": "Apple", "url": "https://support.apple.com/en-us/119829", "expect_tokens": ["Applebot"] },
+    { "id": "doc-mistral-robots", "kind": "doc_page", "operator": "Mistral AI", "url": "https://docs.mistral.ai/robots", "expect_tokens": ["MistralAI-User"] },
+    { "id": "doc-meta-crawlers", "kind": "doc_page", "operator": "Meta", "url": "https://developers.facebook.com/docs/sharing/webmasters/web-crawlers", "expect_tokens": ["Meta-ExternalAgent"] },
+    { "id": "doc-commoncrawl-ccbot", "kind": "doc_page", "operator": "Common Crawl", "url": "https://commoncrawl.org/ccbot", "expect_tokens": ["CCBot"] }
+  ]
+}

@@ -2,6 +2,63 @@
 
 [한국어 변경 이력](CHANGELOG.ko.md)
 
+## v1.0.0 · 2026-12-27
+
+- Open Morning briefing in Studio and the offline demo. Explore daily bands, crawler rules, referral sources and official IP matches. Reports for a new site never inherit sample traffic.
+- Switch between a daily arc and a line chart in the standalone monitor. Unmeasured days stay separate from closed zeroes. Coverage excludes today and pre-install dates.
+- Check one or two pages before installation. The bilingual CLI and Studio inspect initial HTML, action cues, business identity, local discovery and agent documents, then prepare editable drafts.
+- Separate training, live assistant requests and search indexing. Preview individual robots rules with collision checks.
+- Run a private receiver on Node.js 24 and two local SQLite ledgers. Includes a Docker recipe, Nginx ingress and an example serverless forwarder.
+- Includes the closure and rollback safeguards from the v0.8.0 candidate and the optional v0.9.0 referral ledger. Receiver 1.2.0 and read schema 1.0 stay unchanged. The v0.8 and v0.9 entries below describe integrated work without separate release tags.
+- Verify the example Nginx → Vector → authenticated proxy path on loopback. Reduce claims to labels before file logging, keep the write secret outside the config and frame one JSON event per request.
+- [Local checks and publication limits](docs/release/v1.0.0.md) · [Bundled parser licenses](scripts/vendor/NOTICE.md)
+
+## v0.9.0 · local candidate
+
+An optional [referral worker](templates/referral/README.md) separates AI source evidence, campaign claims and shared agent links. Unmarked Direct stays unknown. Use a separate database.
+
+## v0.8.0 · local candidate · 2026-12-24
+
+v0.7.0 → v0.8.0 · No new dependencies. No secret is needed to run or test anything in this release.
+
+### Receiver 1.2.0: rate limits per site (the v0.7.1 patch)
+
+- Daily limits are now counted per site and per lane: bot traffic, lines without a usable IP, and signal-only requests. Each site has its own counters. The per-lane account ceiling and provider quotas remain shared. New optional variables: `RATE_SITE_PER_DAY` (default 5000), `RATE_ACCOUNT_PER_LANE` (10000) and `RATE_MISSING_PER_DAY` (defaults to `RATE_LIMIT_PER_DAY`).
+- Losses are recorded on the day the event belongs to. Losses from before the migration stay marked `account_unassigned` and are never split across sites. A day with an unknown observation (a D1 failure during ingest) is `partial_missing`, not `complete`.
+- `schema.sql` adds `rate_migrations`, `rate_scoped` and a trigger. Applying it twice is safe. The trigger stops a downgraded v0.7.0 cron from marking a day `complete` when that day has site-scoped losses.
+- New per-day keys in `reconcile`: `rate_scope`, `legacy_account_unassigned`, `legacy_mixed_raw`, `ip_missing_rejected`, `signal_losses`, `ip_missing_ratio`. `schema_version` stays `1.0` and every existing key is kept.
+
+### Pre-deploy gate for robots.txt, llms.txt and poppy.json
+
+- `action.yml` (`uses: ./`) and `scripts/ci_gate.mjs` fail a PR or push in these cases: robots.txt blocks a live AI reader, an AI search indexer or a search crawler on your paths; it blocks `/llms.txt` or `poppy.json` for AI readers; robots.txt is HTML or returns 5xx; llms.txt has a broken structure; or poppy.json fails a MUST check. Training crawlers blocked on purpose are a warning, or a notice when listed in `intentionally_blocked`.
+- Annotations point to the exact robots.txt line. `--url` checks a deployed preview over HTTPS with the same SSRF guard as the shell scripts.
+- **Fix:** robots matching now follows RFC 9309 when a bot's own group has no rule for the path. The path is allowed, and the `*` group is no longer consulted. `check_access.sh` and the new Node evaluator share this rule, and tests run both against the same fixtures.
+- **Fix:** blank lines and comment lines no longer split consecutive `User-agent` lines (RFC 9309 §2.2). `User-agent: GPTBot`, `# comment`, `User-agent: ClaudeBot`, `Disallow: /` now blocks both bots in both evaluators.
+- **Security:** `safe_fetch.mjs` does not follow redirects when the request carries credential headers (Authorization, Cookie, token or API-key headers), and reads the body as a stream that stops at the byte limit. `bot_alert.mjs --receiver` reads with redirects off.
+
+### Policy watch, four severities, alerts with cooldown
+
+- `scripts/policy_watch.mjs` re-reads the 8 official IP feeds and 9 crawler documentation pages, compares them with the last run, and reports P0–P3 findings. It also checks that the bot lists in code, TSV and JSON agree, and that the Yeti fallback snapshot has not expired. It proposes rule changes for a person to review and never edits the rules. A manually dispatched workflow keeps its state in the Actions cache.
+- `scripts/bot_alert.mjs` judges surges, impersonation (`spoofed_bot`), drops, receiver-limit losses, robots blocks and 403/429 counts. It compares the last complete day with the median of up to 7 earlier complete days. Days that are not complete are listed as unmeasured. Receiver-limit losses are reported on every day read, including `partial_missing` and `not_closed` days.
+- Per-key cooldown is 60 min for P0, 6 h for P1, 24 h for P2 and 72 h for P3. It survives reruns through a state file. A higher severity is sent at once, and a cleared P0 or P1 key gets one "resolved" line. A receiver key is resolved only when the run re-read it; a failed fetch, an empty input or another site's run keeps the entry. A failed webhook is not recorded, so the next run tries again. Slack and Discord webhooks are optional, with mentions disabled. Without a webhook, alerts print to standard output.
+
+### GA4 and Search Console "Generative AI", side by side
+
+- `docs/ga4-search-console.md` sets out the roles: AI crawler visits from the logger are the leading indicator, and Google generative AI search impressions and clicks are the lagging outcome. The API example sends `type: "web"`, `scope: "generativeAi"` and `dimensions: ["date"]` in the POST body; without `scope` the default is overall web search, which is not AI. Position is not provided, data starts 2026-05-18, the GA4 report shows the linked Search Console data, and the 48-hour delay is a conservative assumption. Checked against Google's API reference and GA4 Help on 2026-12-24, not against a live property.
+- `scripts/compare_ai_search.mjs` builds an opt-in local table, schema in `references/ai-search-compare.schema.json`, from your own export files. It never sums, divides or scores across sources, and it never contacts Google. Unmeasured days are `pending`, `before_available` or `not_provided`, never 0. The two time zones are stated. It accepts only the evidence wrapper with that request body, and stops on a raw response, a missing or other scope, a dimension other than `date`, duplicate dates, an empty GA4 CSV or one without dates. Receiver files that are period totals (`window.days` > 1 or `start` ≠ `end`), from mixed sites or with duplicate dates are refused here and in `bot_alert.mjs`.
+
+### Honest evidence
+
+- `references/evidence-rules.md`: every number carries a source and a measurement time, unmeasured is not zero, and nothing promises rankings, traffic or citations. `scripts/evidence_lint.mjs` checks the wording in CI. Every alert and watch line includes `source` and `measured_at`.
+
+### Packaging
+
+- `scripts/build_agensi_zip.mjs` rebuilds the Agensi package deterministically, with the skill, required files and the MIT license. It leaves out tests, fixtures and local files, and refuses to write when it finds anything that looks like a secret. The ZIP root folder is `bot-logger-setup/`, the same as the `name` in `SKILL.md`, and the build refuses a mismatch. The file is still named `ai-bot-logger-setup-v0.8.0.zip`. The listing moves from v0.5.3 to v0.8.0.
+
+**Upgrade** — Back up D1 and apply `schema.sql` (twice is fine), then deploy the receiver. `/health` reports `version: "1.2.0"`. The full remote list is in `docs/release/v0.8.0-remote-checklist.md`. The monitoring screen is unchanged; no regeneration is needed.
+
+**Verification** — 456/456 tests passed on Node.js 24.8.0 (2026-12-24): shell scripts 37 + 19 + 65, new Node script suites 65 (gate, policy watch, alerts, AI search comparison, evidence lint, package), receiver 162, monitoring template 108. `sync-demo.mjs --check` is in sync. `test/replay-v070.sh` ran v0.7.0 from the local tag against the migrated SQLite database. Alert and comparison tests run the real receiver on synthetic multi-day data. **Not verified in this release:** remote D1, a deployed Worker, live IP feeds and documentation pages, real webhooks, and the GitHub Actions workflows on GitHub's runners.
+
 ## [v0.7.0](https://github.com/hungryangel/ai-bot-logger-setup/releases/tag/v0.7.0) · 2026-12-19
 
 [Demo · 샘플 체험](https://hungryangel.github.io/ai-bot-logger-setup/demo/bot-monitor.html) · [v0.6.1 → v0.7.0](https://github.com/hungryangel/ai-bot-logger-setup/compare/v0.6.1...v0.7.0)

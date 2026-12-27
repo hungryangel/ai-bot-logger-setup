@@ -1,0 +1,82 @@
+# SPDX-License-Identifier: MIT
+# AI access gate — a pre-deploy check for robots.txt, llms.txt and /.well-known/poppy.json.
+# Runs scripts/ci_gate.mjs from this repository. No secrets, no network unless `url` is set,
+# no dependencies beyond the Node.js that actions/setup-node installs.
+#
+#   - uses: hungryangel/ai-bot-logger-setup@REPLACE_WITH_REVIEWED_COMMIT_SHA
+#     with:
+#       dir: public
+#
+# It reads robots rules and file syntax only. It does not predict or guarantee rankings,
+# traffic or AI citations.
+name: AI access gate (robots.txt · llms.txt · poppy.json)
+description: Fails a PR or push when robots.txt blocks AI or search bots by mistake, or when llms.txt / poppy.json is broken.
+author: hungryangel
+branding:
+  icon: shield
+  color: blue
+
+inputs:
+  dir:
+    description: Build output directory that holds robots.txt, llms.txt and .well-known/poppy.json. Ignored when `url` is set.
+    required: false
+    default: public
+  url:
+    description: Optional HTTPS preview or production URL to fetch the same three files from (public addresses only).
+    required: false
+    default: ''
+  host:
+    description: Production host name, used to check poppy.json organization.domain (optional).
+    required: false
+    default: ''
+  config:
+    description: Path to a gate config JSON (paths, intentionally_blocked, on_block, require). Defaults to <dir>/.ai-access-gate.json or ./.ai-access-gate.json when present.
+    required: false
+    default: ''
+  paths:
+    description: Comma-separated paths to test against robots rules, for example "/,/blog". Overrides the config file.
+    required: false
+    default: ''
+  strict:
+    description: Treat warnings as failures.
+    required: false
+    default: 'false'
+  node-version:
+    description: Node.js version for the check.
+    required: false
+    default: '22'
+
+outputs:
+  verdict:
+    description: pass or fail
+    value: ${{ steps.gate.outputs.verdict }}
+
+runs:
+  using: composite
+  steps:
+    - uses: actions/setup-node@v4
+      with:
+        node-version: ${{ inputs.node-version }}
+    - id: gate
+      shell: bash
+      env:
+        GATE_DIR: ${{ inputs.dir }}
+        GATE_URL: ${{ inputs.url }}
+        GATE_HOST: ${{ inputs.host }}
+        GATE_CONFIG: ${{ inputs.config }}
+        GATE_PATHS: ${{ inputs.paths }}
+        GATE_STRICT: ${{ inputs.strict }}
+      run: |
+        set -u
+        args=()
+        if [ -n "${GATE_URL}" ]; then args+=(--url "${GATE_URL}"); else args+=(--dir "${GATE_DIR}"); fi
+        [ -n "${GATE_HOST}" ] && args+=(--host "${GATE_HOST}")
+        [ -n "${GATE_CONFIG}" ] && args+=(--config "${GATE_CONFIG}")
+        [ -n "${GATE_PATHS}" ] && args+=(--paths "${GATE_PATHS}")
+        [ "${GATE_STRICT}" = "true" ] && args+=(--strict)
+        set +e
+        node "${GITHUB_ACTION_PATH}/scripts/ci_gate.mjs" "${args[@]}"
+        code=$?
+        set -e
+        if [ "${code}" = 0 ]; then echo "verdict=pass" >> "${GITHUB_OUTPUT}"; else echo "verdict=fail" >> "${GITHUB_OUTPUT}"; fi
+        exit "${code}"
