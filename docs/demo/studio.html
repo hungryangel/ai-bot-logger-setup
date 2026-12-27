@@ -2,11 +2,12 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-0NX16v6/UthBU4OoM+6LxKt7YEedkch0Ct9Oa3nXanQ='; style-src 'sha256-6KlYp3ViteqZSSOEAcOI7yCYEZlnK7Fwcbd7ELR5Ed8='; connect-src 'none'; base-uri 'none'; form-action 'none'; img-src data:">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-a8D+NTJaGq2mHx45CqWrNa972kCQ0ZBGH8RqogKWEKA='; style-src 'sha256-6KlYp3ViteqZSSOEAcOI7yCYEZlnK7Fwcbd7ELR5Ed8='; connect-src 'none'; base-uri 'none'; form-action 'none'; img-src data:">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="color-scheme" content="light dark">
 <meta name="referrer" content="no-referrer">
 <meta name="robots" content="noindex,nofollow">
+<link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg%20xmlns=%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox=%22-5%20-5%2042%2042%22%3E%3Crect%20x=%22-5%22%20y=%22-5%22%20width=%2242%22%20height=%2242%22%20rx=%2211%22%20fill=%22%230d617a%22%2F%3E%3Cpath%20fill=%22white%22%20d=%22M1%2012%207%208v15l-6%204zM10%207l6-4v21l-6%204zM19%204l6%204v15l-6%204zM28%2011l4%203v7l-4%203z%22%2F%3E%3C%2Fsvg%3E">
 <title>AI Bot Logger · Morning briefing</title>
 <style>/* SPDX-License-Identifier: MIT */
 :root{
@@ -1377,8 +1378,8 @@ function showHelp() {
     el('h3','',tr('Activity','방문')),
     p(tr('Each band covers a day in Korea time. Longer marks mean more observed requests for the selected purpose. Select a purpose below the charts or open the daily table.',
       '아크 한 구간은 한국 시간 하루입니다. 긴 눈금은 선택한 목적의 요청이 많았다는 뜻입니다. 아래에서 목적을 바꾸거나 일별 표를 열어 보세요.')),
-    p(tr('Amber bars show open or partial days. A dash is unmeasured. IP matches are a share of observed claims, not proof of a citation.',
-      '주황색 막대는 미마감·일부 누락일입니다. —는 미측정입니다. 대역 일치는 관측한 요청 중 공식 IP의 비중이며 인용 여부는 알 수 없습니다.')),
+    p(tr('Amber bars show open or partial days. A dotted arc or a dash means no measurement. Only a closed day can show zero. IP matches give the share of claims within official ranges. They cannot confirm citations.',
+      '주황색 막대는 미마감·일부 누락일입니다. 아크의 점선과 —는 미측정이며, 마감일에만 0건으로 표시합니다. 대역 일치는 관측한 요청 중 공식 IP의 비중이며 인용 여부는 알 수 없습니다.')),
     el('h3','',tr('Site check','사이트 진단')),
     p(tr('The inner number counts eight core checks. The arc groups all checks, including optional ones. A rule describes the inspected path only. It does not enforce access.',
       '중앙은 기본 8개 항목, 아크는 선택 항목을 포함한 진단 묶음입니다. 정책은 해당 경로의 규칙이며 접근을 강제하지 않습니다.')),
